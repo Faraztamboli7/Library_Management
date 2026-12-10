@@ -26,7 +26,7 @@ export default function LoginPage() {
 
     const { data: userRow } = await supabase
       .from("users")
-      .select("id, user_roles(roles(code))")
+      .select("id, user_roles!user_roles_user_id_fkey(roles(code))")
       .eq("auth_user_id", data.user.id)
       .maybeSingle();
 

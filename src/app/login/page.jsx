@@ -30,17 +30,18 @@ export default function LoginPage() {
       .eq("auth_user_id", data.user.id)
       .maybeSingle();
 
-    const roles = (userRow?.user_roles ?? []).map((ur) => ur.roles?.code);
+    const roles = (userRow?.user_roles ?? []).map((ur) => ur.roles?.code).filter(Boolean);
+    const metaRole = data.user.app_metadata?.role;
     setLoading(false);
 
-    if (roles.includes("owner")) {
+    if (roles.includes("owner") || metaRole === "owner") {
       router.replace("/admin");
-    } else if (roles.includes("staff")) {
+    } else if (roles.includes("staff") || metaRole === "staff") {
       router.replace("/staff");
-    } else if (roles.includes("student")) {
+    } else if (roles.includes("student") || metaRole === "student") {
       router.replace("/student");
     } else {
-      router.replace("/admin");
+      setError("No role assigned to this account. Please contact the Owner.");
     }
   };
 

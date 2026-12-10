@@ -29,14 +29,28 @@ export default function AdminShell({ children }) {
     const [ownerEmail, setOwnerEmail] = useState("owner@sahyadrilibrary.in");
     useEffect(() => {
         const supabase = createClient();
-        supabase.auth.getSession().then(({ data }) => {
+        supabase.auth.getSession().then(async ({ data }) => {
             if (!data.session) {
                 router.replace("/login");
+                return;
             }
-            else {
-                setOwnerEmail(data.session.user.email ?? "owner@sahyadrilibrary.in");
-                setAuthChecked(true);
+            const { data: userRow } = await supabase
+                .from("users")
+                .select("id, user_roles(roles(code))")
+                .eq("auth_user_id", data.session.user.id)
+                .maybeSingle();
+            const roles = (userRow?.user_roles ?? []).map((ur) => ur.roles?.code).filter(Boolean);
+            const metaRole = data.session.user.app_metadata?.role;
+            if (roles.includes("staff") || metaRole === "staff") {
+                router.replace("/staff");
+                return;
             }
+            if (roles.includes("student") || metaRole === "student") {
+                router.replace("/student");
+                return;
+            }
+            setOwnerEmail(data.session.user.email ?? "owner@sahyadrilibrary.in");
+            setAuthChecked(true);
         });
     }, [router]);
     const handleSignOut = async () => {

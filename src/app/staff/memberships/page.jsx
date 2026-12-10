@@ -13,6 +13,7 @@ export default function StaffMembershipsPage() {
     const [methods, setMethods] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showAssign, setShowAssign] = useState(false);
+    const [formError, setFormError] = useState("");
     const [form, setForm] = useState({
         student_id: "",
         plan_id: "",
@@ -46,14 +47,21 @@ export default function StaffMembershipsPage() {
     }, [loadData]);
     const assignAndActivate = async (e) => {
         e.preventDefault();
+        setFormError("");
         const supabase = createClient();
         const plan = plans.find((p) => p.id === form.plan_id);
-        if (!plan)
+        if (!plan) {
+            setFormError("Please select a membership plan.");
             return;
+        }
+        if (!form.student_id || !form.payment_method_id) {
+            setFormError("Please select a student and payment method.");
+            return;
+        }
         const end = new Date(form.start_date);
         end.setDate(end.getDate() + Number(plan.duration_days));
         const endStr = end.toISOString().slice(0, 10);
-        const { data: mem } = await supabase
+        const { data: mem, error: memError } = await supabase
             .from("memberships")
             .insert({
             student_id: form.student_id,
@@ -66,8 +74,12 @@ export default function StaffMembershipsPage() {
         })
             .select()
             .single();
-        if (mem) {
-            await supabase.from("payments").insert({
+        if (memError || !mem) {
+            setFormError(memError?.message ?? "Could not activate membership.");
+            return;
+        }
+        const [{ error: paymentError }, { error: historyError }] = await Promise.all([
+            supabase.from("payments").insert({
                 branch_id: branchId,
                 student_id: form.student_id,
                 payment_method_id: Number(form.payment_method_id),
@@ -77,8 +89,8 @@ export default function StaffMembershipsPage() {
                 payment_mode: form.payment_mode,
                 status: "completed",
                 collected_by: ctx?.userId,
-            });
-            await supabase.from("membership_history").insert({
+            }),
+            supabase.from("membership_history").insert({
                 membership_id: mem.id,
                 branch_id: branchId,
                 action_type: "created",
@@ -86,9 +98,13 @@ export default function StaffMembershipsPage() {
                 renewal_amount: plan.price,
                 performed_by: ctx?.userId,
                 notes: `Activated ${plan.name}`,
-            });
-            await logAudit({ branchId, action: "INSERT", tableName: "memberships", recordId: mem.id });
+            }),
+        ]);
+        if (paymentError || historyError) {
+            setFormError(paymentError?.message ?? historyError?.message);
+            return;
         }
+            await logAudit({ branchId, action: "INSERT", tableName: "memberships", recordId: mem.id });
         setShowAssign(false);
         loadData();
     };
@@ -98,8 +114,9 @@ export default function StaffMembershipsPage() {
         const d = new Date(m.end_date) > new Date() ? new Date(m.end_date) : new Date();
         d.setDate(d.getDate() + days);
         const newEnd = d.toISOString().slice(0, 10);
-        await supabase.from("memberships").update({ end_date: newEnd, status: "active" }).eq("id", m.id);
-        await supabase.from("membership_history").insert({
+        const { error: updateError } = await supabase.from("memberships").update({ end_date: newEnd, status: "active" }).eq("id", m.id);
+        if (updateError) return;
+        const { error: historyError } = await supabase.from("membership_history").insert({
             membership_id: m.id,
             branch_id: branchId,
             action_type: "renewed",
@@ -109,6 +126,7 @@ export default function StaffMembershipsPage() {
             performed_by: ctx?.userId,
             notes: "Renewed by Librarian",
         });
+        if (historyError) return;
         loadData();
     };
     return (<div className="space-y-6">
@@ -154,6 +172,7 @@ export default function StaffMembershipsPage() {
 
       <Modal open={showAssign} onClose={() => setShowAssign(false)} title="Activate Membership (Approved Students Only)" maxWidth="max-w-md">
         <form onSubmit={assignAndActivate} className="space-y-3 text-sm">
+          {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
           <select required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Approved Student...</option>
             {approvedStudents.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}

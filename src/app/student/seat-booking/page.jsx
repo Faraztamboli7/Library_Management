@@ -71,6 +71,18 @@ export default function StudentSeatBookingPage() {
     e.preventDefault();
     setErr("");
     setMsg("");
+    if (!bookDates.start_date || !bookDates.end_date || bookDates.end_date < bookDates.start_date) {
+      setErr("End date must be on or after the start date.");
+      return;
+    }
+    if (bookDates.start_date < new Date().toISOString().slice(0, 10)) {
+      setErr("Start date cannot be in the past.");
+      return;
+    }
+    if (bookDates.allocation_type === "daily_booking" && bookDates.start_date !== bookDates.end_date) {
+      setErr("A daily booking must use the same start and end date.");
+      return;
+    }
     if (!hasActiveMem) {
       setErr("Only students with an active membership can book a seat.");
       return;
@@ -102,25 +114,41 @@ export default function StudentSeatBookingPage() {
   };
 
   const cancelBooking = async (alloc) => {
+    setErr("");
+    setMsg("");
     const supabase = createClient();
-    await supabase.from("seat_allocations").update({ status: "cancelled" }).eq("id", alloc.id);
+    const { error } = await supabase.from("seat_allocations").update({ status: "cancelled" }).eq("id", alloc.id);
+    if (error) {
+      setErr(error.message);
+      return;
+    }
     setMsg(`Booking for Seat ${alloc.seats?.seat_number} cancelled.`);
     loadData();
   };
 
   const requestSeatChange = async (e) => {
     e.preventDefault();
+    setErr("");
+    setMsg("");
     const activeAlloc = myAllocations.find((a) => ["booked", "active"].includes(a.status));
     if (!activeAlloc || !selectedSeat) return;
+    if (!changeReason.trim()) {
+      setErr("Please enter a reason for the seat change.");
+      return;
+    }
     const supabase = createClient();
-    await supabase.from("seat_change_requests").insert({
+    const { error } = await supabase.from("seat_change_requests").insert({
       branch_id: ctx.branchId,
       student_id: ctx.studentId,
       current_allocation_id: activeAlloc.id,
       requested_seat_id: selectedSeat.id,
-      reason: changeReason,
+      reason: changeReason.trim(),
       status: "pending",
     });
+    if (error) {
+      setErr(error.message);
+      return;
+    }
     setShowChangeModal(false);
     setSelectedSeat(null);
     setChangeReason("");

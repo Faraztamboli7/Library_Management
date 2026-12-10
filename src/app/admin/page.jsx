@@ -156,23 +156,12 @@ export default function AdminDashboardPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard title="Total Branches" value={stats.totalBranches} icon={Building2} color="blue"/>
             <StatCard title="Total Students" value={stats.totalStudents} subtitle={`${stats.activeStudents} Active`} icon={GraduationCap} color="indigo"/>
-            <StatCard title="Active Students" value={stats.activeStudents} icon={UserCheck} color="emerald"/>
             <StatCard title="Pending Approvals" value={stats.pendingApprovals} subtitle="Awaiting Owner review" icon={Clock} color="amber"/>
-
             <StatCard title="Total Staff" value={stats.totalStaff} icon={Users} color="slate"/>
             <StatCard title="Total Books" value={stats.totalBooks} subtitle={`${stats.availableBooks} Avail · ${stats.issuedBooks} Issued`} icon={BookOpen} color="violet"/>
-            <StatCard title="Available Books" value={stats.availableBooks} icon={BookCheck} color="emerald"/>
-            <StatCard title="Issued Books" value={stats.issuedBooks} icon={BookMarked} color="amber"/>
-
             <StatCard title="Study Hall Seats" value={stats.totalSeats} subtitle={`${stats.availableSeats} Avail · ${stats.occupiedSeats} Occupied`} icon={Armchair} color="blue"/>
-            <StatCard title="Available Seats" value={stats.availableSeats} icon={CheckCircle2} color="emerald"/>
-            <StatCard title="Occupied Seats" value={stats.occupiedSeats} icon={Armchair} color="rose"/>
             <StatCard title="Memberships" value={stats.activeMemberships} subtitle={`${stats.expiredMemberships} Expired`} icon={CreditCard} color="indigo"/>
-
-            <StatCard title="Total Income" value={`₹${stats.totalIncome.toLocaleString("en-IN")}`} icon={IndianRupee} color="emerald"/>
-            <StatCard title="Total Expenses" value={`₹${stats.totalExpenses.toLocaleString("en-IN")}`} icon={TrendingDown} color="rose"/>
             <StatCard title="Net Profit" value={`₹${stats.netProfit.toLocaleString("en-IN")}`} icon={TrendingUp} color={stats.netProfit >= 0 ? "emerald" : "rose"}/>
-            <StatCard title="Expired Memberships" value={stats.expiredMemberships} icon={AlertCircle} color="amber"/>
           </div>
 
           {/* Charts */}

@@ -41,8 +41,13 @@ export default function StudentMembershipPage() {
   }, [loadData]);
 
   const purchasePlan = async (plan) => {
+    setMsg("");
     if (ctx.status !== "approved") {
       setMsg("Your registration must be approved by Owner/Admin before purchasing a membership.");
+      return;
+    }
+    if (!selectedMethod) {
+      setMsg("Please select a payment method.");
       return;
     }
     const supabase = createClient();
@@ -52,7 +57,7 @@ export default function StudentMembershipPage() {
     const end = endD.toISOString().slice(0, 10);
 
     const txId = `ONLINE-${Date.now()}`;
-    const { data: mem } = await supabase
+    const { data: mem, error: memError } = await supabase
       .from("memberships")
       .insert({
         student_id: ctx.studentId,
@@ -65,8 +70,12 @@ export default function StudentMembershipPage() {
       .select()
       .single();
 
-    if (mem) {
-      await supabase.from("payments").insert({
+    if (memError || !mem) {
+      setMsg(memError?.message ?? "Could not create the membership.");
+      return;
+    }
+    const [{ error: paymentError }, { error: historyError }] = await Promise.all([
+      supabase.from("payments").insert({
         branch_id: ctx.branchId,
         student_id: ctx.studentId,
         payment_method_id: Number(selectedMethod),
@@ -76,8 +85,8 @@ export default function StudentMembershipPage() {
         payment_mode: "online",
         gateway_transaction_id: txId,
         status: "completed",
-      });
-      await supabase.from("membership_history").insert({
+      }),
+      supabase.from("membership_history").insert({
         membership_id: mem.id,
         branch_id: ctx.branchId,
         action_type: "created",
@@ -85,21 +94,35 @@ export default function StudentMembershipPage() {
         renewal_amount: plan.price,
         performed_by: ctx.userId,
         notes: `Self-purchased ${plan.name} (${txId})`,
-      });
+      }),
+    ]);
+    if (paymentError || historyError) {
+      setMsg(paymentError?.message ?? historyError?.message);
+    } else {
       setMsg(`Activated ${plan.name} until ${end}! Receipt TXN: ${txId}`);
     }
     loadData();
   };
 
   const renewCurrent = async (m) => {
+    setMsg("");
+    if (!selectedMethod) {
+      setMsg("Please select a payment method.");
+      return;
+    }
     const supabase = createClient();
     const days = m.membership_plans?.duration_days ?? 30;
     const base = new Date(m.end_date) > new Date() ? new Date(m.end_date) : new Date();
     base.setDate(base.getDate() + days);
     const newEnd = base.toISOString().slice(0, 10);
 
-    await supabase.from("memberships").update({ end_date: newEnd, status: "active" }).eq("id", m.id);
-    await supabase.from("payments").insert({
+    const { error: updateError } = await supabase.from("memberships").update({ end_date: newEnd, status: "active" }).eq("id", m.id);
+    if (updateError) {
+      setMsg(updateError.message);
+      return;
+    }
+    const [{ error: paymentError }, { error: historyError }] = await Promise.all([
+      supabase.from("payments").insert({
       branch_id: ctx.branchId,
       student_id: ctx.studentId,
       payment_method_id: Number(selectedMethod),
@@ -109,8 +132,8 @@ export default function StudentMembershipPage() {
       payment_mode: "online",
       gateway_transaction_id: `REN-${Date.now()}`,
       status: "completed",
-    });
-    await supabase.from("membership_history").insert({
+      }),
+      supabase.from("membership_history").insert({
       membership_id: m.id,
       branch_id: ctx.branchId,
       action_type: "renewed",
@@ -119,7 +142,12 @@ export default function StudentMembershipPage() {
       renewal_amount: m.membership_plans?.price ?? 0,
       performed_by: ctx.userId,
       notes: "Self-renewed online",
-    });
+      }),
+    ]);
+    if (paymentError || historyError) {
+      setMsg(paymentError?.message ?? historyError?.message);
+      return;
+    }
     setMsg(`Membership renewed until ${newEnd}!`);
     loadData();
   };

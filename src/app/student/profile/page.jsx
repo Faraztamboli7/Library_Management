@@ -19,9 +19,15 @@ export default function StudentProfilePage() {
     e.preventDefault();
     setMsg("");
     setErr("");
+    if (!phone.trim()) {
+      setErr("Phone number is required.");
+      return;
+    }
     const supabase = createClient();
-    const { error: uErr } = await supabase.from("users").update({ phone, avatar_url: avatarUrl }).eq("id", ctx.userId);
-    const { error: sErr } = await supabase.from("students").update({ address }).eq("id", ctx.studentId);
+    const [{ error: uErr }, { error: sErr }] = await Promise.all([
+      supabase.from("users").update({ phone: phone.trim(), avatar_url: avatarUrl.trim() }).eq("id", ctx.userId),
+      supabase.from("students").update({ address: address.trim() }).eq("id", ctx.studentId),
+    ]);
     if (uErr || sErr) {
       setErr((uErr || sErr).message);
       return;

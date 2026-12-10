@@ -104,16 +104,10 @@ export default function StaffDashboardPage() {
             <StatCard title="Active Students" value={stats.activeStudents} icon={GraduationCap} color="emerald"/>
             <StatCard title="Pending Requests" value={stats.pendingRequests} icon={Clock} color="amber"/>
             <StatCard title="Today's Book Issues" value={stats.todayIssues} icon={BookMarked} color="indigo"/>
-            <StatCard title="Books Issued" value={stats.booksIssued} icon={BookOpen} color="violet"/>
-            <StatCard title="Books Due Today" value={stats.booksDueToday} icon={Clock} color="amber"/>
             <StatCard title="Overdue Books" value={stats.overdueBooks} icon={AlertTriangle} color="rose"/>
             <StatCard title="Available Books" value={stats.availableBooks} icon={BookCheck} color="emerald"/>
-            <StatCard title="Total Seats" value={stats.totalSeats} icon={Armchair} color="slate"/>
             <StatCard title="Available Seats" value={stats.availableSeats} icon={CheckCircle2} color="emerald"/>
-            <StatCard title="Occupied Seats" value={stats.occupiedSeats} icon={Armchair} color="rose"/>
             <StatCard title="Today's Attendance" value={stats.todayAttendance} icon={UserCheck} color="blue"/>
-            <StatCard title="Today's Collection" value={`₹${stats.todayCollection.toLocaleString("en-IN")}`} icon={IndianRupee} color="emerald"/>
-            <StatCard title="Pending Payments" value={`₹${stats.pendingPayments.toLocaleString("en-IN")}`} icon={CreditCard} color="rose"/>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

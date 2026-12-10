@@ -66,11 +66,19 @@ export default function StudentsPage() {
         setProcessingId(req.id);
         const supabase = createClient();
         const { data: ownerRow } = await supabase.from("users").select("id").eq("email", "owner@sahyadrilibrary.in").single();
-        await supabase
+        const { error: requestError } = await supabase
             .from("student_registration_requests")
             .update({ status: "approved", reviewed_by: ownerRow?.id, reviewed_at: new Date().toISOString() })
             .eq("id", req.id);
-        await supabase.from("students").update({ status: "approved" }).eq("id", req.student_id);
+        if (requestError) {
+            setProcessingId(null);
+            return;
+        }
+        const { error: studentError } = await supabase.from("students").update({ status: "approved" }).eq("id", req.student_id);
+        if (studentError) {
+            setProcessingId(null);
+            return;
+        }
         // Create notification for student
         const { data: notif } = await supabase
             .from("notifications")
@@ -107,7 +115,7 @@ export default function StudentsPage() {
         setProcessingId(rejectModal.id);
         const supabase = createClient();
         const { data: ownerRow } = await supabase.from("users").select("id").eq("email", "owner@sahyadrilibrary.in").single();
-        await supabase
+        const { error: requestError } = await supabase
             .from("student_registration_requests")
             .update({
             status: "rejected",
@@ -116,7 +124,15 @@ export default function StudentsPage() {
             rejection_reason: rejectReason,
         })
             .eq("id", rejectModal.id);
-        await supabase.from("students").update({ status: "rejected" }).eq("id", rejectModal.student_id);
+        if (requestError) {
+            setProcessingId(null);
+            return;
+        }
+        const { error: studentError } = await supabase.from("students").update({ status: "rejected" }).eq("id", rejectModal.student_id);
+        if (studentError) {
+            setProcessingId(null);
+            return;
+        }
         const { data: notif } = await supabase
             .from("notifications")
             .insert({

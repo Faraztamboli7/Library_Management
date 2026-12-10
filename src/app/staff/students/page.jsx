@@ -18,6 +18,7 @@ export default function StaffStudentsPage() {
     const [editing, setEditing] = useState(null);
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [profile, setProfile] = useState(null);
+    const [formError, setFormError] = useState("");
     const [form, setForm] = useState({
         full_name: "",
         email: "",
@@ -96,10 +97,12 @@ export default function StaffStudentsPage() {
     };
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setFormError("");
         const supabase = createClient();
         if (editing) {
-            await supabase.from("users").update({ full_name: form.full_name, phone: form.phone }).eq("id", editing.user_id);
-            await supabase
+            const { error: uErr } = await supabase.from("users").update({ full_name: form.full_name, phone: form.phone }).eq("id", editing.user_id);
+            if (uErr) { setFormError(uErr.message); return; }
+            const { error: sErr } = await supabase
                 .from("students")
                 .update({
                 batch_id: form.batch_id || null,
@@ -110,53 +113,63 @@ export default function StaffStudentsPage() {
                 guardian_phone: form.guardian_phone,
             })
                 .eq("id", editing.id);
+            if (sErr) { setFormError(sErr.message); return; }
             await logAudit({ branchId, action: "UPDATE", tableName: "students", recordId: editing.id });
         }
         else {
-            const { data: u } = await supabase
+            const { data: u, error: uErr } = await supabase
                 .from("users")
                 .insert({ full_name: form.full_name, email: form.email, phone: form.phone })
                 .select()
                 .single();
-            if (u) {
-                const { data: stuRole } = await supabase.from("roles").select("id").eq("code", "student").single();
-                if (stuRole) {
-                    await supabase.from("user_roles").insert({ user_id: u.id, role_id: stuRole.id });
-                }
-                const { data: stu } = await supabase
-                    .from("students")
-                    .insert({
-                    user_id: u.id,
-                    branch_id: branchId,
-                    batch_id: form.batch_id || null,
-                    enrollment_no: form.enrollment_no,
-                    gender: form.gender,
-                    address: form.address,
-                    guardian_name: form.guardian_name,
-                    guardian_phone: form.guardian_phone,
-                    target_exam: form.target_exam,
-                    status: "pending", // Must be approved by Owner/Admin
-                })
-                    .select()
-                    .single();
-                if (stu) {
-                    if (form.doc_url) {
-                        await supabase.from("student_documents").insert({
-                            student_id: stu.id,
-                            branch_id: branchId,
-                            document_type: form.doc_type,
-                            file_url: form.doc_url,
-                        });
-                    }
-                    await supabase.from("student_registration_requests").insert({
-                        student_id: stu.id,
-                        branch_id: branchId,
-                        requested_plan_id: form.requested_plan_id || null,
-                        status: "pending",
-                    });
-                    await logAudit({ branchId, action: "INSERT", tableName: "students", recordId: stu.id });
-                }
+            if (uErr || !u) {
+                setFormError(uErr?.message ?? "Failed to create student user account (check RLS policies).");
+                return;
             }
+            const { data: stuRole } = await supabase.from("roles").select("id").eq("code", "student").single();
+            if (stuRole) {
+                const { error: urErr } = await supabase.from("user_roles").insert({ user_id: u.id, role_id: stuRole.id });
+                if (urErr) { setFormError(urErr.message); return; }
+            }
+            const { data: stu, error: sErr } = await supabase
+                .from("students")
+                .insert({
+                user_id: u.id,
+                branch_id: branchId,
+                batch_id: form.batch_id || null,
+                enrollment_no: form.enrollment_no,
+                gender: form.gender,
+                address: form.address,
+                guardian_name: form.guardian_name,
+                guardian_phone: form.guardian_phone,
+                target_exam: form.target_exam,
+                status: "pending",
+            })
+                .select()
+                .single();
+            if (sErr || !stu) {
+                setFormError(sErr?.message ?? "Failed to create student record.");
+                return;
+            }
+            if (form.doc_url) {
+                await supabase.from("student_documents").insert({
+                    student_id: stu.id,
+                    branch_id: branchId,
+                    document_type: form.doc_type,
+                    file_url: form.doc_url,
+                });
+            }
+            const { error: reqErr } = await supabase.from("student_registration_requests").insert({
+                student_id: stu.id,
+                branch_id: branchId,
+                requested_plan_id: form.requested_plan_id || null,
+                status: "pending",
+            });
+            if (reqErr) {
+                setFormError(reqErr.message);
+                return;
+            }
+            await logAudit({ branchId, action: "INSERT", tableName: "students", recordId: stu.id });
         }
         setShowForm(false);
         loadData();
@@ -239,6 +252,7 @@ export default function StaffStudentsPage() {
 
       <Modal open={showForm} onClose={() => setShowForm(false)} title={editing ? "Edit Student" : "Register New Student (Submits for Owner Approval)"}>
         <form onSubmit={handleSubmit} className="space-y-3 text-sm">
+          {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
           <div className="grid grid-cols-2 gap-3">
             <input required placeholder="Full Name *" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
             <input required disabled={!!editing} placeholder="Enrollment ID *" value={form.enrollment_no} onChange={(e) => setForm({ ...form, enrollment_no: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 disabled:bg-slate-100"/>

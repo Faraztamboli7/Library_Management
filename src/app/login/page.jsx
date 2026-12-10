@@ -24,12 +24,17 @@ export default function LoginPage() {
       return;
     }
 
-    const { data: userRow } = await supabase
+    const { data: userRow, error: roleError } = await supabase
       .from("users")
       .select("id, user_roles!user_roles_user_id_fkey(roles(code))")
       .eq("auth_user_id", data.user.id)
       .maybeSingle();
 
+    if (roleError) {
+      setLoading(false);
+      setError(roleError.message);
+      return;
+    }
     const roles = (userRow?.user_roles ?? []).map((ur) => ur.roles?.code).filter(Boolean);
     const metaRole = data.user.app_metadata?.role;
     setLoading(false);

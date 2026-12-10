@@ -174,11 +174,39 @@ export default function StudentDashboardPage() {
           color="blue"
         />
         <StatCard
-          title="Issued Books & Fines"
-          value={`${issuedBooks.length} Books`}
-          subtitle={`Pending Fines: ₹${pendingFines}`}
-          icon={pendingFines > 0 ? IndianRupee : BookOpen}
-          color={pendingFines > 0 ? "rose" : "amber"}
+          title="Issued Books"
+          value={issuedBooks.length}
+          subtitle="Currently issued"
+          icon={BookOpen}
+          color="amber"
+        />
+        <StatCard
+          title="Pending Fines"
+          value={`₹${pendingFines}`}
+          subtitle={pendingFines > 0 ? "Payment required" : "No pending fines"}
+          icon={IndianRupee}
+          color={pendingFines > 0 ? "rose" : "emerald"}
+        />
+        <StatCard
+          title="Study Hours"
+          value={`${totalHours} hrs`}
+          subtitle="Recorded recently"
+          icon={Clock}
+          color="indigo"
+        />
+        <StatCard
+          title="Recent Payments"
+          value={recentPayments.length}
+          subtitle="Latest transactions"
+          icon={IndianRupee}
+          color="emerald"
+        />
+        <StatCard
+          title="Notifications"
+          value={notifications.length}
+          subtitle="Latest updates"
+          icon={Bell}
+          color="blue"
         />
       </div>
 

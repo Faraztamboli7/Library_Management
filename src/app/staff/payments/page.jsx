@@ -14,6 +14,7 @@ export default function StaffPaymentsPage() {
     const [methods, setMethods] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showCollect, setShowCollect] = useState(false);
+    const [formError, setFormError] = useState("");
     const [form, setForm] = useState({
         student_id: "",
         payment_for: "membership",
@@ -47,9 +48,14 @@ export default function StaffPaymentsPage() {
     }, [loadData]);
     const collectPayment = async (e) => {
         e.preventDefault();
+        setFormError("");
+        if (!form.student_id || !form.payment_method_id || Number(form.amount) <= 0) {
+            setFormError("Select a student, payment method, and enter a positive amount.");
+            return;
+        }
         const supabase = createClient();
         const txId = `TXN-${Date.now()}`;
-        const { data: created } = await supabase
+        const { data: created, error: paymentError } = await supabase
             .from("payments")
             .insert({
             branch_id: branchId,
@@ -65,14 +71,22 @@ export default function StaffPaymentsPage() {
         })
             .select()
             .single();
+        if (paymentError || !created) {
+            setFormError(paymentError?.message ?? "Could not record payment.");
+            return;
+        }
         if (created) {
-            await supabase.from("transactions").insert({
+            const { error: transactionError } = await supabase.from("transactions").insert({
                 branch_id: branchId,
                 payment_id: created.id,
                 transaction_type: "credit",
                 amount: Number(form.amount),
                 description: `Collected ${form.payment_for} (${txId})`,
             });
+            if (transactionError) {
+                setFormError(transactionError.message);
+                return;
+            }
             await logAudit({ branchId, action: "INSERT", tableName: "payments", recordId: created.id });
         }
         setShowCollect(false);
@@ -81,7 +95,8 @@ export default function StaffPaymentsPage() {
     const payFine = async (fine) => {
         const supabase = createClient();
         const cash = methods.find((m) => m.code === "cash") ?? methods[0];
-        const { data: p } = await supabase
+        if (!cash) return;
+        const { data: p, error: paymentError } = await supabase
             .from("payments")
             .insert({
             branch_id: branchId,
@@ -97,6 +112,7 @@ export default function StaffPaymentsPage() {
         })
             .select()
             .single();
+        if (paymentError || !p) return;
         if (p) {
             await supabase.from("book_fines").update({ status: "paid", payment_id: p.id }).eq("id", fine.id);
         }
@@ -158,6 +174,7 @@ export default function StaffPaymentsPage() {
 
       <Modal open={showCollect} onClose={() => setShowCollect(false)} title="Collect Payment" maxWidth="max-w-md">
         <form onSubmit={collectPayment} className="space-y-3 text-sm">
+          {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
           <select required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Student...</option>
             {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}

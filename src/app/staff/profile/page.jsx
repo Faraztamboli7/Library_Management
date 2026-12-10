@@ -27,7 +27,8 @@ export default function StaffProfilePage() {
         if (!ctx?.staffId || !branchId)
             return;
         const supabase = createClient();
-        await supabase.from("staff_attendance").upsert({ staff_id: ctx.staffId, branch_id: branchId, attendance_date: new Date().toISOString().slice(0, 10), check_in_at: new Date().toISOString(), status: "present" }, { onConflict: "staff_id,branch_id,attendance_date" });
+        const { error } = await supabase.from("staff_attendance").upsert({ staff_id: ctx.staffId, branch_id: branchId, attendance_date: new Date().toISOString().slice(0, 10), check_in_at: new Date().toISOString(), status: "present" }, { onConflict: "staff_id,branch_id,attendance_date" });
+        if (error) return;
         const { data } = await supabase.from("staff_attendance").select("*").eq("staff_id", ctx.staffId).order("attendance_date", { ascending: false }).limit(10);
         setAttendance(data ?? []);
     };

@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { UserPlus, GraduationCap, Clock, BookOpen, BookMarked, AlertTriangle, BookCheck, Armchair, UserCheck, IndianRupee, CreditCard, CheckCircle2, } from "lucide-react";
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { PageHeader, StatCard, StatusBadge, LoadingState } from "@/components/ui";
@@ -99,7 +100,7 @@ export default function StaffDashboardPage() {
           </div>}/>
 
       {loading ? (<LoadingState label="Loading branch metrics..."/>) : (<>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard title="Today's Registrations" value={stats.todayRegistered} icon={UserPlus} color="blue"/>
             <StatCard title="Active Students" value={stats.activeStudents} icon={GraduationCap} color="emerald"/>
             <StatCard title="Pending Requests" value={stats.pendingRequests} icon={Clock} color="amber"/>
@@ -108,6 +109,66 @@ export default function StaffDashboardPage() {
             <StatCard title="Available Books" value={stats.availableBooks} icon={BookCheck} color="emerald"/>
             <StatCard title="Available Seats" value={stats.availableSeats} icon={CheckCircle2} color="emerald"/>
             <StatCard title="Today's Attendance" value={stats.todayAttendance} icon={UserCheck} color="blue"/>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <h2 className="mb-4 text-sm font-semibold text-slate-900">Seat Occupancy Breakdown</h2>
+              <div className="h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: "Available Seats", value: stats.availableSeats },
+                        { name: "Occupied Seats", value: stats.occupiedSeats },
+                        { name: "Other / Reserved", value: Math.max(0, stats.totalSeats - stats.availableSeats - stats.occupiedSeats) },
+                      ].filter((d) => d.value > 0)}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={75}
+                      label
+                    >
+                      <Cell fill="#10b981" />
+                      <Cell fill="#f43f5e" />
+                      <Cell fill="#f59e0b" />
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <h2 className="mb-4 text-sm font-semibold text-slate-900">Book Stock Breakdown</h2>
+              <div className="h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: "Available Books", value: stats.availableBooks },
+                        { name: "Issued Books", value: stats.booksIssued },
+                        { name: "Overdue Books", value: stats.overdueBooks },
+                      ].filter((d) => d.value > 0)}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={75}
+                      label
+                    >
+                      <Cell fill="#01526D" />
+                      <Cell fill="#f59e0b" />
+                      <Cell fill="#f43f5e" />
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

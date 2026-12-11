@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, GraduationCap, UserCheck, Clock, Users, BookOpen, BookCheck, BookMarked, Armchair, CheckCircle2, CreditCard, AlertCircle, IndianRupee, TrendingDown, TrendingUp, Bell, ArrowRight, Calendar, } from "lucide-react";
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
+import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { StatCard, StatusBadge, PageHeader, LoadingState } from "@/components/ui";
 export default function AdminDashboardPage() {
@@ -165,7 +165,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Charts */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <h2 className="mb-4 text-sm font-semibold text-slate-900">Branch-Wise Income vs Expenses (₹)</h2>
               <div className="h-64">
@@ -193,9 +193,40 @@ export default function AdminDashboardPage() {
                     <YAxis tick={{ fontSize: 12 }}/>
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="students" name="Active Students" fill="#2563eb" radius={[4, 4, 0, 0]}/>
+                    <Bar dataKey="students" name="Active Students" fill="#01526D" radius={[4, 4, 0, 0]}/>
                     <Bar dataKey="occupiedSeats" name="Occupied Seats" fill="#f59e0b" radius={[4, 4, 0, 0]}/>
                   </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <h2 className="mb-4 text-sm font-semibold text-slate-900">Resource & Occupancy Distribution</h2>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: "Available Seats", value: stats.availableSeats },
+                        { name: "Occupied Seats", value: stats.occupiedSeats },
+                        { name: "Available Books", value: stats.availableBooks },
+                        { name: "Issued Books", value: stats.issuedBooks },
+                      ].filter((d) => d.value > 0)}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={78}
+                      label
+                    >
+                      <Cell fill="#01526D" />
+                      <Cell fill="#f43f5e" />
+                      <Cell fill="#10b981" />
+                      <Cell fill="#f59e0b" />
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
                 </ResponsiveContainer>
               </div>
             </div>

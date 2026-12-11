@@ -13,7 +13,7 @@ import {
   ArrowRight,
   GraduationCap,
 } from "lucide-react";
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { StatCard, StatusBadge, LoadingState } from "@/components/ui";
@@ -210,8 +210,8 @@ export default function StudentDashboardPage() {
         />
       </div>
 
-      {/* Chart + Upcoming Book Returns */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* Charts + Upcoming Book Returns */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Clock className="h-4 w-4 text-indigo-600" /> Recent Study Hours
@@ -230,6 +230,35 @@ export default function StudentDashboardPage() {
                 </BarChart>
               </ResponsiveContainer>
             )}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900">Activity Summary</h2>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={[
+                    { name: "Study Hours", value: Math.max(1, Math.round(totalHours)) },
+                    { name: "Issued Books", value: issuedBooks.length },
+                    { name: "Notifications", value: notifications.length },
+                  ].filter((d) => d.value > 0)}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={72}
+                  label
+                >
+                  <Cell fill="#01526D" />
+                  <Cell fill="#f59e0b" />
+                  <Cell fill="#10b981" />
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
           </div>
         </div>
 

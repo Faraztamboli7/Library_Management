@@ -91,16 +91,23 @@ export default function AdminShell({ children }) {
           </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-1 overflow-y-auto border-r border-[#E2E8F0] px-2.5 py-3">
+        {/* Navigation + Footer with Sidebar Background */}
+        <div
+          className="flex flex-1 flex-col overflow-hidden bg-cover bg-center border-r border-[#014A5C]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(1, 52, 70, 0.74), rgba(1, 45, 62, 0.86)), url('/images/sidebar-bg.jpg')",
+          }}
+        >
+        <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = item.href === "/admin"
                 ? pathname === "/admin"
                 : pathname.startsWith(item.href);
             return (<Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} title={collapsed ? item.label : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${active
-                    ? "bg-[#01526D] text-white shadow-xs"
-                    : "text-[#1F2937] hover:bg-[#E6F1F4] hover:text-[#01526D]"}`}>
+                    ? "bg-white/20 text-white shadow-xs ring-1 ring-white/25"
+                    : "text-white/85 hover:bg-white/10 hover:text-white"}`}>
                 <Icon className="h-4 w-4 shrink-0"/>
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>);
@@ -108,11 +115,12 @@ export default function AdminShell({ children }) {
         </nav>
 
         {/* Footer */}
-        <div className="border-r border-t border-[#E2E8F0] p-3">
-          <button onClick={handleSignOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#64748B] hover:bg-rose-50 hover:text-rose-600">
+        <div className="border-t border-white/15 p-3">
+          <button onClick={handleSignOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-white/85 hover:bg-rose-500/20 hover:text-rose-200">
             <LogOut className="h-4 w-4 shrink-0"/>
             {!collapsed && <span>Sign Out</span>}
           </button>
+        </div>
         </div>
       </aside>
 

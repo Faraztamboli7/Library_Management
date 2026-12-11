@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, GraduationCap, UserCheck, Clock, Users, BookOpen, BookCheck, BookMarked, Armchair, CheckCircle2, CreditCard, AlertCircle, IndianRupee, TrendingDown, TrendingUp, Bell, ArrowRight, Calendar, } from "lucide-react";
-import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, FunnelChart, Funnel, LabelList, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
+import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { StatCard, StatusBadge, PageHeader, LoadingState } from "@/components/ui";
 export default function AdminDashboardPage() {
@@ -280,33 +280,6 @@ export default function AdminDashboardPage() {
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
                     <Legend wrapperStyle={{ fontSize: 12 }}/>
                   </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* 5. Funnel Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
-              <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Student & Membership Conversion Funnel (Funnel Chart)</h2>
-                <p className="text-xs text-slate-500">Pipeline from student registration to active membership and seat occupancy</p>
-              </div>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <FunnelChart>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Funnel
-                      dataKey="value"
-                      isAnimationActive
-                      data={[
-                        { name: "Registered Students", value: Math.max(1, stats.totalStudents), fill: "#01526D" },
-                        { name: "Approved Students", value: Math.max(0, stats.activeStudents), fill: "#0284c7" },
-                        { name: "Active Memberships", value: Math.max(0, stats.activeMemberships), fill: "#10b981" },
-                        { name: "Occupied Seats", value: Math.max(0, stats.occupiedSeats), fill: "#f59e0b" },
-                      ]}
-                    >
-                      <LabelList position="right" fill="#1f2937" stroke="none" dataKey="name" />
-                    </Funnel>
-                  </FunnelChart>
                 </ResponsiveContainer>
               </div>
             </div>

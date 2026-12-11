@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Building2, Users, GraduationCap, BookOpen, CreditCard, Armchair, Wallet, Lock, BarChart3, Bell, FileText, ClipboardCheck, Settings, Menu, X, ChevronLeft, ChevronRight, LogOut, ShieldCheck, } from "lucide-react";
+import { LayoutDashboard, Building2, Users, GraduationCap, BookOpen, CreditCard, Armchair, Wallet, Lock, BarChart3, Bell, FileText, ClipboardCheck, UserCircle, Menu, X, ChevronLeft, ChevronRight, LogOut, ShieldCheck, } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -18,7 +18,7 @@ const NAV_ITEMS = [
     { label: "Notifications", href: "/admin/notifications", icon: Bell },
     { label: "Study Material", href: "/admin/study-material", icon: FileText },
     { label: "Mock Tests", href: "/admin/mock-tests", icon: ClipboardCheck },
-    { label: "Settings", href: "/admin/settings", icon: Settings },
+    { label: "My Profile", href: "/admin/profile", icon: UserCircle },
 ];
 export default function AdminShell({ children }) {
     const pathname = usePathname();

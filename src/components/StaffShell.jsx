@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, GraduationCap, BookOpen, CreditCard, Armchair, UserCheck, Wallet, Lock, Bell, FileBarChart, UserCircle, Settings, Menu, X, ChevronLeft, ChevronRight, LogOut, Building2, } from "lucide-react";
+import { LayoutDashboard, GraduationCap, BookOpen, CreditCard, Armchair, UserCheck, Wallet, Lock, Bell, FileBarChart, UserCircle, Menu, X, ChevronLeft, ChevronRight, LogOut, Building2, } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getStaffBranchContext } from "@/lib/staff-context";
 const StaffCtx = createContext({ ctx: null, branchId: "", setBranchId: () => { } });
@@ -19,7 +19,6 @@ const NAV_ITEMS = [
     { label: "Notifications", href: "/staff/notifications", icon: Bell },
     { label: "Daily Reports", href: "/staff/reports", icon: FileBarChart },
     { label: "My Profile", href: "/staff/profile", icon: UserCircle },
-    { label: "Settings", href: "/staff/settings", icon: Settings },
 ];
 export default function StaffShell({ children }) {
     const pathname = usePathname();

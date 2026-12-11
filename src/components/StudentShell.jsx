@@ -36,7 +36,6 @@ export const useStudentContext = () => useContext(StudentCtx);
 
 const NAV_ITEMS = [
   { label: "Dashboard", href: "/student", icon: LayoutDashboard },
-  { label: "My Profile", href: "/student/profile", icon: User },
   { label: "Membership", href: "/student/membership", icon: CreditCard },
   { label: "Seat Booking", href: "/student/seat-booking", icon: Armchair },
   { label: "Books", href: "/student/books", icon: BookOpen },
@@ -51,7 +50,7 @@ const NAV_ITEMS = [
   { label: "My Performance", href: "/student/performance", icon: TrendingUp },
   { label: "Notifications", href: "/student/notifications", icon: Bell },
   { label: "Feedback & Support", href: "/student/feedback", icon: MessageSquare },
-  { label: "Settings", href: "/student/settings", icon: Settings },
+  { label: "My Profile", href: "/student/profile", icon: User },
 ];
 
 export default function StudentShell({ children }) {

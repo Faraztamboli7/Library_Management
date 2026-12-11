@@ -13,7 +13,7 @@ import {
   ArrowRight,
   GraduationCap,
 } from "lucide-react";
-import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
+import { ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { StatCard, StatusBadge, LoadingState } from "@/components/ui";
@@ -211,30 +211,30 @@ export default function StudentDashboardPage() {
       </div>
 
       {/* Charts + Upcoming Book Returns */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Clock className="h-4 w-4 text-indigo-600" /> Recent Study Hours
+            <Clock className="h-4 w-4 text-indigo-600" /> Study Hours Trend (Line Chart)
           </h2>
           <div className="h-56">
             {studyChart.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-slate-400">No attendance sessions logged yet.</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={studyChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Bar dataKey="hours" name="Study Hours" fill="#01526D" radius={[4, 4, 0, 0]} />
-                </BarChart>
+                <LineChart data={studyChart}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
+                  <Line type="monotone" dataKey="hours" name="Study Hours" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                </LineChart>
               </ResponsiveContainer>
             )}
           </div>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="mb-4 text-sm font-semibold text-slate-900">Activity Summary</h2>
+          <h2 className="mb-4 text-sm font-semibold text-slate-900">Activity Summary (Pie Chart)</h2>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -247,20 +247,24 @@ export default function StudentDashboardPage() {
                   dataKey="value"
                   nameKey="name"
                   cx="50%"
-                  cy="50%"
-                  outerRadius={72}
-                  label
+                  cy="46%"
+                  innerRadius={48}
+                  outerRadius={76}
+                  paddingAngle={3}
                 >
                   <Cell fill="#01526D" />
                   <Cell fill="#f59e0b" />
                   <Cell fill="#10b981" />
                 </Pie>
-                <Tooltip />
-                <Legend />
+                <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6">
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="mb-3 flex items-center justify-between">

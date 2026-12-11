@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, GraduationCap, UserCheck, Clock, Users, BookOpen, BookCheck, BookMarked, Armchair, CheckCircle2, CreditCard, AlertCircle, IndianRupee, TrendingDown, TrendingUp, Bell, ArrowRight, Calendar, } from "lucide-react";
-import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
+import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, FunnelChart, Funnel, LabelList, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { StatCard, StatusBadge, PageHeader, LoadingState } from "@/components/ui";
 export default function AdminDashboardPage() {
@@ -29,6 +29,7 @@ export default function AdminDashboardPage() {
         netProfit: 0,
     });
     const [branchChartData, setBranchChartData] = useState([]);
+    const [trendData, setTrendData] = useState([]);
     const [recentRegistrations, setRecentRegistrations] = useState([]);
     const [recentActivities, setRecentActivities] = useState([]);
     const [notifications, setNotifications] = useState([]);
@@ -128,6 +129,20 @@ export default function AdminDashboardPage() {
             occupiedSeats: seats.filter((s) => s.branch_id === b.id && s.current_status === "occupied").length,
         }));
         setBranchChartData(chart);
+        const dateMap = {};
+        payments.forEach((p) => {
+            const d = (p.paid_at || "").slice(0, 10);
+            if (!d) return;
+            dateMap[d] = dateMap[d] || { date: d.slice(5), income: 0, expenses: 0 };
+            dateMap[d].income += Number(p.amount || 0);
+        });
+        expenses.forEach((e) => {
+            const d = (e.expense_date || "").slice(0, 10);
+            if (!d) return;
+            dateMap[d] = dateMap[d] || { date: d.slice(5), income: 0, expenses: 0 };
+            dateMap[d].expenses += Number(e.amount || 0);
+        });
+        setTrendData(Object.values(dateMap).sort((a, b) => a.date.localeCompare(b.date)).slice(-10));
         setRecentRegistrations(regReqRes.data ?? []);
         setRecentActivities(auditRes.data ?? []);
         setNotifications(notifRes.data ?? []);
@@ -165,43 +180,80 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Charts */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* 1. Line Chart */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="mb-4 text-sm font-semibold text-slate-900">Branch-Wise Income vs Expenses (₹)</h2>
+              <div className="mb-4">
+                <h2 className="text-sm font-semibold text-slate-900">Revenue & Expense Trend (Line Chart)</h2>
+                <p className="text-xs text-slate-500">Daily cashflow across all branches</p>
+              </div>
+              <div className="h-64">
+                {trendData.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-xs text-slate-400">No financial transactions in selected period.</div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={trendData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9"/>
+                      <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                      <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                      <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
+                      <Legend wrapperStyle={{ fontSize: 12 }}/>
+                      <Line type="monotone" dataKey="income" name="Income (₹)" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
+                      <Line type="monotone" dataKey="expenses" name="Expenses (₹)" stroke="#f43f5e" strokeWidth={2.5} dot={{ r: 4 }}/>
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+
+            {/* 2. Column Chart */}
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-4">
+                <h2 className="text-sm font-semibold text-slate-900">Branch Income vs Expenses (Column Chart)</h2>
+                <p className="text-xs text-slate-500">Branch-by-branch financial comparison</p>
+              </div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={branchChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0"/>
-                    <XAxis dataKey="name" tick={{ fontSize: 12 }}/>
-                    <YAxis tick={{ fontSize: 12 }}/>
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="income" name="Income (₹)" fill="#10b981" radius={[4, 4, 0, 0]}/>
-                    <Bar dataKey="expenses" name="Expenses (₹)" fill="#f43f5e" radius={[4, 4, 0, 0]}/>
+                  <BarChart data={branchChartData} barSize={28}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false}/>
+                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                    <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
+                    <Legend wrapperStyle={{ fontSize: 12 }}/>
+                    <Bar dataKey="income" name="Income (₹)" fill="#01526D" radius={[6, 6, 0, 0]}/>
+                    <Bar dataKey="expenses" name="Expenses (₹)" fill="#f43f5e" radius={[6, 6, 0, 0]}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
+            {/* 3. Horizontal Bar Chart */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="mb-4 text-sm font-semibold text-slate-900">Branch-Wise Active Students & Occupied Seats</h2>
+              <div className="mb-4">
+                <h2 className="text-sm font-semibold text-slate-900">Branch Students & Occupied Seats (Bar Chart)</h2>
+                <p className="text-xs text-slate-500">Active capacity utilization per branch</p>
+              </div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={branchChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0"/>
-                    <XAxis dataKey="name" tick={{ fontSize: 12 }}/>
-                    <YAxis tick={{ fontSize: 12 }}/>
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="students" name="Active Students" fill="#01526D" radius={[4, 4, 0, 0]}/>
-                    <Bar dataKey="occupiedSeats" name="Occupied Seats" fill="#f59e0b" radius={[4, 4, 0, 0]}/>
+                  <BarChart data={branchChartData} layout="vertical" barSize={16}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false}/>
+                    <XAxis type="number" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                    <YAxis type="category" dataKey="name" width={70} tick={{ fontSize: 12, fill: "#1f2937" }} axisLine={false} tickLine={false}/>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
+                    <Legend wrapperStyle={{ fontSize: 12 }}/>
+                    <Bar dataKey="students" name="Active Students" fill="#01526D" radius={[0, 6, 6, 0]}/>
+                    <Bar dataKey="occupiedSeats" name="Occupied Seats" fill="#f59e0b" radius={[0, 6, 6, 0]}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
+            {/* 4. Donut Pie Chart */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="mb-4 text-sm font-semibold text-slate-900">Resource & Occupancy Distribution</h2>
+              <div className="mb-4">
+                <h2 className="text-sm font-semibold text-slate-900">Resource & Occupancy Share (Pie Chart)</h2>
+                <p className="text-xs text-slate-500">Seats and library book inventory status</p>
+              </div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -215,18 +267,46 @@ export default function AdminDashboardPage() {
                       dataKey="value"
                       nameKey="name"
                       cx="50%"
-                      cy="50%"
-                      outerRadius={78}
-                      label
+                      cy="46%"
+                      innerRadius={52}
+                      outerRadius={82}
+                      paddingAngle={3}
                     >
                       <Cell fill="#01526D" />
                       <Cell fill="#f43f5e" />
                       <Cell fill="#10b981" />
                       <Cell fill="#f59e0b" />
                     </Pie>
-                    <Tooltip />
-                    <Legend />
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
+                    <Legend wrapperStyle={{ fontSize: 12 }}/>
                   </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* 5. Funnel Chart */}
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
+              <div className="mb-4">
+                <h2 className="text-sm font-semibold text-slate-900">Student & Membership Conversion Funnel (Funnel Chart)</h2>
+                <p className="text-xs text-slate-500">Pipeline from student registration to active membership and seat occupancy</p>
+              </div>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <FunnelChart>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
+                    <Funnel
+                      dataKey="value"
+                      isAnimationActive
+                      data={[
+                        { name: "Registered Students", value: Math.max(1, stats.totalStudents), fill: "#01526D" },
+                        { name: "Approved Students", value: Math.max(0, stats.activeStudents), fill: "#0284c7" },
+                        { name: "Active Memberships", value: Math.max(0, stats.activeMemberships), fill: "#10b981" },
+                        { name: "Occupied Seats", value: Math.max(0, stats.occupiedSeats), fill: "#f59e0b" },
+                      ]}
+                    >
+                      <LabelList position="right" fill="#1f2937" stroke="none" dataKey="name" />
+                    </Funnel>
+                  </FunnelChart>
                 </ResponsiveContainer>
               </div>
             </div>

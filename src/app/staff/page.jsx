@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { UserPlus, GraduationCap, Clock, BookOpen, BookMarked, AlertTriangle, BookCheck, Armchair, UserCheck, IndianRupee, CreditCard, CheckCircle2, } from "lucide-react";
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
+import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, FunnelChart, Funnel, LabelList, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { PageHeader, StatCard, StatusBadge, LoadingState } from "@/components/ui";
@@ -112,60 +112,117 @@ export default function StaffDashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Donut Pie Chart */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="mb-4 text-sm font-semibold text-slate-900">Seat Occupancy Breakdown</h2>
-              <div className="h-56">
+              <div className="mb-3">
+                <h2 className="text-sm font-semibold text-slate-900">Seat Occupancy Breakdown (Pie Chart)</h2>
+                <p className="text-xs text-slate-500">Live study hall seat distribution</p>
+              </div>
+              <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={[
                         { name: "Available Seats", value: stats.availableSeats },
                         { name: "Occupied Seats", value: stats.occupiedSeats },
-                        { name: "Other / Reserved", value: Math.max(0, stats.totalSeats - stats.availableSeats - stats.occupiedSeats) },
+                        { name: "Booked / Reserved", value: Math.max(0, stats.totalSeats - stats.availableSeats - stats.occupiedSeats) },
                       ].filter((d) => d.value > 0)}
                       dataKey="value"
                       nameKey="name"
                       cx="50%"
-                      cy="50%"
-                      outerRadius={75}
-                      label
+                      cy="46%"
+                      innerRadius={52}
+                      outerRadius={80}
+                      paddingAngle={3}
                     >
                       <Cell fill="#10b981" />
                       <Cell fill="#f43f5e" />
                       <Cell fill="#f59e0b" />
                     </Pie>
-                    <Tooltip />
-                    <Legend />
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
+                    <Legend wrapperStyle={{ fontSize: 12 }}/>
                   </PieChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
+            {/* Horizontal Bar Chart */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="mb-4 text-sm font-semibold text-slate-900">Book Stock Breakdown</h2>
-              <div className="h-56">
+              <div className="mb-3">
+                <h2 className="text-sm font-semibold text-slate-900">Book Inventory Status (Bar Chart)</h2>
+                <p className="text-xs text-slate-500">Available, issued, and overdue copies</p>
+              </div>
+              <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={[
-                        { name: "Available Books", value: stats.availableBooks },
-                        { name: "Issued Books", value: stats.booksIssued },
-                        { name: "Overdue Books", value: stats.overdueBooks },
-                      ].filter((d) => d.value > 0)}
+                  <BarChart
+                    data={[
+                      { status: "Available", count: stats.availableBooks },
+                      { status: "Issued", count: stats.booksIssued },
+                      { status: "Overdue", count: stats.overdueBooks },
+                    ]}
+                    layout="vertical"
+                    barSize={20}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false}/>
+                    <XAxis type="number" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                    <YAxis type="category" dataKey="status" width={75} tick={{ fontSize: 12, fill: "#1f2937" }} axisLine={false} tickLine={false}/>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
+                    <Bar dataKey="count" name="Copies" fill="#01526D" radius={[0, 6, 6, 0]}/>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Column Chart */}
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-3">
+                <h2 className="text-sm font-semibold text-slate-900">Daily Operations Summary (Column Chart)</h2>
+                <p className="text-xs text-slate-500">Today&apos;s branch activity overview</p>
+              </div>
+              <div className="h-60">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={[
+                      { metric: "Active Students", value: stats.activeStudents },
+                      { metric: "Today Issues", value: stats.todayIssues },
+                      { metric: "Attendance", value: stats.todayAttendance },
+                      { metric: "Pending Req", value: stats.pendingRequests },
+                    ]}
+                    barSize={32}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false}/>
+                    <XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                    <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
+                    <Bar dataKey="value" name="Count" fill="#01526D" radius={[6, 6, 0, 0]}/>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Funnel Chart */}
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-3">
+                <h2 className="text-sm font-semibold text-slate-900">Branch Engagement Funnel (Funnel Chart)</h2>
+                <p className="text-xs text-slate-500">Active students to today&apos;s hall attendance</p>
+              </div>
+              <div className="h-60">
+                <ResponsiveContainer width="100%" height="100%">
+                  <FunnelChart>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
+                    <Funnel
                       dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={75}
-                      label
+                      isAnimationActive
+                      data={[
+                        { name: "Active Students", value: Math.max(1, stats.activeStudents), fill: "#01526D" },
+                        { name: "Total Seats", value: Math.max(1, stats.totalSeats), fill: "#0284c7" },
+                        { name: "Occupied Seats", value: Math.max(0, stats.occupiedSeats), fill: "#10b981" },
+                        { name: "Today Attendance", value: Math.max(0, stats.todayAttendance), fill: "#f59e0b" },
+                      ]}
                     >
-                      <Cell fill="#01526D" />
-                      <Cell fill="#f59e0b" />
-                      <Cell fill="#f43f5e" />
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </PieChart>
+                      <LabelList position="right" fill="#1f2937" stroke="none" dataKey="name" />
+                    </Funnel>
+                  </FunnelChart>
                 </ResponsiveContainer>
               </div>
             </div>

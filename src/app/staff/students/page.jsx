@@ -195,7 +195,7 @@ export default function StaffStudentsPage() {
         return matchQ && matchB && matchS;
     });
     return (<div className="space-y-6">
-      <PageHeader title="Branch Student Management" description="Register students (sent to Owner for approval), manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+      <PageHeader title="Branch Student Management" description="Register students (sent to Owner for approval), manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
             <Plus className="h-4 w-4"/> Register Student
           </button>}/>
 
@@ -275,7 +275,7 @@ export default function StaffStudentsPage() {
             </div>)}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Submit for Approval"}</button>
+            <button type="submit" className="rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Submit for Approval"}</button>
           </div>
         </form>
       </Modal>

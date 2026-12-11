@@ -124,7 +124,7 @@ export default function StaffPaymentsPage() {
     const today = new Date().toISOString().slice(0, 10);
     const todayTotal = payments.filter((p) => p.status === "completed" && p.paid_at?.slice(0, 10) === today).reduce((s, p) => s + Number(p.amount), 0);
     return (<div className="space-y-6">
-      <PageHeader title="Branch Payment Collection" description="Collect cash & online fees, settle book fines, and print PDF receipts" actions={<button onClick={() => setShowCollect(true)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+      <PageHeader title="Branch Payment Collection" description="Collect cash & online fees, settle book fines, and print PDF receipts" actions={<button onClick={() => setShowCollect(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
             <Plus className="h-4 w-4"/> Collect Payment
           </button>}/>
 
@@ -137,7 +137,7 @@ export default function StaffPaymentsPage() {
           <h3 className="text-xs font-bold uppercase text-rose-800">Pending Late Fines</h3>
           {fines.map((f) => (<div key={f.id} className="flex items-center justify-between rounded bg-white p-2.5 text-xs">
               <span>{f.students?.users?.full_name} ({f.students?.enrollment_no}) — ₹{f.amount}</span>
-              <button onClick={() => payFine(f)} className="rounded bg-emerald-600 px-3 py-1 font-semibold text-white">Collect Fine</button>
+              <button onClick={() => payFine(f)} className="rounded bg-[#01526D] px-3 py-1 font-semibold text-white">Collect Fine</button>
             </div>))}
         </div>)}
 
@@ -198,7 +198,7 @@ export default function StaffPaymentsPage() {
               <option value="online">UPI / Online</option>
             </select>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white">Record & Generate Receipt</button>
+          <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Record & Generate Receipt</button>
         </form>
       </Modal>
     </div>);

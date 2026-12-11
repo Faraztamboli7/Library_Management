@@ -102,7 +102,7 @@ export default function StaffStudyHallsPage() {
     };
     const selectedAlloc = selectedSeat ? allocations.find((a) => a.seat_id === selectedSeat.id) : null;
     return (<div className="space-y-6">
-      <PageHeader title="Branch Study Halls & Seat Matrix" description="Allocate seats, manage seat change requests, and monitor live occupancy (double-booking protected)" actions={<button onClick={() => { setErrorMsg(""); setShowAlloc(true); }} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+      <PageHeader title="Branch Study Halls & Seat Matrix" description="Allocate seats, manage seat change requests, and monitor live occupancy (double-booking protected)" actions={<button onClick={() => { setErrorMsg(""); setShowAlloc(true); }} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
             <Plus className="h-4 w-4"/> Allocate Seat
           </button>}/>
 
@@ -111,7 +111,7 @@ export default function StaffStudyHallsPage() {
           {requests.map((r) => (<div key={r.id} className="flex items-center justify-between rounded-lg bg-white p-3 text-xs">
               <span><strong>{r.students?.users?.full_name}</strong> requests Seat <strong>{r.seats?.seat_number}</strong> — {r.reason}</span>
               <div className="flex gap-2">
-                <button onClick={() => handleSeatChange(r, true)} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white"><CheckCircle2 className="h-3.5 w-3.5"/> Approve</button>
+                <button onClick={() => handleSeatChange(r, true)} className="inline-flex items-center gap-1 rounded bg-[#01526D] px-2.5 py-1 text-white"><CheckCircle2 className="h-3.5 w-3.5"/> Approve</button>
                 <button onClick={() => handleSeatChange(r, false)} className="inline-flex items-center gap-1 rounded bg-rose-600 px-2.5 py-1 text-white"><XCircle className="h-3.5 w-3.5"/> Reject</button>
               </div>
             </div>))}
@@ -157,7 +157,7 @@ export default function StaffStudyHallsPage() {
                     setAllocForm((f) => ({ ...f, seat_id: selectedSeat.id }));
                     setSelectedSeat(null);
                     setShowAlloc(true);
-                }} className="w-full rounded-lg bg-emerald-600 py-2 font-semibold text-white">
+                }} className="w-full rounded-lg bg-[#01526D] py-2 font-semibold text-white">
                 Allocate This Seat
               </button>)}
           </div>)}
@@ -178,7 +178,7 @@ export default function StaffStudyHallsPage() {
             <input type="date" required value={allocForm.start_date} onChange={(e) => setAllocForm({ ...allocForm, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
             <input type="date" required value={allocForm.end_date} onChange={(e) => setAllocForm({ ...allocForm, end_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white">Confirm Allocation</button>
+          <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Confirm Allocation</button>
         </form>
       </Modal>
     </div>);

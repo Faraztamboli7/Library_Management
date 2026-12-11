@@ -59,7 +59,7 @@ export default function StudentPerformancePage() {
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} domain={[0, 100]} />
                     <Tooltip />
-                    <Bar dataKey="pct" name="Score %" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="pct" name="Score %" fill="#01526D" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}

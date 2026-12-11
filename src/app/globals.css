@@ -2,14 +2,20 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #01526D;
+  --color-brand-hover: #014A5C;
+  --color-brand-light: #E6F1F4;
 }
 
 :root {
-  --bg-page: #f8fafc;
-  --bg-card: #ffffff;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --border-subtle: #e2e8f0;
+  --color-primary: #01526D;
+  --color-primary-hover: #014A5C;
+  --color-primary-light: #E6F1F4;
+  --bg-page: #F5F7FA;
+  --bg-card: #FFFFFF;
+  --text-primary: #1F2937;
+  --text-secondary: #64748B;
+  --border-subtle: #E2E8F0;
 }
 
 body {
@@ -17,4 +23,86 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Global accessible focus ring in primary brand color */
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(1, 82, 109, 0.35);
+  outline-offset: 1px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-primary) !important;
+}
+
+/* Reusable Brand Button Classes */
+.btn-primary {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+.btn-secondary:hover {
+  background-color: var(--color-primary-light);
+}
+
+/* Global Primary Brand Theme Mapping across Admin, Staff & Student panels */
+@layer utilities {
+  .bg-blue-600,
+  .bg-indigo-600 {
+    background-color: var(--color-primary) !important;
+  }
+  .hover\:bg-blue-700:hover,
+  .hover\:bg-indigo-700:hover {
+    background-color: var(--color-primary-hover) !important;
+  }
+  .bg-blue-50,
+  .bg-indigo-50 {
+    background-color: var(--color-primary-light) !important;
+  }
+  .bg-blue-100,
+  .bg-indigo-100 {
+    background-color: var(--color-primary-light) !important;
+  }
+  .text-blue-600,
+  .text-blue-700,
+  .text-indigo-600,
+  .text-indigo-700,
+  .text-indigo-900 {
+    color: var(--color-primary) !important;
+  }
+  .border-blue-100,
+  .border-blue-200,
+  .border-indigo-100,
+  .border-indigo-200,
+  .border-indigo-600 {
+    border-color: var(--color-primary) !important;
+  }
+  .ring-indigo-600 {
+    --tw-ring-color: var(--color-primary) !important;
+  }
+  .bg-slate-50 {
+    background-color: var(--bg-page);
+  }
 }

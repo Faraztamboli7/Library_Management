@@ -130,7 +130,7 @@ export default function StaffMembershipsPage() {
         loadData();
     };
     return (<div className="space-y-6">
-      <PageHeader title="Branch Membership Operations" description="Assign and renew Admin-configured membership plans for approved students" actions={<button onClick={() => setShowAssign(true)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+      <PageHeader title="Branch Membership Operations" description="Assign and renew Admin-configured membership plans for approved students" actions={<button onClick={() => setShowAssign(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
             <Plus className="h-4 w-4"/> Activate Membership
           </button>}/>
 
@@ -187,7 +187,7 @@ export default function StaffMembershipsPage() {
             </select>
             <input type="date" required value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
-          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white">
+          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">
             <CreditCard className="h-4 w-4"/> Collect & Activate
           </button>
         </form>

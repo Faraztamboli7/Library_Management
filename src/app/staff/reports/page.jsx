@@ -51,7 +51,7 @@ export default function StaffReportsPage() {
             <button onClick={() => exportToExcel(`branch_${report}`, report, headers, rows)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600"/> Excel
             </button>
-            <button onClick={() => exportToPDF(`Branch ${report.toUpperCase()} Report`, `branch_${report}`, headers, rows)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">
+            <button onClick={() => exportToPDF(`Branch ${report.toUpperCase()} Report`, `branch_${report}`, headers, rows)} className="inline-flex items-center gap-1 rounded-lg bg-[#01526D] px-3 py-2 text-xs font-semibold text-white">
               <FileText className="h-3.5 w-3.5"/> PDF
             </button>
           </div>}/>

@@ -45,7 +45,7 @@ export default function StaffLockersPage() {
         loadData();
     };
     return (<div className="space-y-6">
-      <PageHeader title="Branch Locker Management" description="Allocate lockers and record returns (pricing controlled by Owner/Admin)" actions={<button onClick={() => setShowAlloc(true)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+      <PageHeader title="Branch Locker Management" description="Allocate lockers and record returns (pricing controlled by Owner/Admin)" actions={<button onClick={() => setShowAlloc(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
             <KeyRound className="h-4 w-4"/> Allocate Locker
           </button>}/>
 
@@ -89,7 +89,7 @@ export default function StaffLockersPage() {
             <input type="date" required value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
             <input type="date" required value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white">Confirm</button>
+          <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Confirm</button>
         </form>
       </Modal>
     </div>);

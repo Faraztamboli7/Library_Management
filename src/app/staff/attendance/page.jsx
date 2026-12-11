@@ -121,7 +121,7 @@ export default function StaffAttendancePage() {
             <option value="manual">Manual ID</option>
             <option value="biometric">Biometric</option>
           </select>
-          <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+          <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
             <LogIn className="h-4 w-4"/> Check In
           </button>
         </div>

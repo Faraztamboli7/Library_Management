@@ -58,7 +58,7 @@ export default function StaffNotificationsPage() {
         loadData();
     };
     return (<div className="space-y-6">
-      <PageHeader title="Branch Notifications" description="Automated branch alerts and announcements to branch students" actions={<button onClick={() => setShowModal(true)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white">
+      <PageHeader title="Branch Notifications" description="Automated branch alerts and announcements to branch students" actions={<button onClick={() => setShowModal(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white">
             <Plus className="h-4 w-4"/> Send Branch Announcement
           </button>}/>
 
@@ -85,7 +85,7 @@ export default function StaffNotificationsPage() {
         <form onSubmit={publish} className="space-y-3 text-sm">
           <input required placeholder="Title *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           <textarea required rows={3} placeholder="Message *" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-          <button type="submit" className="w-full rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white">Send to Branch Students</button>
+          <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Send to Branch Students</button>
         </form>
       </Modal>
     </div>);

@@ -33,7 +33,7 @@ export default function StaffProfilePage() {
         setAttendance(data ?? []);
     };
     return (<div className="space-y-6">
-      <PageHeader title="My Profile" description="Your staff details, assigned branches, salary slips, and attendance" actions={ctx?.staffId ? (<button onClick={markSelfCheckIn} className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white">
+      <PageHeader title="My Profile" description="Your staff details, assigned branches, salary slips, and attendance" actions={ctx?.staffId ? (<button onClick={markSelfCheckIn} className="rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white">
               Mark Today&apos;s Attendance
             </button>) : null}/>
 

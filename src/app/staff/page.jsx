@@ -84,7 +84,7 @@ export default function StaffDashboardPage() {
     }, [loadDashboard]);
     return (<div className="space-y-6">
       <PageHeader title="Librarian Branch Dashboard" description="Real-time daily operations for your assigned branch" actions={<div className="flex flex-wrap gap-2">
-            <Link href="/staff/students" className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+            <Link href="/staff/students" className="rounded-lg bg-[#01526D] px-3 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
               + Register Student
             </Link>
             <Link href="/staff/books" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">

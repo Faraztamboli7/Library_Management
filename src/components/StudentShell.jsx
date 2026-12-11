@@ -99,26 +99,26 @@ export default function StudentShell({ children }) {
         {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden" onClick={() => setMobileOpen(false)} />}
 
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-800 bg-slate-900 text-slate-100 transition-all duration-200 ${
+          className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E2E8F0] bg-white text-[#1F2937] transition-all duration-200 ${
             collapsed ? "w-[72px]" : "w-64"
           } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
         >
-          <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
+          <div className="flex h-16 items-center justify-between border-b border-[#E2E8F0] bg-[#01526D] px-4 text-white">
             {!collapsed && (
               <div className="flex items-center gap-2.5 overflow-hidden">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 font-bold text-white">
                   SL
                 </div>
                 <div className="truncate">
                   <p className="truncate text-sm font-bold text-white">Student Portal</p>
-                  <p className="truncate text-[11px] text-slate-400">{ctx?.enrollmentNo}</p>
+                  <p className="truncate text-[11px] text-[#E6F1F4]">{ctx?.enrollmentNo}</p>
                 </div>
               </div>
             )}
-            <button onClick={() => setCollapsed(!collapsed)} className="hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white lg:inline-flex">
+            <button onClick={() => setCollapsed(!collapsed)} className="hidden rounded-lg p-1.5 text-white/80 hover:bg-white/15 hover:text-white lg:inline-flex">
               {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
             </button>
-            <button onClick={() => setMobileOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 lg:hidden">
+            <button onClick={() => setMobileOpen(false)} className="rounded-lg p-1.5 text-white/80 hover:bg-white/15 lg:hidden">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -134,7 +134,7 @@ export default function StudentShell({ children }) {
                   onClick={() => setMobileOpen(false)}
                   title={collapsed ? item.label : undefined}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                    active ? "bg-indigo-600 text-white shadow-xs" : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                    active ? "bg-[#01526D] text-white shadow-xs" : "text-[#1F2937] hover:bg-[#E6F1F4] hover:text-[#01526D]"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -144,8 +144,8 @@ export default function StudentShell({ children }) {
             })}
           </nav>
 
-          <div className="border-t border-slate-800 p-3">
-            <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-rose-400">
+          <div className="border-t border-[#E2E8F0] p-3">
+            <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#64748B] hover:bg-rose-50 hover:text-rose-600">
               <LogOut className="h-4 w-4 shrink-0" />
               {!collapsed && <span>Logout</span>}
             </button>
@@ -153,28 +153,28 @@ export default function StudentShell({ children }) {
         </aside>
 
         <div className={`flex flex-1 flex-col transition-all duration-200 ${collapsed ? "lg:pl-[72px]" : "lg:pl-64"}`}>
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#014A5C] bg-[#01526D] px-4 text-white shadow-xs sm:px-6">
             <div className="flex items-center gap-3">
-              <button onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden">
+              <button onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-white hover:bg-white/15 lg:hidden">
                 <Menu className="h-5 w-5" />
               </button>
-              <div className="hidden items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 sm:inline-flex">
-                <GraduationCap className="h-3.5 w-3.5" />
+              <div className="hidden items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white sm:inline-flex">
+                <GraduationCap className="h-3.5 w-3.5 text-white" />
                 {ctx?.branch?.code} · {ctx?.targetExam}
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <Link href="/student/notifications" className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
+              <Link href="/student/notifications" className="rounded-lg border border-white/25 bg-white/10 p-2 text-white hover:bg-white/20">
                 <Bell className="h-4 w-4" />
               </Link>
-              <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+              <div className="flex items-center gap-2 border-l border-white/20 pl-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-xs font-bold text-[#01526D]">
                   {ctx?.fullName?.slice(0, 2).toUpperCase() ?? "ST"}
                 </div>
                 <div className="hidden sm:block">
-                  <p className="text-xs font-semibold text-slate-800">{ctx?.fullName}</p>
-                  <p className="text-[11px] text-slate-500">{ctx?.enrollmentNo}</p>
+                  <p className="text-xs font-semibold text-white">{ctx?.fullName}</p>
+                  <p className="text-[11px] text-[#E6F1F4]">{ctx?.enrollmentNo}</p>
                 </div>
               </div>
             </div>

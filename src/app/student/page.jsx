@@ -122,7 +122,7 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-indigo-700 to-blue-700 p-6 text-white shadow-sm sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#01526D] to-[#014A5C] p-6 text-white shadow-sm sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20 text-xl font-bold">
             {ctx?.fullName?.slice(0, 2).toUpperCase()}
@@ -226,7 +226,7 @@ export default function StudentDashboardPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
                   <Tooltip />
-                  <Bar dataKey="hours" name="Study Hours" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="hours" name="Study Hours" fill="#01526D" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

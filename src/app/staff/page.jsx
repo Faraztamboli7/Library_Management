@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { UserPlus, GraduationCap, Clock, BookOpen, BookMarked, AlertTriangle, BookCheck, Armchair, UserCheck, IndianRupee, CreditCard, CheckCircle2, } from "lucide-react";
-import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, FunnelChart, Funnel, LabelList, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { PageHeader, StatCard, StatusBadge, LoadingState } from "@/components/ui";
@@ -200,29 +200,29 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            {/* Funnel Chart */}
+            {/* Line Chart */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="mb-3">
-                <h2 className="text-sm font-semibold text-slate-900">Branch Engagement Funnel (Funnel Chart)</h2>
-                <p className="text-xs text-slate-500">Active students to today&apos;s hall attendance</p>
+                <h2 className="text-sm font-semibold text-slate-900">Branch Capacity & Usage (Line Chart)</h2>
+                <p className="text-xs text-slate-500">Students, seats, and today&apos;s attendance</p>
               </div>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
-                  <FunnelChart>
+                  <LineChart
+                    data={[
+                      { stage: "Students", value: stats.activeStudents },
+                      { stage: "Total Seats", value: stats.totalSeats },
+                      { stage: "Avail Seats", value: stats.availableSeats },
+                      { stage: "Occupied", value: stats.occupiedSeats },
+                      { stage: "Attendance", value: stats.todayAttendance },
+                    ]}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9"/>
+                    <XAxis dataKey="stage" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false}/>
+                    <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Funnel
-                      dataKey="value"
-                      isAnimationActive
-                      data={[
-                        { name: "Active Students", value: Math.max(1, stats.activeStudents), fill: "#01526D" },
-                        { name: "Total Seats", value: Math.max(1, stats.totalSeats), fill: "#0284c7" },
-                        { name: "Occupied Seats", value: Math.max(0, stats.occupiedSeats), fill: "#10b981" },
-                        { name: "Today Attendance", value: Math.max(0, stats.todayAttendance), fill: "#f59e0b" },
-                      ]}
-                    >
-                      <LabelList position="right" fill="#1f2937" stroke="none" dataKey="name" />
-                    </Funnel>
-                  </FunnelChart>
+                    <Line type="monotone" dataKey="value" name="Count" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
+                  </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>

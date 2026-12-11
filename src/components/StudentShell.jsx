@@ -99,11 +99,11 @@ export default function StudentShell({ children }) {
         {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden" onClick={() => setMobileOpen(false)} />}
 
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E2E8F0] bg-white text-[#1F2937] transition-all duration-200 ${
+          className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-white text-[#1F2937] transition-all duration-200 ${
             collapsed ? "w-[72px]" : "w-64"
           } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
         >
-          <div className="flex h-16 items-center justify-between border-b border-[#E2E8F0] bg-[#01526D] px-4 text-white">
+          <div className="flex h-16 items-center justify-between border-b border-[#014A5C] bg-[#01526D] px-4 text-white">
             {!collapsed && (
               <div className="flex items-center gap-2.5 overflow-hidden">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 font-bold text-white">
@@ -123,7 +123,7 @@ export default function StudentShell({ children }) {
             </button>
           </div>
 
-          <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3">
+          <nav className="flex-1 space-y-1 overflow-y-auto border-r border-[#E2E8F0] px-2.5 py-3">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = item.href === "/student" ? pathname === "/student" : pathname.startsWith(item.href);
@@ -144,7 +144,7 @@ export default function StudentShell({ children }) {
             })}
           </nav>
 
-          <div className="border-t border-[#E2E8F0] p-3">
+          <div className="border-r border-t border-[#E2E8F0] p-3">
             <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#64748B] hover:bg-rose-50 hover:text-rose-600">
               <LogOut className="h-4 w-4 shrink-0" />
               {!collapsed && <span>Logout</span>}
@@ -158,10 +158,6 @@ export default function StudentShell({ children }) {
               <button onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-white hover:bg-white/15 lg:hidden">
                 <Menu className="h-5 w-5" />
               </button>
-              <div className="hidden items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white sm:inline-flex">
-                <GraduationCap className="h-3.5 w-3.5 text-white" />
-                {ctx?.branch?.code} · {ctx?.targetExam}
-              </div>
             </div>
 
             <div className="flex items-center gap-3">

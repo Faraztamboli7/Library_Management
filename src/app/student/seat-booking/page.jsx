@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Armchair, ArrowRightLeft, XCircle } from "lucide-react";
+import { ArrowRightLeft, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import SeatFloorMap from "@/components/SeatFloorMap";
 
 export default function StudentSeatBookingPage() {
   const { ctx } = useStudentContext();
@@ -34,7 +35,7 @@ export default function StudentSeatBookingPage() {
     const today = new Date().toISOString().slice(0, 10);
 
     const [hlRes, stRes, alRes, myAlRes, memRes] = await Promise.all([
-      supabase.from("study_halls").select("*, floors(name)").eq("branch_id", ctx.branchId).is("deleted_at", null),
+      supabase.from("study_halls").select("*, floors(floor_number, name)").eq("branch_id", ctx.branchId).is("deleted_at", null),
       supabase.from("seats").select("*, study_halls(name, floors(name))").eq("branch_id", ctx.branchId).is("deleted_at", null).order("seat_number"),
       supabase.from("seat_allocations").select("id, seat_id, status, start_date, end_date").eq("branch_id", ctx.branchId).in("status", ["booked", "active"]).gte("end_date", today),
       supabase.from("seat_allocations").select("*, seats(seat_number, study_halls(name))").eq("student_id", ctx.studentId).order("created_at", { ascending: false }),
@@ -58,13 +59,6 @@ export default function StudentSeatBookingPage() {
     if (seat.current_status === "occupied") return "occupied";
     if (seat.current_status === "reserved" || allocations.some((a) => a.seat_id === seat.id)) return "booked";
     return "available";
-  };
-
-  const seatStyles = {
-    available: "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
-    occupied: "border-rose-300 bg-rose-100 text-rose-900 cursor-not-allowed opacity-85",
-    booked: "border-amber-300 bg-amber-50 text-amber-800 cursor-not-allowed opacity-85",
-    maintenance: "border-slate-300 bg-slate-200 text-slate-500 cursor-not-allowed opacity-75",
   };
 
   const bookSeat = async (e) => {
@@ -173,14 +167,6 @@ export default function StudentSeatBookingPage() {
       {msg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">{msg}</div>}
       {err && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">{err}</div>}
 
-      {/* Legend */}
-      <div className="flex flex-wrap gap-4 rounded-xl border border-slate-200 bg-white p-4 text-xs font-medium">
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-emerald-500" /> Available (Click to Book)</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-rose-500" /> Occupied</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-amber-400" /> Booked</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-slate-400" /> Maintenance</span>
-      </div>
-
       {/* Active Seat Card */}
       {activeAlloc && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-xs">
@@ -195,39 +181,13 @@ export default function StudentSeatBookingPage() {
       )}
 
       {loading ? <LoadingState /> : (
-        <div className="space-y-6">
-          {halls.filter((h) => hallFilter === "all" || h.id === hallFilter).map((h) => {
-            const hallSeats = seats.filter((s) => s.study_hall_id === h.id);
-            return (
-              <div key={h.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="mb-4 flex justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <span className="text-xs font-semibold text-indigo-600">{h.floors?.name}</span>
-                    <h2 className="text-base font-bold text-slate-900">{h.name}</h2>
-                  </div>
-                  <span className="text-xs text-slate-500">{h.has_ac ? "AC" : "Non-AC"} · {h.has_wifi ? "Wi-Fi" : "No Wi-Fi"}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
-                  {hallSeats.map((s) => {
-                    const vis = getVisualState(s);
-                    return (
-                      <button
-                        key={s.id}
-                        disabled={vis !== "available"}
-                        onClick={() => { setErr(""); setSelectedSeat(s); }}
-                        className={`flex flex-col items-center rounded-xl border-2 p-3 transition-all ${seatStyles[vis]}`}
-                      >
-                        <Armchair className="h-5 w-5" />
-                        <span className="mt-1 text-xs font-bold">{s.seat_number}</span>
-                        <span className="text-[10px] capitalize opacity-75">{s.seat_type.replace("_", " ")}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <SeatFloorMap
+          halls={halls.filter((hall) => hallFilter === "all" || hall.id === hallFilter)}
+          seats={seats}
+          getVisualState={getVisualState}
+          unavailableDisabled
+          onSeatSelect={(seat) => { setErr(""); setSelectedSeat(seat); }}
+        />
       )}
 
       {/* Booking History */}

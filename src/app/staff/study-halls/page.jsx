@@ -1,10 +1,11 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Armchair, Plus, CheckCircle2, XCircle } from "lucide-react";
+import { Plus, CheckCircle2, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
 import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import SeatFloorMap from "@/components/SeatFloorMap";
 export default function StaffStudyHallsPage() {
     const { branchId, ctx } = useStaffContext();
     const [halls, setHalls] = useState([]);
@@ -30,7 +31,7 @@ export default function StaffStudyHallsPage() {
         const supabase = createClient();
         const today = new Date().toISOString().slice(0, 10);
         const [hl, st, al, rq, stu] = await Promise.all([
-            supabase.from("study_halls").select("*, floors(name)").eq("branch_id", branchId).is("deleted_at", null),
+            supabase.from("study_halls").select("*, floors(floor_number, name)").eq("branch_id", branchId).is("deleted_at", null),
             supabase.from("seats").select("*, study_halls(name, floors(name))").eq("branch_id", branchId).is("deleted_at", null).order("seat_number"),
             supabase.from("seat_allocations").select("*, students(enrollment_no, users(full_name), memberships(end_date, status))").eq("branch_id", branchId).in("status", ["booked", "active"]).gte("end_date", today),
             supabase.from("seat_change_requests").select("*, students(enrollment_no, users(full_name)), seats!seat_change_requests_requested_seat_id_fkey(seat_number)").eq("branch_id", branchId).eq("status", "pending"),
@@ -54,12 +55,6 @@ export default function StaffStudyHallsPage() {
         if (seat.current_status === "reserved" || allocations.some((a) => a.seat_id === seat.id))
             return "booked";
         return "available";
-    };
-    const seatStyles = {
-        available: "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
-        occupied: "border-rose-300 bg-rose-100 text-rose-900 hover:bg-rose-200",
-        booked: "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100",
-        maintenance: "border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300",
     };
     const allocateSeat = async (e) => {
         e.preventDefault();
@@ -117,29 +112,16 @@ export default function StaffStudyHallsPage() {
             </div>))}
         </div>)}
 
-      {loading ? <LoadingState /> : (<div className="space-y-6">
-          {halls.map((h) => {
-                const hallSeats = seats.filter((s) => s.study_hall_id === h.id);
-                return (<div key={h.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="mb-4 flex justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <span className="text-xs font-semibold text-emerald-700">{h.floors?.name}</span>
-                    <h2 className="text-base font-bold text-slate-900">{h.name}</h2>
-                  </div>
-                  <span className="text-xs text-slate-500">Seats: {hallSeats.length} / {h.total_capacity}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
-                  {hallSeats.map((s) => {
-                        const vis = getVisualState(s);
-                        return (<button key={s.id} onClick={() => setSelectedSeat({ ...s, visualState: vis })} className={`flex flex-col items-center rounded-xl border-2 p-3 transition-all ${seatStyles[vis]}`}>
-                        <Armchair className="h-5 w-5"/>
-                        <span className="mt-1 text-xs font-bold">{s.seat_number}</span>
-                      </button>);
-                    })}
-                </div>
-              </div>);
-            })}
-        </div>)}
+      {loading ? (
+        <LoadingState />
+      ) : (
+        <SeatFloorMap
+          halls={halls}
+          seats={seats}
+          getVisualState={getVisualState}
+          onSeatSelect={(seat, visualState) => setSelectedSeat({ ...seat, visualState })}
+        />
+      )}
 
       <Modal open={!!selectedSeat} onClose={() => setSelectedSeat(null)} title={selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Seat"} maxWidth="max-w-md">
         {selectedSeat && (<div className="space-y-3 text-xs">

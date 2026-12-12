@@ -11,7 +11,7 @@ export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "b
         slate: "bg-slate-100 text-slate-700 border-slate-200",
         violet: "bg-violet-50 text-violet-700 border-violet-100",
     };
-    return (<div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-sm">
+    return (<div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_26px_rgba(27,65,58,0.07)]">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{title}</p>
@@ -19,7 +19,7 @@ export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "b
           {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
           {trend && <p className="mt-1 text-xs font-medium text-emerald-600">{trend}</p>}
         </div>
-        <div className={`rounded-lg border p-2.5 ${palette[color]}`}>
+        <div className={`rounded-xl border p-2.5 ${palette[color]}`}>
           <Icon className="h-5 w-5"/>
         </div>
       </div>
@@ -44,10 +44,11 @@ export function StatusBadge({ status }) {
       {s.replace(/_/g, " ")}
     </span>);
 }
-export function PageHeader({ title, actions, }) {
+export function PageHeader({ title, description, actions, }) {
     return (<div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-slate-500">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>);

@@ -1,7 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Building2, GraduationCap, UserCheck, Clock, Users, BookOpen, BookCheck, BookMarked, Armchair, CheckCircle2, CreditCard, AlertCircle, IndianRupee, TrendingDown, TrendingUp, Bell, ArrowRight, Calendar, } from "lucide-react";
+import { Building2, GraduationCap, Clock, Users, BookOpen, Armchair, CreditCard, TrendingUp, Bell, ArrowRight, Calendar } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { StatCard, StatusBadge, PageHeader, LoadingState } from "@/components/ui";
@@ -151,8 +151,8 @@ export default function AdminDashboardPage() {
     useEffect(() => {
         loadDashboard();
     }, [loadDashboard]);
-    return (<div className="space-y-6">
-      <PageHeader title="Owner Dashboard" description="Centralized real-time overview across all library branches, study halls, and MPSC programs" actions={<div className="flex flex-wrap items-center gap-2">
+    return (    <div className="space-y-5">
+      <PageHeader title="Library overview" description="One clear view of branch activity, collections, and finances." actions={<div className="flex flex-wrap items-center gap-2">
             {["today", "weekly", "monthly", "all", "custom"].map((p) => (<button key={p} onClick={() => setPreset(p)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${preset === p
                     ? "bg-blue-600 text-white"
                     : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
@@ -182,9 +182,9 @@ export default function AdminDashboardPage() {
           {/* Charts */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* 1. Line Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Revenue & Expense Trend (Line Chart)</h2>
+                <h2 className="text-sm font-semibold text-slate-900">Revenue & expense trend</h2>
                 <p className="text-xs text-slate-500">Daily cashflow across all branches</p>
               </div>
               <div className="h-64">
@@ -207,9 +207,9 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* 2. Column Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Branch Income vs Expenses (Column Chart)</h2>
+                <h2 className="text-sm font-semibold text-slate-900">Branch income & expenses</h2>
                 <p className="text-xs text-slate-500">Branch-by-branch financial comparison</p>
               </div>
               <div className="h-64">
@@ -228,9 +228,9 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* 3. Horizontal Bar Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Branch Students & Occupied Seats (Bar Chart)</h2>
+                <h2 className="text-sm font-semibold text-slate-900">Branch members & seat usage</h2>
                 <p className="text-xs text-slate-500">Active capacity utilization per branch</p>
               </div>
               <div className="h-64">
@@ -249,9 +249,9 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* 4. Donut Pie Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Resource & Occupancy Share (Pie Chart)</h2>
+                <h2 className="text-sm font-semibold text-slate-900">Resource & occupancy share</h2>
                 <p className="text-xs text-slate-500">Seats and library book inventory status</p>
               </div>
               <div className="h-64">
@@ -288,7 +288,7 @@ export default function AdminDashboardPage() {
           {/* Bottom 3 Columns: Pending Registrations, Recent Activities, Notifications */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Pending/Recent Registrations */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-900">Recent Registration Requests</h2>
                 <Link href="/admin/students" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
@@ -311,7 +311,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Recent Audit Activities */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-900">Recent Activities</h2>
                 <Link href="/admin/settings" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
@@ -336,7 +336,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Notifications */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-900">Announcements & Alerts</h2>
                 <Link href="/admin/notifications" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">

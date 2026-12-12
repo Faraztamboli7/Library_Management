@@ -1,9 +1,10 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Armchair, Layers, Building2, Wrench, RefreshCw } from "lucide-react";
+import { Plus, Layers, Building2, Wrench, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
 import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+import SeatFloorMap from "@/components/SeatFloorMap";
 export default function StudyHallsPage() {
     const [branches, setBranches] = useState([]);
     const [floors, setFloors] = useState([]);
@@ -75,12 +76,6 @@ export default function StudyHallsPage() {
         if (seat.current_status === "reserved" || activeAlloc)
             return "booked";
         return "available";
-    };
-    const seatStyles = {
-        available: "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
-        occupied: "border-rose-300 bg-rose-100 text-rose-900 hover:bg-rose-200",
-        booked: "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100",
-        maintenance: "border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300",
     };
     const createFloor = async (e) => {
         e.preventDefault();
@@ -181,35 +176,18 @@ export default function StudyHallsPage() {
         </div>
       </div>
 
-      {loading ? (<LoadingState />) : filteredHalls.length === 0 ? (<EmptyState title="No study halls found" description="Create a floor and study hall to configure seats."/>) : (<div className="space-y-6">
-          {filteredHalls.map((hall) => {
-                const hallSeats = seats.filter((s) => s.study_hall_id === hall.id);
-                return (<div key={hall.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                  <div>
-                    <span className="text-xs font-semibold uppercase text-blue-600">{hall.branches?.code} · {hall.floors?.name}</span>
-                    <h2 className="text-base font-bold text-slate-900">{hall.name}</h2>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-500">
-                    <span>Capacity: <strong>{hall.total_capacity}</strong></span>
-                    <span>Configured: <strong>{hallSeats.length}</strong></span>
-                    <span>{hall.has_ac ? "AC" : "Non-AC"} · {hall.has_wifi ? "Wi-Fi" : "No Wi-Fi"}</span>
-                  </div>
-                </div>
-
-                {hallSeats.length === 0 ? (<p className="py-6 text-center text-xs text-slate-400">No seats configured in this hall yet.</p>) : (<div className="grid grid-cols-3 gap-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
-                    {hallSeats.map((seat) => {
-                            const visual = getSeatVisualState(seat);
-                            return (<button key={seat.id} onClick={() => setSelectedSeat({ ...seat, visualState: visual })} className={`flex flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-all ${seatStyles[visual]}`}>
-                          <Armchair className="h-5 w-5"/>
-                          <span className="mt-1 text-xs font-bold">{seat.seat_number}</span>
-                          <span className="text-[10px] capitalize opacity-75">{seat.seat_type.replace("_", " ")}</span>
-                        </button>);
-                        })}
-                  </div>)}
-              </div>);
-            })}
-        </div>)}
+      {loading ? (
+        <LoadingState />
+      ) : filteredHalls.length === 0 ? (
+        <EmptyState title="No study halls found" description="Create a floor and study hall to configure seats." />
+      ) : (
+        <SeatFloorMap
+          halls={filteredHalls}
+          seats={seats}
+          getVisualState={getSeatVisualState}
+          onSeatSelect={(seat, visualState) => setSelectedSeat({ ...seat, visualState })}
+        />
+      )}
 
       {/* Seat Inspector Modal */}
       <Modal open={!!selectedSeat} onClose={() => setSelectedSeat(null)} title={selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Seat Details"} maxWidth="max-w-md">

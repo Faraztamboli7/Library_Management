@@ -11,7 +11,7 @@ export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "b
         slate: "bg-slate-100 text-slate-700 border-slate-200",
         violet: "bg-violet-50 text-violet-700 border-violet-100",
     };
-    return (<div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_26px_rgba(27,65,58,0.07)]">
+    return (<div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_26px_rgba(27,65,58,0.07)]">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{title}</p>
@@ -45,7 +45,7 @@ export function StatusBadge({ status }) {
     </span>);
 }
 export function PageHeader({ title, description, actions, }) {
-    return (<div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    return (<div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-slate-500">{description}</p>}

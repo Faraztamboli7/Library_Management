@@ -134,7 +134,7 @@ export default function StaffShell({ children }) {
             </div>
           </header>
 
-          <main className="flex-1 p-4 sm:p-6">{children}</main>
+          <main className="flex-1 p-3 sm:p-4 lg:p-5">{children}</main>
         </div>
       </div>
     </StaffCtx.Provider>);

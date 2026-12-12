@@ -225,7 +225,7 @@ export default function AdminShell({ children }) {
       <div className={`flex min-h-screen min-w-0 flex-col transition-[padding] duration-200 ${
         collapsed ? "lg:pl-[84px]" : "lg:pl-[264px]"
       }`}>
-        <header className="sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur sm:px-7">
+        <header className="sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
@@ -260,9 +260,7 @@ export default function AdminShell({ children }) {
             </div>
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-[1500px]">{children}</div>
-        </main>
+        <main className="flex-1 p-3 sm:p-4 lg:p-5">{children}</main>
       </div>
     </div>
   );

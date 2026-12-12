@@ -222,7 +222,7 @@ export default function AdminShell({ children }) {
         </div>
       </aside>
 
-      <div className={`flex min-h-screen min-w-0 flex-col transition-[padding] duration-200 ${
+      <div className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
         collapsed ? "lg:pl-[84px]" : "lg:pl-[264px]"
       }`}>
         <header className="sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur sm:px-5">

@@ -2,20 +2,20 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #01526D;
-  --color-brand-hover: #014A5C;
-  --color-brand-light: #E6F1F4;
+  --color-brand: #08645b;
+  --color-brand-hover: #064e49;
+  --color-brand-light: #e7f4f1;
 }
 
 :root {
-  --color-primary: #01526D;
-  --color-primary-hover: #014A5C;
-  --color-primary-light: #E6F1F4;
-  --bg-page: #F5F7FA;
+  --color-primary: #08645b;
+  --color-primary-hover: #064e49;
+  --color-primary-light: #e7f4f1;
+  --bg-page: #f3f7f6;
   --bg-card: #FFFFFF;
   --text-primary: #1F2937;
   --text-secondary: #64748B;
-  --border-subtle: #E2E8F0;
+  --border-subtle: #e4ecea;
 }
 
 body {
@@ -23,6 +23,11 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #c8e8e2;
+  color: #064e49;
 }
 
 /* Global accessible focus ring in primary brand color */

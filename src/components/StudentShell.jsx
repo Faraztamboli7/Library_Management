@@ -228,7 +228,6 @@ export default function StudentShell({ children }) {
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-slate-900 sm:text-base">{activeItem?.label ?? "Library workspace"}</p>
-                <p className="hidden text-[11px] text-slate-500 sm:block">Sahyadri Library · Student portal</p>
               </div>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">

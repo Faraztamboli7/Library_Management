@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Search, Eye, CheckCircle2, XCircle, Clock, GraduationCap } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
@@ -17,6 +17,7 @@ export default function StudentsPage() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [profileData, setProfileData] = useState(null);
+    const profileRequestId = useRef(0);
     const [rejectModal, setRejectModal] = useState(null);
     const [rejectReason, setRejectReason] = useState("");
     const [processingId, setProcessingId] = useState(null);
@@ -46,6 +47,7 @@ export default function StudentsPage() {
         loadData();
     }, [loadData]);
     const openProfile = async (s) => {
+        const requestId = ++profileRequestId.current;
         setSelectedStudent(s);
         setProfileData(null);
         const supabase = createClient();
@@ -55,12 +57,18 @@ export default function StudentsPage() {
             supabase.from("book_circulations").select("*, book_copies(barcode, books(title))").eq("student_id", s.id).order("issued_at", { ascending: false }).limit(10),
             supabase.from("payments").select("*, payment_methods(name)").eq("student_id", s.id).order("paid_at", { ascending: false }).limit(10),
         ]);
+        if (profileRequestId.current !== requestId) return;
         setProfileData({
             memberships: memRes.data ?? [],
             attendance: attRes.data ?? [],
             books: bkRes.data ?? [],
             payments: payRes.data ?? [],
         });
+    };
+    const closeProfile = () => {
+        profileRequestId.current += 1;
+        setSelectedStudent(null);
+        setProfileData(null);
     };
     const handleApprove = async (req) => {
         setProcessingId(req.id);
@@ -296,8 +304,8 @@ export default function StudentsPage() {
       </Modal>
 
       {/* Student Full Profile Modal */}
-      <Modal open={!!selectedStudent} onClose={() => setSelectedStudent(null)} title={selectedStudent?.users?.full_name ?? "Student Profile"} maxWidth="max-w-3xl">
-        {!profileData ? (<LoadingState />) : (<div className="space-y-5 text-xs">
+      <Modal open={!!selectedStudent} onClose={closeProfile} title={selectedStudent?.users?.full_name ?? "Student Profile"} maxWidth="max-w-3xl">
+        {!selectedStudent || !profileData ? (<LoadingState />) : (<div className="space-y-5 text-xs">
             <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
               <div><span className="text-slate-500">Enrollment ID:</span> <strong className="block">{selectedStudent.enrollment_no}</strong></div>
               <div><span className="text-slate-500">Phone:</span> <strong className="block">{selectedStudent.users?.phone}</strong></div>

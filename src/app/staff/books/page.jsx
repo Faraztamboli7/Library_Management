@@ -197,14 +197,14 @@ export default function StaffBooksPage() {
             <button onClick={() => setShowAddBook(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               <Plus className="h-3.5 w-3.5"/> Add Book & Copies
             </button>
-            <button onClick={() => { setErrorMsg(""); setShowIssue(true); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#01526D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
+            <button onClick={() => { setErrorMsg(""); setShowIssue(true); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#01475E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#013C4D]">
               <BookMarked className="h-3.5 w-3.5"/> Issue Book
             </button>
           </div>}/>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-lg border border-slate-200 bg-white p-1">
-          {["copies", "circulations", "purchases", "reservations"].map((t) => (<button key={t} onClick={() => setTab(t)} className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${tab === t ? "bg-[#01526D] text-white" : "text-slate-600"}`}>
+          {["copies", "circulations", "purchases", "reservations"].map((t) => (<button key={t} onClick={() => setTab(t)} className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${tab === t ? "bg-[#01475E] text-white" : "text-slate-600"}`}>
               {t === "copies" ? "Branch Stock" : t}
             </button>))}
         </div>
@@ -237,7 +237,7 @@ export default function StaffBooksPage() {
                       </button>
                     </td>
                     <td className="px-3 py-1.5">
-                      <button type="button" onClick={(event) => { event.stopPropagation(); toggle(); }} aria-expanded={expanded} className="text-left font-semibold text-slate-900 hover:text-[#01526D]">{group.title}</button>
+                      <button type="button" onClick={(event) => { event.stopPropagation(); toggle(); }} aria-expanded={expanded} className="text-left font-semibold text-slate-900 hover:text-[#01475E]">{group.title}</button>
                     </td>
                     <td className="px-3 py-1.5 font-medium text-slate-700">{group.copies.length}</td>
                     <td className="px-3 py-1.5">
@@ -343,7 +343,7 @@ export default function StaffBooksPage() {
             </select>
             <input type="date" required value={issueForm.due_date} onChange={(e) => setIssueForm({ ...issueForm, due_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Issue Book</button>
+          <button type="submit" className="w-full rounded-lg bg-[#01475E] py-2 text-xs font-semibold text-white">Issue Book</button>
         </form>
       </Modal>
 
@@ -356,7 +356,7 @@ export default function StaffBooksPage() {
             <input placeholder="Barcode Prefix" value={bookForm.barcode_prefix} onChange={(e) => setBookForm({ ...bookForm, barcode_prefix: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
             <input type="number" min="1" max="50" placeholder="Copies" value={bookForm.copy_count} onChange={(e) => setBookForm({ ...bookForm, copy_count: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Save Book & Copies</button>
+          <button type="submit" className="w-full rounded-lg bg-[#01475E] py-2 text-xs font-semibold text-white">Save Book & Copies</button>
         </form>
       </Modal>
 
@@ -370,7 +370,7 @@ export default function StaffBooksPage() {
             <input type="number" min="1" required placeholder="Quantity" value={purForm.quantity} onChange={(e) => setPurForm({ ...purForm, quantity: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
             <input type="number" min="0" required placeholder="Unit Cost (₹)" value={purForm.unit_cost} onChange={(e) => setPurForm({ ...purForm, unit_cost: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Save Purchase & Generate Stock</button>
+          <button type="submit" className="w-full rounded-lg bg-[#01475E] py-2 text-xs font-semibold text-white">Save Purchase & Generate Stock</button>
         </form>
       </Modal>
     </div>);

@@ -78,7 +78,7 @@ export default function AdminProfilePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <ShieldCheck className="h-4 w-4 text-[#01526D]" />
+            <ShieldCheck className="h-4 w-4 text-[#01475E]" />
             <h2 className="text-sm font-bold text-slate-900">Owner Account Information</h2>
           </div>
           <form onSubmit={saveProfile} className="space-y-3 text-sm">
@@ -94,7 +94,7 @@ export default function AdminProfilePage() {
               <label className="mb-1 block text-xs font-medium text-slate-700">Phone</label>
               <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
-            <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#01475E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013C4D]">
               <Save className="h-3.5 w-3.5" /> Save Profile
             </button>
           </form>
@@ -103,7 +103,7 @@ export default function AdminProfilePage() {
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-              <Building2 className="h-4 w-4 text-[#01526D]" /> Managed Branches ({branches.length})
+              <Building2 className="h-4 w-4 text-[#01475E]" /> Managed Branches ({branches.length})
             </h2>
             <div className="divide-y divide-slate-100 text-xs">
               {branches.map((b) => (
@@ -117,7 +117,7 @@ export default function AdminProfilePage() {
 
           <form onSubmit={changePassword} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3 text-sm">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-              <KeyRound className="h-4 w-4 text-[#01526D]" /> Change Password
+              <KeyRound className="h-4 w-4 text-[#01475E]" /> Change Password
             </h2>
             <input
               type="password"

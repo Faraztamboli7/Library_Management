@@ -117,7 +117,7 @@ export default function StaffShell({ children }) {
           <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 px-5">
             {!collapsed && (
               <Link href="/staff" className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e7f4f1] text-brand">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCEBE8] text-brand">
                   <BookOpen className="h-5 w-5" />
                 </span>
                 <span>
@@ -127,7 +127,7 @@ export default function StaffShell({ children }) {
               </Link>
             )}
             {collapsed && (
-              <Link href="/staff" aria-label="Sahyadri Library home" className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#e7f4f1] text-brand">
+              <Link href="/staff" aria-label="Sahyadri Library home" className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCEBE8] text-brand">
                 <BookOpen className="h-5 w-5" />
               </Link>
             )}
@@ -171,11 +171,11 @@ export default function StaffShell({ children }) {
                         aria-current={active ? "page" : undefined}
                         className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${
                           active
-                            ? "bg-[#e7f4f1] text-[#075e56]"
+                            ? "bg-[#DCEBE8] text-[#05483F]"
                             : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
                         }`}
                       >
-                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#08766d]" : "text-slate-400"}`} />
+                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#06635B]" : "text-slate-400"}`} />
                         {!collapsed && <span className="truncate">{item.label}</span>}
                       </Link>
                     );

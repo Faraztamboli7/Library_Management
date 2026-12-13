@@ -131,7 +131,7 @@ export default function StaffReportsPage() {
             <button onClick={() => exportToExcel(`branch_${report}`, report, headers, rows)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" /> Excel
             </button>
-            <button onClick={() => exportToPDF(`Branch ${report.toUpperCase()} Report`, `branch_${report}`, headers, rows)} className="inline-flex items-center gap-1 rounded-lg bg-[#01526D] px-3 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
+            <button onClick={() => exportToPDF(`Branch ${report.toUpperCase()} Report`, `branch_${report}`, headers, rows)} className="inline-flex items-center gap-1 rounded-lg bg-[#01475E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#013C4D]">
               <FileText className="h-3.5 w-3.5" /> PDF
             </button>
           </div>
@@ -146,9 +146,9 @@ export default function StaffReportsPage() {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={seatPie} dataKey="value" nameKey="name" cx="50%" cy="46%" innerRadius={42} outerRadius={68} paddingAngle={3}>
-                  <Cell fill="#10b981" />
-                  <Cell fill="#f43f5e" />
-                  <Cell fill="#f59e0b" />
+                  <Cell fill="#0D8C62" />
+                  <Cell fill="#DD3655" />
+                  <Cell fill="#D98505" />
                 </Pie>
                 <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -166,7 +166,7 @@ export default function StaffReportsPage() {
                 <XAxis dataKey="status" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                <Bar dataKey="count" name="Copies" fill="#01526D" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="count" name="Copies" fill="#01475E" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -184,7 +184,7 @@ export default function StaffReportsPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                  <Line type="monotone" dataKey="amount" name="Collected (₹)" stroke="#01526D" strokeWidth={2.5} dot={{ r: 3.5 }} />
+                  <Line type="monotone" dataKey="amount" name="Collected (₹)" stroke="#01475E" strokeWidth={2.5} dot={{ r: 3.5 }} />
                 </LineChart>
               </ResponsiveContainer>
             )}

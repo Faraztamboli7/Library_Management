@@ -198,8 +198,8 @@ export default function AdminDashboardPage() {
                       <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                       <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
                       <Legend wrapperStyle={{ fontSize: 12 }}/>
-                      <Line type="monotone" dataKey="income" name="Income (₹)" stroke="#01475E" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
-                      <Line type="monotone" dataKey="expenses" name="Expenses (₹)" stroke="#DD3655" strokeWidth={2.5} dot={{ r: 4 }}/>
+                      <Line type="monotone" dataKey="income" name="Income (₹)" stroke="#08645B" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
+                      <Line type="monotone" dataKey="expenses" name="Expenses (₹)" stroke="#08645B" strokeWidth={2.5} dot={{ r: 4 }}/>
                     </LineChart>
                   </ResponsiveContainer>
                 )}
@@ -220,8 +220,8 @@ export default function AdminDashboardPage() {
                     <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
                     <Legend wrapperStyle={{ fontSize: 12 }}/>
-                    <Bar dataKey="income" name="Income (₹)" fill="#01475E" radius={[6, 6, 0, 0]}/>
-                    <Bar dataKey="expenses" name="Expenses (₹)" fill="#DD3655" radius={[6, 6, 0, 0]}/>
+                    <Bar dataKey="income" name="Income (₹)" fill="#08645B" radius={[6, 6, 0, 0]}/>
+                    <Bar dataKey="expenses" name="Expenses (₹)" fill="#08645B" radius={[6, 6, 0, 0]}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -241,8 +241,8 @@ export default function AdminDashboardPage() {
                     <YAxis type="category" dataKey="name" width={70} tick={{ fontSize: 12, fill: "#1f2937" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
                     <Legend wrapperStyle={{ fontSize: 12 }}/>
-                    <Bar dataKey="students" name="Active Students" fill="#01475E" radius={[0, 6, 6, 0]}/>
-                    <Bar dataKey="occupiedSeats" name="Occupied Seats" fill="#D98505" radius={[0, 6, 6, 0]}/>
+                    <Bar dataKey="students" name="Active Students" fill="#08645B" radius={[0, 6, 6, 0]}/>
+                    <Bar dataKey="occupiedSeats" name="Occupied Seats" fill="#08645B" radius={[0, 6, 6, 0]}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -272,10 +272,10 @@ export default function AdminDashboardPage() {
                       outerRadius={82}
                       paddingAngle={3}
                     >
-                      <Cell fill="#01475E" />
-                      <Cell fill="#DD3655" />
-                      <Cell fill="#0D8C62" />
-                      <Cell fill="#D98505" />
+                      <Cell fill="#08645B" />
+                      <Cell fill="#08645B" />
+                      <Cell fill="#08645B" />
+                      <Cell fill="#08645B" />
                     </Pie>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
                     <Legend wrapperStyle={{ fontSize: 12 }}/>

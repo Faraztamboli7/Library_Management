@@ -278,7 +278,7 @@ export default function StudentsPage() {
                     return (<tr key={s.id} className="hover:bg-slate-50">
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D7E8EA] text-[10px] font-semibold text-[#01475E]">{s.users?.full_name?.slice(0, 1)}</div>}
+                            {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D7E8EA] text-[10px] font-semibold text-[#08645B]">{s.users?.full_name?.slice(0, 1)}</div>}
                             <div>
                               <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
                               <p className="text-xs text-slate-500">{s.enrollment_no} · Age {s.age ?? "—"} · {s.users?.phone}</p>

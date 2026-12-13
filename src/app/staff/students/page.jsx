@@ -11,6 +11,18 @@ const getStudentSaveError = (error) => {
     if (/could not find the ['"]?age['"]? column of ['"]?students['"]? in the schema cache/i.test(message)) {
         return "Student age support is not active in Supabase yet. Apply database/014_student_age_profile_photos.sql in the Supabase SQL Editor to add the column and reload the schema cache.";
     }
+    if (/register_student_by_staff/i.test(message) && /schema cache|could not find|does not exist/i.test(message)) {
+        return "Atomic student registration is not installed yet. Apply database/016_atomic_staff_student_registration.sql in Supabase, then refresh the page.";
+    }
+    if (/users_email_key/i.test(message)) {
+        return "This email is already registered. Search existing student records or use the existing online registration request.";
+    }
+    if (/users_phone_key/i.test(message)) {
+        return "This mobile number is already registered. Check the existing student record or enter a different number.";
+    }
+    if (/students_enrollment_no_key/i.test(message)) {
+        return "This enrollment ID is already in use. Generate a different enrollment ID.";
+    }
     return message;
 };
 
@@ -28,6 +40,7 @@ export default function StaffStudentsPage() {
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [profile, setProfile] = useState(null);
     const [profileError, setProfileError] = useState("");
+    const [registrationNotice, setRegistrationNotice] = useState("");
     const profileRequestId = useRef(0);
     const [formError, setFormError] = useState("");
     const [profilePhoto, setProfilePhoto] = useState(null);
@@ -79,13 +92,14 @@ export default function StaffStudentsPage() {
         loadData();
     }, [loadData]);
     const openRegister = () => {
+        setRegistrationNotice("");
         setEditing(null);
         setForm({
             full_name: "",
             email: "",
             phone: "",
             age: "",
-            enrollment_no: `SAH-${Math.floor(10000 + Math.random() * 90000)}`,
+            enrollment_no: `SAH-${crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`,
             batch_id: batches[0]?.id ?? "",
             target_exam: "MPSC Rajyaseva",
             gender: "male",
@@ -190,65 +204,46 @@ export default function StaffStudentsPage() {
             await logAudit({ branchId, action: "UPDATE", tableName: "students", recordId: editing.id });
         }
         else {
-            const { data: u, error: uErr } = await supabase
-                .from("users")
-                .insert({ full_name: form.full_name, email: form.email, phone: form.phone, avatar_url: avatarUrl || null })
-                .select()
-                .single();
-            if (uErr || !u) {
+            const { data: registrationResult, error: registrationError } = await supabase.rpc("register_student_by_staff", {
+                p_branch_id: branchId,
+                p_full_name: form.full_name.trim(),
+                p_email: form.email.trim().toLowerCase(),
+                p_phone: form.phone.trim(),
+                p_age: age,
+                p_enrollment_no: form.enrollment_no.trim().toUpperCase(),
+                p_batch_id: form.batch_id || null,
+                p_target_exam: form.target_exam.trim(),
+                p_gender: form.gender,
+                p_address: form.address.trim() || null,
+                p_guardian_name: form.guardian_name.trim() || null,
+                p_guardian_phone: form.guardian_phone.trim() || null,
+                p_requested_plan_id: form.requested_plan_id || null,
+                p_doc_type: form.doc_type,
+                p_doc_url: form.doc_url.trim() || null,
+                p_avatar_url: avatarUrl || null,
+            });
+            if (registrationError) {
                 if (avatarPath)
                     await supabase.storage.from("student-avatars").remove([avatarPath]);
-                setFormError(uErr?.message ?? "Failed to create student user account (check RLS policies).");
+                setFormError(getStudentSaveError(registrationError));
                 return;
             }
-            const { data: stuRole } = await supabase.from("roles").select("id").eq("code", "student").single();
-            if (stuRole) {
-                const { error: urErr } = await supabase.from("user_roles").insert({ user_id: u.id, role_id: stuRole.id });
-                if (urErr) { setFormError(urErr.message); return; }
+            if (avatarPath && registrationResult?.already_exists) {
+                await supabase.storage.from("student-avatars").remove([avatarPath]);
             }
-            const { data: stu, error: sErr } = await supabase
-                .from("students")
-                .insert({
-                user_id: u.id,
-                branch_id: branchId,
-                batch_id: form.batch_id || null,
-                age,
-                enrollment_no: form.enrollment_no,
-                gender: form.gender,
-                address: form.address,
-                guardian_name: form.guardian_name,
-                guardian_phone: form.guardian_phone,
-                target_exam: form.target_exam,
-                status: "pending",
-            })
-                .select()
-                .single();
-            if (sErr || !stu) {
-                setFormError(getStudentSaveError(sErr));
-                return;
-            }
-            if (form.doc_url) {
-                await supabase.from("student_documents").insert({
-                    student_id: stu.id,
-                    branch_id: branchId,
-                    document_type: form.doc_type,
-                    file_url: form.doc_url,
+            if (!registrationResult?.already_exists) {
+                await logAudit({
+                    branchId,
+                    action: "INSERT",
+                    tableName: "students",
+                    recordId: registrationResult?.student_id ?? null,
                 });
+            } else {
+                setRegistrationNotice("This student already has a pending registration in this branch. No duplicate was created; the existing record is shown below.");
             }
-            const { error: reqErr } = await supabase.from("student_registration_requests").insert({
-                student_id: stu.id,
-                branch_id: branchId,
-                requested_plan_id: form.requested_plan_id || null,
-                status: "pending",
-            });
-            if (reqErr) {
-                setFormError(reqErr.message);
-                return;
-            }
-            await logAudit({ branchId, action: "INSERT", tableName: "students", recordId: stu.id });
         }
         setShowForm(false);
-        loadData();
+        await loadData();
     };
     const openProfile = async (s) => {
         const requestId = ++profileRequestId.current;
@@ -295,6 +290,7 @@ export default function StaffStudentsPage() {
       <PageHeader title="Branch Student Management" description="Register students (sent to Owner for approval), manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#08645B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064e49]">
             <Plus className="h-4 w-4"/> Register Student
           </button>}/>
+      {registrationNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{registrationNotice}</p>}
 
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-3">
         <div className="flex items-center gap-2">

@@ -292,7 +292,7 @@ export default function StaffStudentsPage() {
         return matchQ && matchB && matchS;
     });
     return (<div className="space-y-6">
-      <PageHeader title="Branch Student Management" description="Register students (sent to Owner for approval), manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#01475E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013C4D]">
+      <PageHeader title="Branch Student Management" description="Register students (sent to Owner for approval), manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#08645B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064e49]">
             <Plus className="h-4 w-4"/> Register Student
           </button>}/>
 
@@ -330,7 +330,7 @@ export default function StaffStudentsPage() {
                 return (<tr key={s.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D7E8EA] text-[10px] font-semibold text-[#01475E]">{s.users?.full_name?.slice(0, 1)}</div>}
+                        {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D7E8EA] text-[10px] font-semibold text-[#08645B]">{s.users?.full_name?.slice(0, 1)}</div>}
                         <div>
                           <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
                           <p className="text-slate-500">{s.enrollment_no} · Age {s.age ?? "—"} · {s.users?.phone}</p>
@@ -356,8 +356,8 @@ export default function StaffStudentsPage() {
         <form onSubmit={handleSubmit} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1 text-sm">
           {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
           <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-[#01475E]">
-              {photoPreview ? <img src={photoPreview} alt="Student profile preview" className="h-20 w-20 rounded-full object-cover"/> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#D7E8EA] text-[#01475E]"><ImagePlus className="h-7 w-7"/></div>}
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-[#08645B]">
+              {photoPreview ? <img src={photoPreview} alt="Student profile preview" className="h-20 w-20 rounded-full object-cover"/> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#D7E8EA] text-[#08645B]"><ImagePlus className="h-7 w-7"/></div>}
               <span className="text-xs font-semibold text-slate-700">{photoPreview ? "Change profile photo" : "Add profile photo"}</span>
               <span className="text-[11px] text-slate-500">JPG, PNG, or WebP · up to 2 MB</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => {
@@ -428,7 +428,7 @@ export default function StaffStudentsPage() {
             </div>)}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-[#01475E] px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Submit for Approval"}</button>
+            <button type="submit" className="rounded-lg bg-[#08645B] px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Submit for Approval"}</button>
           </div>
         </form>
       </Modal>

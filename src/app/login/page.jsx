@@ -112,7 +112,7 @@ export default function LoginPage() {
                 placeholder="Enter email or library ID"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#01475E] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#08645B] focus:outline-none"
               />
             </div>
           </div>
@@ -127,7 +127,7 @@ export default function LoginPage() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#01475E] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#08645B] focus:outline-none"
               />
               <button
                 type="button"
@@ -146,14 +146,14 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="rounded border-slate-300 accent-[#01475E]"
+                className="rounded border-slate-300 accent-[#08645B]"
               />
               <span>Remember me</span>
             </label>
             <button
               type="button"
               onClick={handleForgotPassword}
-              className="font-semibold text-[#01475E] hover:underline"
+              className="font-semibold text-[#08645B] hover:underline"
             >
               Forgot password?
             </button>
@@ -162,7 +162,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#01475E] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#013C4D] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#08645B] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#064e49] disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Sign In

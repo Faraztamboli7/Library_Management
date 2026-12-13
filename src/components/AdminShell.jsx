@@ -29,11 +29,11 @@ const NAV_GROUPS = [
   {
     label: "Workspace",
     items: [
-      { label: "Overview", href: "/admin", icon: LayoutDashboard },
+      { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
       { label: "Branches", href: "/admin/branches", icon: Building2 },
       { label: "Staff", href: "/admin/staff", icon: Users },
       { label: "Students", href: "/admin/students", icon: GraduationCap },
-      { label: "Book collection", href: "/admin/books", icon: BookOpen },
+      { label: "Book inventory", href: "/admin/books", icon: BookOpen },
     ],
   },
   {
@@ -41,16 +41,16 @@ const NAV_GROUPS = [
     items: [
       { label: "Memberships", href: "/admin/memberships", icon: CreditCard },
       { label: "Study halls & seats", href: "/admin/study-halls", icon: Armchair },
-      { label: "Finance & accounts", href: "/admin/finance", icon: Wallet },
+      { label: "Finance", href: "/admin/finance", icon: Wallet },
       { label: "Lockers", href: "/admin/lockers", icon: Lock },
     ],
   },
   {
     label: "Insights & tools",
     items: [
-      { label: "Reports & analytics", href: "/admin/reports", icon: BarChart3 },
+      { label: "Reports", href: "/admin/reports", icon: BarChart3 },
       { label: "Notifications", href: "/admin/notifications", icon: Bell },
-      { label: "Study material", href: "/admin/study-material", icon: FileText },
+      { label: "Learning resources", href: "/admin/study-material", icon: FileText },
       { label: "Mock tests", href: "/admin/mock-tests", icon: ClipboardCheck },
       { label: "My profile", href: "/admin/profile", icon: UserCircle },
     ],
@@ -67,6 +67,10 @@ export default function AdminShell({ children }) {
   const activeItem = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href)
   );
+  const ownerName = ownerEmail === "owner@sahyadrilibrary.in"
+    ? "Library Owner"
+    : ownerEmail.split("@")[0].replace(/[._-]+/g, " ").trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const ownerInitials = ownerName.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
 
   useEffect(() => {
     const supabase = createClient();
@@ -123,19 +127,24 @@ export default function AdminShell({ children }) {
       )}
 
       <aside
+        style={{
+          backgroundImage: "linear-gradient(rgba(255,255,255,0.62), rgba(255,255,255,0.72)), url('/images/library-sidebar-background.png')",
+          backgroundPosition: "center",
+          backgroundSize: "cover",
+        }}
         className={`fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-slate-200/80 bg-white transition-all duration-200 ${
           collapsed ? "lg:w-[84px]" : "lg:w-[264px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
         <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 px-5">
           {!collapsed && (
-            <Link href="/admin" className="flex items-center gap-3">
+            <Link href="/admin" className="flex items-center gap-3 rounded-xl border border-white/70 bg-white/80 p-2.5 shadow-sm">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCEBE8] text-brand">
                 <BookOpen className="h-5 w-5" />
               </span>
               <span>
-                <span className="block text-[15px] font-bold tracking-tight text-slate-900">Sahyadri</span>
-                <span className="block text-[11px] font-medium text-slate-500">Library workspace</span>
+                <span className="block text-sm font-bold tracking-tight text-slate-900">Sahyadri Library</span>
+                <span className="block text-[11px] font-medium text-slate-600">Owner workspace</span>
               </span>
             </Link>
           )}
@@ -165,7 +174,7 @@ export default function AdminShell({ children }) {
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
               {!collapsed && (
-                <p className="mb-1 px-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600">
                   {group.label}
                 </p>
               )}
@@ -182,13 +191,13 @@ export default function AdminShell({ children }) {
                       onClick={() => setMobileOpen(false)}
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                         active
                           ? "bg-[#DCEBE8] text-[#05483F]"
-                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
-                      }`}
+                          : "text-slate-700 hover:bg-white/70 hover:text-slate-950"
+                      } ${collapsed ? "justify-center" : ""}`}
                     >
-                      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#06635B]" : "text-slate-400"}`} />
+                      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#06635B]" : "text-slate-500"}`} />
                       {!collapsed && <span className="truncate">{item.label}</span>}
                     </Link>
                   );
@@ -202,17 +211,17 @@ export default function AdminShell({ children }) {
           {!collapsed && (
             <div className="mb-2 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C9DED9] text-xs font-bold text-[#05483F]">
-                RD
+                {ownerInitials}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-slate-800">Rajesh Deshmukh</p>
+                <p className="truncate text-xs font-semibold text-slate-800">{ownerName}</p>
                 <p className="truncate text-[10px] text-slate-500">{ownerEmail}</p>
               </div>
             </div>
           )}
           <button
             onClick={handleSignOut}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 ${
+            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-rose-50 hover:text-rose-700 ${
               collapsed ? "justify-center" : ""
             }`}
           >
@@ -251,10 +260,10 @@ export default function AdminShell({ children }) {
             </Link>
             <div className="hidden h-8 w-px bg-slate-200 sm:block" />
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#C9DED9] text-xs font-bold text-[#05483F] sm:hidden">
-              RD
+              {ownerInitials}
             </div>
             <div className="hidden text-right sm:block">
-              <p className="text-xs font-semibold text-slate-800">Rajesh Deshmukh</p>
+              <p className="text-xs font-semibold text-slate-800">{ownerName}</p>
               <p className="max-w-[200px] truncate text-[10px] text-slate-500">{ownerEmail}</p>
             </div>
           </div>

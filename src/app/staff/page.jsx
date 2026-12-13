@@ -5,7 +5,7 @@ import { UserPlus, GraduationCap, Clock, BookOpen, BookMarked, AlertTriangle, Bo
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
-import { StatCard, StatusBadge, LoadingState } from "@/components/ui";
+import { PageHeader, StatCard, StatusBadge, LoadingState } from "@/components/ui";
 export default function StaffDashboardPage() {
     const { branchId } = useStaffContext();
     const [loading, setLoading] = useState(true);
@@ -83,21 +83,21 @@ export default function StaffDashboardPage() {
     useEffect(() => {
         loadDashboard();
     }, [loadDashboard]);
-    return (<div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-            <Link href="/staff/students" className="rounded-lg bg-[#1E293B] px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+    return (<div className="space-y-6">
+      <PageHeader title="Librarian Branch Dashboard" description="Real-time daily operations for your assigned branch" actions={<div className="flex flex-wrap gap-2">
+            <Link href="/staff/students" className="rounded-lg bg-[#01526D] px-3 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
               + Register Student
             </Link>
-            <Link href="/staff/books" className="rounded-lg bg-[#1E293B] px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+            <Link href="/staff/books" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">
               Issue / Return Book
             </Link>
-            <Link href="/staff/attendance" className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-gray-50">
+            <Link href="/staff/attendance" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               Check-In / Out
             </Link>
-            <Link href="/staff/payments" className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-gray-50">
+            <Link href="/staff/payments" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               Collect Payment
             </Link>
-      </div>
+          </div>}/>
 
       {loading ? (<LoadingState label="Loading branch metrics..."/>) : (<>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

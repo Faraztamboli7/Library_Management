@@ -4,7 +4,7 @@ import { Plus, Search, BookMarked, RotateCcw, ShoppingCart, ChevronDown, Chevron
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
-import { StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
 export default function StaffBooksPage() {
     const { branchId, ctx } = useStaffContext();
     const [tab, setTab] = useState("copies");
@@ -166,9 +166,9 @@ export default function StaffBooksPage() {
         setShowPurchase(false);
         loadData();
     };
-    const query = search.trim().toLowerCase();
     const filteredCopies = copies.filter((c) => {
-        return (c.books?.title ?? "").toLowerCase().includes(query) || (c.barcode ?? "").toLowerCase().includes(query) || (c.books?.isbn ?? "").toLowerCase().includes(query);
+        const q = search.toLowerCase();
+        return (c.books?.title ?? "").toLowerCase().includes(q) || (c.barcode ?? "").toLowerCase().includes(q) || (c.books?.isbn ?? "").toLowerCase().includes(q);
     });
     const groupedCopies = filteredCopies.reduce((groups, copy) => {
         const rawTitle = copy.books?.title?.trim();
@@ -179,32 +179,6 @@ export default function StaffBooksPage() {
         groups.set(key, group);
         return groups;
     }, new Map());
-    const filteredCirculations = circulations.filter((circulation) => [
-        circulation.students?.users?.full_name,
-        circulation.students?.enrollment_no,
-        circulation.book_copies?.books?.title,
-        circulation.book_copies?.barcode,
-        circulation.status,
-    ].some((value) => String(value ?? "").toLowerCase().includes(query)));
-    const filteredPurchases = purchases.filter((purchase) => [
-        purchase.books?.title,
-        purchase.supplier_name,
-        purchase.purchase_date,
-    ].some((value) => String(value ?? "").toLowerCase().includes(query)));
-    const filteredReservations = reservations.filter((reservation) => [
-        reservation.books?.title,
-        reservation.students?.users?.full_name,
-        reservation.students?.enrollment_no,
-        reservation.status,
-    ].some((value) => String(value ?? "").toLowerCase().includes(query)));
-    const tabLabels = { copies: "Branch Stock", circulations: "Circulations", purchases: "Purchases", reservations: "Reservations" };
-    const tabCounts = {
-        copies: groupedCopies.size,
-        circulations: filteredCirculations.length,
-        purchases: filteredPurchases.length,
-        reservations: filteredReservations.length,
-    };
-    const sectionTitle = tab === "copies" ? "Books" : tabLabels[tab];
     const toggleBook = (key) => {
         setExpandedBooks((current) => {
             const next = new Set(current);
@@ -215,40 +189,34 @@ export default function StaffBooksPage() {
             return next;
         });
     };
-    return (<div className="min-w-0">
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="border-b border-gray-100 p-4 sm:p-5">
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-semibold text-slate-800">{sectionTitle} <span className="font-normal text-slate-400">({tabCounts[tab]})</span></h2>
-              <label className="flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm sm:w-64">
-                <Search className="h-4 w-4 shrink-0 text-slate-400"/>
-                <input type="search" placeholder="Search title, ISBN, barcode..." value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm focus:outline-none" aria-label="Search book records"/>
-              </label>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1" role="tablist" aria-label="Book operations">
-                {["copies", "circulations", "purchases", "reservations"].map((t) => (<button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${tab === t ? "bg-[#233044] text-white" : "text-slate-600 hover:bg-gray-100"}`}>
-                    {tabLabels[t]}
-                  </button>))}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => setShowPurchase(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-gray-50">
-                  <ShoppingCart className="h-3.5 w-3.5"/> Record Purchase
-                </button>
-                <button type="button" onClick={() => setShowAddBook(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-gray-50">
-                  <Plus className="h-3.5 w-3.5"/> Add Book & Copies
-                </button>
-                <button type="button" onClick={() => { setErrorMsg(""); setShowIssue(true); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E293B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
-                  <BookMarked className="h-3.5 w-3.5"/> Issue Book
-                </button>
-              </div>
-            </div>
-          </div>
+    return (<div className="space-y-4">
+      <PageHeader title="Branch Book Operations" description={`Manage inventory, purchases, issues & returns with automatic ₹${dailyFine}/day overdue fine (${loanDays}d loan)`} actions={<div className="flex flex-wrap gap-2">
+            <button onClick={() => setShowPurchase(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <ShoppingCart className="h-3.5 w-3.5"/> Record Purchase
+            </button>
+            <button onClick={() => setShowAddBook(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <Plus className="h-3.5 w-3.5"/> Add Book & Copies
+            </button>
+            <button onClick={() => { setErrorMsg(""); setShowIssue(true); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#01526D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#014A5C]">
+              <BookMarked className="h-3.5 w-3.5"/> Issue Book
+            </button>
+          </div>}/>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-lg border border-slate-200 bg-white p-1">
+          {["copies", "circulations", "purchases", "reservations"].map((t) => (<button key={t} onClick={() => setTab(t)} className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${tab === t ? "bg-[#01526D] text-white" : "text-slate-600"}`}>
+              {t === "copies" ? "Branch Stock" : t}
+            </button>))}
         </div>
-      {loading ? <div className="p-5"><LoadingState /></div> : tab === "copies" ? groupedCopies.size === 0 ? (<div className="p-5"><EmptyState title="No books found" description={query ? "Try a different title, ISBN, or barcode." : "Books added to this branch will appear here."}/></div>) : (<div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1">
+          <Search className="h-4 w-4 text-slate-400"/>
+          <input placeholder="Search title, ISBN, barcode..." value={search} onChange={(e) => setSearch(e.target.value)} className="text-xs focus:outline-none"/>
+        </div>
+      </div>
+
+      {loading ? <LoadingState /> : tab === "copies" ? (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+            <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
                 <th className="w-9 px-2 py-1.5"><span className="sr-only">Expand copies</span></th>
                 <th className="px-3 py-1.5">Book Title</th>
@@ -256,13 +224,13 @@ export default function StaffBooksPage() {
                 <th className="px-3 py-1.5">Available</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
+            <tbody className="divide-y divide-slate-100">
               {Array.from(groupedCopies, ([key, group]) => {
                 const expanded = expandedBooks.has(key);
                 const availableCount = group.copies.filter((copy) => copy.availability_status === "available").length;
                 const toggle = () => toggleBook(key);
                 return (<React.Fragment key={key}>
-                  <tr onClick={toggle} className="cursor-pointer transition-colors hover:bg-gray-50/50">
+                  <tr onClick={toggle} className="cursor-pointer hover:bg-slate-50">
                     <td className="px-2 py-1.5">
                       <button type="button" onClick={(event) => { event.stopPropagation(); toggle(); }} aria-expanded={expanded} aria-label={`${expanded ? "Collapse" : "Expand"} ${group.title} copies`} className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800">
                         {expanded ? <ChevronDown className="h-4 w-4"/> : <ChevronRight className="h-4 w-4"/>}
@@ -304,9 +272,9 @@ export default function StaffBooksPage() {
               })}
             </tbody>
           </table>
-        </div>) : tab === "circulations" ? filteredCirculations.length === 0 ? <div className="p-5"><EmptyState title="No circulation records found"/></div> : (<div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        </div>) : tab === "circulations" ? (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+            <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-3 py-1.5">Student</th>
                 <th className="px-3 py-1.5">Book & Barcode</th>
@@ -315,8 +283,8 @@ export default function StaffBooksPage() {
                 <th className="px-3 py-1.5 text-right">Return</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
-              {filteredCirculations.map((c) => (<tr key={c.id} className="transition-colors hover:bg-gray-50/50">
+            <tbody className="divide-y divide-slate-100">
+              {circulations.map((c) => (<tr key={c.id}>
                   <td className="px-3 py-1.5 font-semibold">{c.students?.users?.full_name} ({c.students?.enrollment_no})</td>
                   <td className="px-3 py-1.5">{c.book_copies?.books?.title} · <span className="font-mono">{c.book_copies?.barcode}</span></td>
                   <td className="px-3 py-1.5">{c.due_date}</td>
@@ -329,9 +297,9 @@ export default function StaffBooksPage() {
                 </tr>))}
             </tbody>
           </table>
-        </div>) : tab === "purchases" ? filteredPurchases.length === 0 ? <div className="p-5"><EmptyState title="No purchase records found"/></div> : (<div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        </div>) : tab === "purchases" ? (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+            <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-3 py-1.5">Date</th>
                 <th className="px-3 py-1.5">Book</th>
@@ -340,8 +308,8 @@ export default function StaffBooksPage() {
                 <th className="px-3 py-1.5">Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
-              {filteredPurchases.map((p) => (<tr key={p.id} className="transition-colors hover:bg-gray-50/50">
+            <tbody className="divide-y divide-slate-100">
+              {purchases.map((p) => (<tr key={p.id}>
                   <td className="px-3 py-1.5">{p.purchase_date}</td>
                   <td className="px-3 py-1.5 font-semibold">{p.books?.title}</td>
                   <td className="px-3 py-1.5">{p.supplier_name}</td>
@@ -350,13 +318,12 @@ export default function StaffBooksPage() {
                 </tr>))}
             </tbody>
           </table>
-        </div>) : (<div className="p-5">
-          {filteredReservations.length === 0 ? <EmptyState title="No reservations found"/> : filteredReservations.map((r) => (<div key={r.id} className="flex justify-between border-b border-gray-100 py-2 text-sm hover:bg-gray-50/50">
+        </div>) : (<div className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
+          {reservations.length === 0 ? <p className="text-slate-400">No active reservations.</p> : reservations.map((r) => (<div key={r.id} className="flex justify-between border-b border-slate-100 py-1.5">
               <span>{r.books?.title} — {r.students?.users?.full_name}</span>
               <StatusBadge status={r.status}/>
             </div>))}
         </div>)}
-      </section>
 
       <Modal open={showIssue} onClose={() => setShowIssue(false)} title="Issue / Rent Book" maxWidth="max-w-md">
         <form onSubmit={issueBook} className="space-y-3 text-sm">

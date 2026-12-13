@@ -148,15 +148,15 @@ export default function StaffShell({ children }) {
             </button>
           </div>
 
-          <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-6">
+          <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
             {NAV_GROUPS.map((group) => (
               <div key={group.label}>
                 {!collapsed && (
-                  <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                  <p className="mb-1 px-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                     {group.label}
                   </p>
                 )}
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const active = item.href === "/staff"
@@ -169,7 +169,7 @@ export default function StaffShell({ children }) {
                         onClick={() => setMobileOpen(false)}
                         title={collapsed ? item.label : undefined}
                         aria-current={active ? "page" : undefined}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${
                           active
                             ? "bg-[#e7f4f1] text-[#075e56]"
                             : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
@@ -186,17 +186,6 @@ export default function StaffShell({ children }) {
           </nav>
 
           <div className="border-t border-slate-100 p-3">
-            {!collapsed && (
-              <div className="mb-2 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d8eeea] text-xs font-bold text-[#075e56]">
-                  {ctx?.fullName?.slice(0, 2).toUpperCase() ?? "ST"}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-slate-800">{ctx?.fullName ?? "Library staff"}</p>
-                  <p className="truncate text-[10px] text-slate-500">{ctx?.employeeCode ?? ctx?.designation}</p>
-                </div>
-              </div>
-            )}
             <button
               onClick={handleSignOut}
               className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 ${

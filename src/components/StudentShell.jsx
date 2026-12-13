@@ -122,7 +122,7 @@ export default function StudentShell({ children }) {
           <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 px-5">
             {!collapsed && (
               <Link href="/student" className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e7f4f1] text-brand">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCEBE8] text-brand">
                   <BookOpen className="h-5 w-5" />
                 </span>
                 <span>
@@ -132,7 +132,7 @@ export default function StudentShell({ children }) {
               </Link>
             )}
             {collapsed && (
-              <Link href="/student" aria-label="Sahyadri Library home" className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#e7f4f1] text-brand">
+              <Link href="/student" aria-label="Sahyadri Library home" className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCEBE8] text-brand">
                 <BookOpen className="h-5 w-5" />
               </Link>
             )}
@@ -176,11 +176,11 @@ export default function StudentShell({ children }) {
                         aria-current={active ? "page" : undefined}
                         className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${
                           active
-                            ? "bg-[#e7f4f1] text-[#075e56]"
+                            ? "bg-[#DCEBE8] text-[#05483F]"
                             : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
                         }`}
                       >
-                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#08766d]" : "text-slate-400"}`} />
+                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#06635B]" : "text-slate-400"}`} />
                         {!collapsed && <span className="truncate">{item.label}</span>}
                       </Link>
                     );
@@ -193,7 +193,7 @@ export default function StudentShell({ children }) {
           <div className="border-t border-slate-100 p-3">
             {!collapsed && (
               <div className="mb-2 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d8eeea] text-xs font-bold text-[#075e56]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C9DED9] text-xs font-bold text-[#05483F]">
                   {ctx?.fullName?.slice(0, 2).toUpperCase() ?? "ST"}
                 </div>
                 <div className="min-w-0">
@@ -240,7 +240,7 @@ export default function StudentShell({ children }) {
                 <Bell className="h-[17px] w-[17px]" />
               </Link>
               <div className="hidden h-8 w-px bg-slate-200 sm:block" />
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#d8eeea] text-xs font-bold text-[#075e56] sm:hidden">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#C9DED9] text-xs font-bold text-[#05483F] sm:hidden">
                 {ctx?.fullName?.slice(0, 2).toUpperCase() ?? "ST"}
               </div>
               <div className="hidden text-right sm:block">

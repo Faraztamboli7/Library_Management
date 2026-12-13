@@ -68,7 +68,7 @@ export default function BooksMonitoringPage() {
         title="Book collection"
         description="A clear view of the catalog, branch stock, and circulation across your library."
         actions={
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#d6e9e5] bg-white px-3 py-1.5 text-xs font-medium text-[#17665e]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#C6DCD7] bg-white px-3 py-1.5 text-xs font-medium text-[#124F48]">
             <Eye className="h-3.5 w-3.5" />
             Owner view · Read only
           </span>
@@ -94,7 +94,7 @@ export default function BooksMonitoringPage() {
                   onClick={() => setTab(item.id)}
                   className={`shrink-0 rounded-t-lg border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-4 ${
                     tab === item.id
-                      ? "border-[#08766d] text-[#075e56]"
+                      ? "border-[#06635B] text-[#05483F]"
                       : "border-transparent text-slate-500 hover:text-slate-800"
                   }`}
                 >

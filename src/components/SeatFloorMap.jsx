@@ -84,7 +84,7 @@ export default function SeatFloorMap({
           <section key={floor.key} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-[#f8fbfa] px-4 py-3 sm:px-5">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e7f4f1] text-brand">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DCEBE8] text-brand">
                   <Layers className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">

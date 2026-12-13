@@ -122,7 +122,7 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#01526D] to-[#014A5C] p-6 text-white shadow-sm sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#01475E] to-[#013C4D] p-6 text-white shadow-sm sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20 text-xl font-bold">
             {ctx?.fullName?.slice(0, 2).toUpperCase()}
@@ -226,7 +226,7 @@ export default function StudentDashboardPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                  <Line type="monotone" dataKey="hours" name="Study Hours" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="hours" name="Study Hours" stroke="#01475E" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -252,9 +252,9 @@ export default function StudentDashboardPage() {
                   outerRadius={76}
                   paddingAngle={3}
                 >
-                  <Cell fill="#01526D" />
-                  <Cell fill="#f59e0b" />
-                  <Cell fill="#10b981" />
+                  <Cell fill="#01475E" />
+                  <Cell fill="#D98505" />
+                  <Cell fill="#0D8C62" />
                 </Pie>
                 <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />

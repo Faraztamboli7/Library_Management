@@ -1,4 +1,5 @@
 import { createServerSupabase } from "@/lib/supabase/server";
+import { sendStudentPasswordSetup } from "@/lib/auth/student-password-setup";
 
 export async function POST(request) {
   let body;
@@ -11,8 +12,10 @@ export async function POST(request) {
     return Response.json({ error: "Invalid review request." }, { status: 400 });
   }
 
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId ?? "") ||
-      !["approved", "rejected"].includes(body.status) ||
+  const isInvite = body.status === "invite";
+  const id = isInvite ? body.studentId : body.requestId;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id ?? "") ||
+      (!isInvite && !["approved", "rejected"].includes(body.status)) ||
       (body.rejectionReason !== undefined && (typeof body.rejectionReason !== "string" || body.rejectionReason.length > 1000))) {
     return Response.json({ error: "Invalid registration decision." }, { status: 400 });
   }
@@ -34,6 +37,30 @@ export async function POST(request) {
     return Response.json({ error: "Only the Owner can review registrations." }, { status: 403 });
   }
 
+  const redirectTo = new URL("/set-password", process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).toString();
+
+  if (isInvite) {
+    const result = await sendStudentPasswordSetup(body.studentId, redirectTo, { resend: true });
+    if (result.error) {
+      return Response.json({ error: result.error }, { status: 409 });
+    }
+    return Response.json({ message: result.message });
+  }
+
+  let studentId;
+  if (body.status === "approved") {
+    const { data: registration, error: registrationError } = await supabase
+      .from("student_registration_requests")
+      .select("student_id")
+      .eq("id", body.requestId)
+      .maybeSingle();
+
+    if (registrationError || !registration) {
+      return Response.json({ error: "The registration request could not be found." }, { status: 404 });
+    }
+    studentId = registration.student_id;
+  }
+
   const { error: reviewError } = await supabase.rpc("review_student_registration", {
     p_request_id: body.requestId,
     p_status: body.status,
@@ -47,5 +74,22 @@ export async function POST(request) {
     return Response.json({ error: "The registration could not be updated. Refresh and try again." }, { status: 409 });
   }
 
-  return Response.json({ message: `Student registration ${body.status}.` });
+  if (body.status === "approved") {
+    const inviteResult = await sendStudentPasswordSetup(studentId, redirectTo);
+    if (inviteResult.error) {
+      console.error("Student was approved but password setup email failed:", inviteResult.error);
+      return Response.json({
+        message: "Student approved, but the password email could not be sent. Check server email configuration and use Send login link to retry.",
+        inviteSent: false,
+      });
+    }
+    return Response.json({
+      message: inviteResult.alreadyHasLogin
+        ? "Student approved. They already have a login account."
+        : "Student approved. Password setup email sent.",
+      inviteSent: !inviteResult.alreadyHasLogin,
+    });
+  }
+
+  return Response.json({ message: "Student registration rejected." });
 }

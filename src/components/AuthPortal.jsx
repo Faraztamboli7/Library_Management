@@ -31,13 +31,19 @@ export default function AuthPortal() {
   const [info, setInfo] = useState("");
 
   useEffect(() => {
-    const access = new URLSearchParams(window.location.search).get("access");
+    const params = new URLSearchParams(window.location.search);
+    const access = params.get("access");
+    const passwordLink = params.get("passwordLink");
     if (access === "pending") {
       setInfo("Your student account is awaiting Owner approval. You can sign in once approved.");
     } else if (access === "rejected") {
       setError("This registration was declined. Please contact the library for assistance.");
     } else if (access === "inactive") {
       setError("This student account is inactive. Please contact the library for assistance.");
+    } else if (passwordLink === "complete") {
+      setInfo("Password saved. Sign in with your email and new password.");
+    } else if (passwordLink === "invalid" || passwordLink === "expired") {
+      setError("That password link is invalid or expired. Ask the library to send a new one.");
     }
   }, []);
 
@@ -208,7 +214,9 @@ export default function AuthPortal() {
                     setError("Enter your email address first to receive a password reset link.");
                     return;
                   }
-                  const { error: resetError } = await createClient().auth.resetPasswordForEmail(email);
+                  const { error: resetError } = await createClient().auth.resetPasswordForEmail(email, {
+                    redirectTo: `${window.location.origin}/set-password`,
+                  });
                   if (resetError) setError(resetError.message);
                   else setInfo("Password reset instructions have been sent to your email.");
                 }}

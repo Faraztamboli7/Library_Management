@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Search, BookMarked, RotateCcw, ShoppingCart } from "lucide-react";
+import { Plus, Search, BookMarked, RotateCcw, ShoppingCart, ChevronDown, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
@@ -19,6 +19,7 @@ export default function StaffBooksPage() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
     const [errorMsg, setErrorMsg] = useState("");
+    const [expandedBooks, setExpandedBooks] = useState(() => new Set());
     const [showAddBook, setShowAddBook] = useState(false);
     const [showIssue, setShowIssue] = useState(false);
     const [showPurchase, setShowPurchase] = useState(false);
@@ -169,6 +170,25 @@ export default function StaffBooksPage() {
         const q = search.toLowerCase();
         return (c.books?.title ?? "").toLowerCase().includes(q) || (c.barcode ?? "").toLowerCase().includes(q) || (c.books?.isbn ?? "").toLowerCase().includes(q);
     });
+    const groupedCopies = filteredCopies.reduce((groups, copy) => {
+        const rawTitle = copy.books?.title?.trim();
+        const title = rawTitle || "Untitled book";
+        const key = rawTitle ? rawTitle.toLowerCase() : `untitled:${copy.book_id ?? copy.id}`;
+        const group = groups.get(key) ?? { title, copies: [] };
+        group.copies.push(copy);
+        groups.set(key, group);
+        return groups;
+    }, new Map());
+    const toggleBook = (key) => {
+        setExpandedBooks((current) => {
+            const next = new Set(current);
+            if (next.has(key))
+                next.delete(key);
+            else
+                next.add(key);
+            return next;
+        });
+    };
     return (<div className="space-y-4">
       <PageHeader title="Branch Book Operations" description={`Manage inventory, purchases, issues & returns with automatic ₹${dailyFine}/day overdue fine (${loanDays}d loan)`} actions={<div className="flex flex-wrap gap-2">
             <button onClick={() => setShowPurchase(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
@@ -198,21 +218,58 @@ export default function StaffBooksPage() {
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
-                <th className="px-3 py-1.5">Barcode</th>
+                <th className="w-9 px-2 py-1.5"><span className="sr-only">Expand copies</span></th>
                 <th className="px-3 py-1.5">Book Title</th>
-                <th className="px-3 py-1.5">Rack</th>
-                <th className="px-3 py-1.5">Condition</th>
-                <th className="px-3 py-1.5">Status</th>
+                <th className="px-3 py-1.5">Total Copies</th>
+                <th className="px-3 py-1.5">Available</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredCopies.map((c) => (<tr key={c.id}>
-                  <td className="px-3 py-1.5 font-mono font-semibold">{c.barcode}</td>
-                  <td className="px-3 py-1.5 font-medium">{c.books?.title}</td>
-                  <td className="px-3 py-1.5">{c.rack_location ?? "—"}</td>
-                  <td className="px-3 py-1.5"><StatusBadge status={c.condition}/></td>
-                  <td className="px-3 py-1.5"><StatusBadge status={c.availability_status}/></td>
-                </tr>))}
+              {Array.from(groupedCopies, ([key, group]) => {
+                const expanded = expandedBooks.has(key);
+                const availableCount = group.copies.filter((copy) => copy.availability_status === "available").length;
+                const toggle = () => toggleBook(key);
+                return (<React.Fragment key={key}>
+                  <tr onClick={toggle} className="cursor-pointer hover:bg-slate-50">
+                    <td className="px-2 py-1.5">
+                      <button type="button" onClick={(event) => { event.stopPropagation(); toggle(); }} aria-expanded={expanded} aria-label={`${expanded ? "Collapse" : "Expand"} ${group.title} copies`} className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800">
+                        {expanded ? <ChevronDown className="h-4 w-4"/> : <ChevronRight className="h-4 w-4"/>}
+                      </button>
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <button type="button" onClick={(event) => { event.stopPropagation(); toggle(); }} aria-expanded={expanded} className="text-left font-semibold text-slate-900 hover:text-[#01526D]">{group.title}</button>
+                    </td>
+                    <td className="px-3 py-1.5 font-medium text-slate-700">{group.copies.length}</td>
+                    <td className="px-3 py-1.5">
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 font-medium ${availableCount ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-50 text-slate-500"}`}>
+                        {availableCount} Available
+                      </span>
+                    </td>
+                  </tr>
+                  {expanded && <tr>
+                    <td colSpan={4} className="bg-slate-50/70 px-4 py-2">
+                      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                        <table className="min-w-full divide-y divide-slate-100 text-left text-[11px]">
+                          <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
+                            <tr>
+                              <th className="px-3 py-1.5">Barcode</th>
+                              <th className="px-3 py-1.5">Condition</th>
+                              <th className="px-3 py-1.5">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {group.copies.map((copy) => (<tr key={copy.id}>
+                              <td className="px-3 py-1.5 font-mono font-medium text-slate-800">{copy.barcode}</td>
+                              <td className="px-3 py-1.5"><StatusBadge status={copy.condition}/></td>
+                              <td className="px-3 py-1.5"><StatusBadge status={copy.availability_status}/></td>
+                            </tr>))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </td>
+                  </tr>}
+                </React.Fragment>);
+              })}
             </tbody>
           </table>
         </div>) : tab === "circulations" ? (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">

@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Eye, Edit2 } from "lucide-react";
+import { Plus, Search, Eye, Edit2, ImagePlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
@@ -19,10 +19,13 @@ export default function StaffStudentsPage() {
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [profile, setProfile] = useState(null);
     const [formError, setFormError] = useState("");
+    const [profilePhoto, setProfilePhoto] = useState(null);
+    const [photoPreview, setPhotoPreview] = useState("");
     const [form, setForm] = useState({
         full_name: "",
         email: "",
         phone: "",
+        age: "",
         enrollment_no: "",
         batch_id: "",
         target_exam: "MPSC Rajyaseva",
@@ -34,6 +37,13 @@ export default function StaffStudentsPage() {
         doc_type: "aadhaar",
         doc_url: "",
     });
+    useEffect(() => {
+        if (!profilePhoto)
+            return;
+        const previewUrl = URL.createObjectURL(profilePhoto);
+        setPhotoPreview(previewUrl);
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [profilePhoto]);
     const loadData = useCallback(async () => {
         if (!branchId)
             return;
@@ -42,7 +52,7 @@ export default function StaffStudentsPage() {
         const [stRes, btRes, plRes] = await Promise.all([
             supabase
                 .from("students")
-                .select("*, users(full_name, email, phone), batches(id, name), memberships(status, end_date, membership_plans(name))")
+                .select("*, users(full_name, email, phone, avatar_url), batches(id, name), memberships(status, end_date, membership_plans(name))")
                 .eq("branch_id", branchId)
                 .is("deleted_at", null)
                 .order("created_at", { ascending: false }),
@@ -63,6 +73,7 @@ export default function StaffStudentsPage() {
             full_name: "",
             email: "",
             phone: "",
+            age: "",
             enrollment_no: `SAH-${Math.floor(10000 + Math.random() * 90000)}`,
             batch_id: batches[0]?.id ?? "",
             target_exam: "MPSC Rajyaseva",
@@ -74,6 +85,9 @@ export default function StaffStudentsPage() {
             doc_type: "aadhaar",
             doc_url: "",
         });
+        setFormError("");
+        setProfilePhoto(null);
+        setPhotoPreview("");
         setShowForm(true);
     };
     const openEdit = (s) => {
@@ -82,6 +96,7 @@ export default function StaffStudentsPage() {
             full_name: s.users?.full_name ?? "",
             email: s.users?.email ?? "",
             phone: s.users?.phone ?? "",
+            age: s.age ?? "",
             enrollment_no: s.enrollment_no,
             batch_id: s.batch_id ?? "",
             target_exam: s.target_exam,
@@ -93,19 +108,59 @@ export default function StaffStudentsPage() {
             doc_type: "aadhaar",
             doc_url: "",
         });
+        setFormError("");
+        setProfilePhoto(null);
+        setPhotoPreview(s.users?.avatar_url ?? "");
         setShowForm(true);
     };
     const handleSubmit = async (e) => {
         e.preventDefault();
         setFormError("");
         const supabase = createClient();
+        const age = form.age === "" ? null : Number(form.age);
+        if (!editing && (!Number.isInteger(age) || age < 3 || age > 120)) {
+            setFormError("Enter an age between 3 and 120.");
+            return;
+        }
+        if (form.age !== "" && (!Number.isInteger(age) || age < 3 || age > 120)) {
+            setFormError("Enter an age between 3 and 120.");
+            return;
+        }
+        let avatarPath = null;
+        let avatarUrl = editing?.users?.avatar_url ?? "";
+        if (profilePhoto) {
+            const extensionByType = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+            const extension = extensionByType[profilePhoto.type];
+            if (!extension || profilePhoto.size > 2 * 1024 * 1024) {
+                setFormError("Choose a JPG, PNG, or WebP photo under 2 MB.");
+                return;
+            }
+            avatarPath = `${branchId}/${crypto.randomUUID()}.${extension}`;
+            const { error: uploadError } = await supabase.storage
+                .from("student-avatars")
+                .upload(avatarPath, profilePhoto, { contentType: profilePhoto.type, cacheControl: "3600", upsert: false });
+            if (uploadError) {
+                setFormError(`Profile photo upload failed: ${uploadError.message}`);
+                return;
+            }
+            avatarUrl = supabase.storage.from("student-avatars").getPublicUrl(avatarPath).data.publicUrl;
+        }
         if (editing) {
-            const { error: uErr } = await supabase.from("users").update({ full_name: form.full_name, phone: form.phone }).eq("id", editing.user_id);
-            if (uErr) { setFormError(uErr.message); return; }
+            const userUpdates = { full_name: form.full_name, phone: form.phone };
+            if (profilePhoto)
+                userUpdates.avatar_url = avatarUrl;
+            const { error: uErr } = await supabase.from("users").update(userUpdates).eq("id", editing.user_id);
+            if (uErr) {
+                if (avatarPath)
+                    await supabase.storage.from("student-avatars").remove([avatarPath]);
+                setFormError(uErr.message);
+                return;
+            }
             const { error: sErr } = await supabase
                 .from("students")
                 .update({
                 batch_id: form.batch_id || null,
+                ...(age !== null ? { age } : {}),
                 target_exam: form.target_exam,
                 gender: form.gender,
                 address: form.address,
@@ -119,10 +174,12 @@ export default function StaffStudentsPage() {
         else {
             const { data: u, error: uErr } = await supabase
                 .from("users")
-                .insert({ full_name: form.full_name, email: form.email, phone: form.phone })
+                .insert({ full_name: form.full_name, email: form.email, phone: form.phone, avatar_url: avatarUrl || null })
                 .select()
                 .single();
             if (uErr || !u) {
+                if (avatarPath)
+                    await supabase.storage.from("student-avatars").remove([avatarPath]);
                 setFormError(uErr?.message ?? "Failed to create student user account (check RLS policies).");
                 return;
             }
@@ -137,6 +194,7 @@ export default function StaffStudentsPage() {
                 user_id: u.id,
                 branch_id: branchId,
                 batch_id: form.batch_id || null,
+                age,
                 enrollment_no: form.enrollment_no,
                 gender: form.gender,
                 address: form.address,
@@ -232,8 +290,13 @@ export default function StaffStudentsPage() {
                 const mem = (s.memberships ?? []).find((m) => m.status === "active");
                 return (<tr key={s.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
-                      <p className="text-slate-500">{s.enrollment_no} · {s.users?.phone}</p>
+                      <div className="flex items-center gap-2">
+                        {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E6F2F4] text-[10px] font-semibold text-[#01526D]">{s.users?.full_name?.slice(0, 1)}</div>}
+                        <div>
+                          <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
+                          <p className="text-slate-500">{s.enrollment_no} · Age {s.age ?? "—"} · {s.users?.phone}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3">{s.batches?.name ?? "—"} · <span className="text-slate-500">{s.target_exam}</span></td>
                     <td className="px-4 py-3">{mem ? `${mem.membership_plans?.name} (${mem.end_date})` : "None"}</td>
@@ -250,28 +313,79 @@ export default function StaffStudentsPage() {
           </table>
         </div>)}
 
-      <Modal open={showForm} onClose={() => setShowForm(false)} title={editing ? "Edit Student" : "Register New Student (Submits for Owner Approval)"}>
-        <form onSubmit={handleSubmit} className="space-y-3 text-sm">
+      <Modal open={showForm} onClose={() => setShowForm(false)} title={editing ? "Edit Student" : "Register New Student (Submits for Owner Approval)"} maxWidth="max-w-3xl">
+        <form onSubmit={handleSubmit} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1 text-sm">
           {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
-          <div className="grid grid-cols-2 gap-3">
-            <input required placeholder="Full Name *" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
-            <input required disabled={!!editing} placeholder="Enrollment ID *" value={form.enrollment_no} onChange={(e) => setForm({ ...form, enrollment_no: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 disabled:bg-slate-100"/>
-            <input required type="email" disabled={!!editing} placeholder="Email *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 disabled:bg-slate-100"/>
-            <input required placeholder="Mobile *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <select value={form.batch_id} onChange={(e) => setForm({ ...form, batch_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
-              <option value="">Select Batch...</option>
-              {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-            <input required placeholder="Exam Category" value={form.target_exam} onChange={(e) => setForm({ ...form, target_exam: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
+          <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-[#01526D]">
+              {photoPreview ? <img src={photoPreview} alt="Student profile preview" className="h-20 w-20 rounded-full object-cover"/> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#E6F2F4] text-[#01526D]"><ImagePlus className="h-7 w-7"/></div>}
+              <span className="text-xs font-semibold text-slate-700">{photoPreview ? "Change profile photo" : "Add profile photo"}</span>
+              <span className="text-[11px] text-slate-500">JPG, PNG, or WebP · up to 2 MB</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024)) {
+                    setFormError("Choose a JPG, PNG, or WebP photo under 2 MB.");
+                    e.target.value = "";
+                    setProfilePhoto(null);
+                    setPhotoPreview(editing?.users?.avatar_url ?? "");
+                    return;
+                }
+                setFormError("");
+                setProfilePhoto(file);
+              }}/>
+            </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-xs font-medium text-slate-600">Full name *
+                <input required placeholder="Student's full name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Age *
+                <input required={!editing} type="number" min="3" max="120" placeholder="Age in years" value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Email *
+                <input required type="email" disabled={!!editing} placeholder="name@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"/>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Mobile number *
+                <input required type="tel" placeholder="Mobile number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Enrollment ID *
+                <input required disabled={!!editing} placeholder="Enrollment ID" value={form.enrollment_no} onChange={(e) => setForm({ ...form, enrollment_no: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"/>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Gender
+                <select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
+                </select>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Batch
+                <select value={form.batch_id} onChange={(e) => setForm({ ...form, batch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  <option value="">Select batch (optional)</option>
+                  {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Exam category
+                <input required placeholder="Exam category" value={form.target_exam} onChange={(e) => setForm({ ...form, target_exam: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Guardian name
+                <input placeholder="Parent or guardian" value={form.guardian_name} onChange={(e) => setForm({ ...form, guardian_name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600">Guardian mobile
+                <input type="tel" placeholder="Guardian's mobile number" value={form.guardian_phone} onChange={(e) => setForm({ ...form, guardian_phone: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-slate-600 sm:col-span-2">Address
+                <textarea rows={2} placeholder="Full address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+              </label>
+            </div>
           </div>
           {!editing && (<div className="grid grid-cols-2 gap-3">
-              <select value={form.requested_plan_id} onChange={(e) => setForm({ ...form, requested_plan_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
-                <option value="">Requested Plan...</option>
+              <select value={form.requested_plan_id} onChange={(e) => setForm({ ...form, requested_plan_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <option value="">Requested membership plan (optional)</option>
                 {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
-              <input placeholder="Document URL (Aadhaar/Photo)" value={form.doc_url} onChange={(e) => setForm({ ...form, doc_url: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
+              <div className="grid grid-cols-[auto_1fr] gap-2">
+                <select value={form.doc_type} onChange={(e) => setForm({ ...form, doc_type: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-2 text-xs">
+                  <option value="aadhaar">Aadhaar</option><option value="id_card">ID card</option><option value="marksheet">Marksheet</option><option value="other">Other</option>
+                </select>
+                <input type="url" placeholder="Document URL (optional)" value={form.doc_url} onChange={(e) => setForm({ ...form, doc_url: e.target.value })} className="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+              </div>
             </div>)}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
@@ -284,6 +398,7 @@ export default function StaffStudentsPage() {
         {!profile ? <LoadingState /> : (<div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3">
               <div>ID: <strong>{selectedStudent.enrollment_no}</strong></div>
+              <div>Age: <strong>{selectedStudent.age ?? "—"}</strong></div>
               <div>Phone: <strong>{selectedStudent.users?.phone}</strong></div>
               <div>Exam: <strong>{selectedStudent.target_exam}</strong></div>
               <div>Status: <StatusBadge status={selectedStudent.status}/></div>

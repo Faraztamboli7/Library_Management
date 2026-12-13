@@ -161,15 +161,15 @@ export default function AdminShell({ children }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-6">
+        <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
               {!collapsed && (
-                <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <p className="mb-1 px-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                   {group.label}
                 </p>
               )}
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const active = item.href === "/admin"
@@ -182,7 +182,7 @@ export default function AdminShell({ children }) {
                       onClick={() => setMobileOpen(false)}
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${
                         active
                           ? "bg-[#e7f4f1] text-[#075e56]"
                           : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"

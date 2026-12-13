@@ -169,7 +169,7 @@ export default function StaffBooksPage() {
         const q = search.toLowerCase();
         return (c.books?.title ?? "").toLowerCase().includes(q) || (c.barcode ?? "").toLowerCase().includes(q) || (c.books?.isbn ?? "").toLowerCase().includes(q);
     });
-    return (<div className="space-y-6">
+    return (<div className="space-y-4">
       <PageHeader title="Branch Book Operations" description={`Manage inventory, purchases, issues & returns with automatic ₹${dailyFine}/day overdue fine (${loanDays}d loan)`} actions={<div className="flex flex-wrap gap-2">
             <button onClick={() => setShowPurchase(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               <ShoppingCart className="h-3.5 w-3.5"/> Record Purchase
@@ -184,11 +184,11 @@ export default function StaffBooksPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-lg border border-slate-200 bg-white p-1">
-          {["copies", "circulations", "purchases", "reservations"].map((t) => (<button key={t} onClick={() => setTab(t)} className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize ${tab === t ? "bg-[#01526D] text-white" : "text-slate-600"}`}>
+          {["copies", "circulations", "purchases", "reservations"].map((t) => (<button key={t} onClick={() => setTab(t)} className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${tab === t ? "bg-[#01526D] text-white" : "text-slate-600"}`}>
               {t === "copies" ? "Branch Stock" : t}
             </button>))}
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5">
+        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1">
           <Search className="h-4 w-4 text-slate-400"/>
           <input placeholder="Search title, ISBN, barcode..." value={search} onChange={(e) => setSearch(e.target.value)} className="text-xs focus:outline-none"/>
         </div>
@@ -198,20 +198,20 @@ export default function StaffBooksPage() {
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-3">Barcode</th>
-                <th className="px-4 py-3">Book Title</th>
-                <th className="px-4 py-3">Rack</th>
-                <th className="px-4 py-3">Condition</th>
-                <th className="px-4 py-3">Status</th>
+                <th className="px-3 py-1.5">Barcode</th>
+                <th className="px-3 py-1.5">Book Title</th>
+                <th className="px-3 py-1.5">Rack</th>
+                <th className="px-3 py-1.5">Condition</th>
+                <th className="px-3 py-1.5">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredCopies.map((c) => (<tr key={c.id}>
-                  <td className="px-4 py-3 font-mono font-semibold">{c.barcode}</td>
-                  <td className="px-4 py-3 font-medium">{c.books?.title}</td>
-                  <td className="px-4 py-3">{c.rack_location ?? "—"}</td>
-                  <td className="px-4 py-3"><StatusBadge status={c.condition}/></td>
-                  <td className="px-4 py-3"><StatusBadge status={c.availability_status}/></td>
+                  <td className="px-3 py-1.5 font-mono font-semibold">{c.barcode}</td>
+                  <td className="px-3 py-1.5 font-medium">{c.books?.title}</td>
+                  <td className="px-3 py-1.5">{c.rack_location ?? "—"}</td>
+                  <td className="px-3 py-1.5"><StatusBadge status={c.condition}/></td>
+                  <td className="px-3 py-1.5"><StatusBadge status={c.availability_status}/></td>
                 </tr>))}
             </tbody>
           </table>
@@ -219,20 +219,20 @@ export default function StaffBooksPage() {
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-3">Student</th>
-                <th className="px-4 py-3">Book & Barcode</th>
-                <th className="px-4 py-3">Due Date</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Return</th>
+                <th className="px-3 py-1.5">Student</th>
+                <th className="px-3 py-1.5">Book & Barcode</th>
+                <th className="px-3 py-1.5">Due Date</th>
+                <th className="px-3 py-1.5">Status</th>
+                <th className="px-3 py-1.5 text-right">Return</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {circulations.map((c) => (<tr key={c.id}>
-                  <td className="px-4 py-3 font-semibold">{c.students?.users?.full_name} ({c.students?.enrollment_no})</td>
-                  <td className="px-4 py-3">{c.book_copies?.books?.title} · <span className="font-mono">{c.book_copies?.barcode}</span></td>
-                  <td className="px-4 py-3">{c.due_date}</td>
-                  <td className="px-4 py-3"><StatusBadge status={c.status}/></td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-3 py-1.5 font-semibold">{c.students?.users?.full_name} ({c.students?.enrollment_no})</td>
+                  <td className="px-3 py-1.5">{c.book_copies?.books?.title} · <span className="font-mono">{c.book_copies?.barcode}</span></td>
+                  <td className="px-3 py-1.5">{c.due_date}</td>
+                  <td className="px-3 py-1.5"><StatusBadge status={c.status}/></td>
+                  <td className="px-3 py-1.5 text-right">
                     {c.status !== "returned" && (<button onClick={() => returnBook(c)} className="inline-flex items-center gap-1 rounded bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 hover:bg-blue-100">
                         <RotateCcw className="h-3 w-3"/> Return Book
                       </button>)}
@@ -244,25 +244,25 @@ export default function StaffBooksPage() {
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Book</th>
-                <th className="px-4 py-3">Supplier</th>
-                <th className="px-4 py-3">Qty</th>
-                <th className="px-4 py-3">Total</th>
+                <th className="px-3 py-1.5">Date</th>
+                <th className="px-3 py-1.5">Book</th>
+                <th className="px-3 py-1.5">Supplier</th>
+                <th className="px-3 py-1.5">Qty</th>
+                <th className="px-3 py-1.5">Total</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {purchases.map((p) => (<tr key={p.id}>
-                  <td className="px-4 py-3">{p.purchase_date}</td>
-                  <td className="px-4 py-3 font-semibold">{p.books?.title}</td>
-                  <td className="px-4 py-3">{p.supplier_name}</td>
-                  <td className="px-4 py-3">{p.quantity}</td>
-                  <td className="px-4 py-3 font-bold">₹{p.total_cost}</td>
+                  <td className="px-3 py-1.5">{p.purchase_date}</td>
+                  <td className="px-3 py-1.5 font-semibold">{p.books?.title}</td>
+                  <td className="px-3 py-1.5">{p.supplier_name}</td>
+                  <td className="px-3 py-1.5">{p.quantity}</td>
+                  <td className="px-3 py-1.5 font-bold">₹{p.total_cost}</td>
                 </tr>))}
             </tbody>
           </table>
-        </div>) : (<div className="rounded-xl border border-slate-200 bg-white p-4 text-xs">
-          {reservations.length === 0 ? <p className="text-slate-400">No active reservations.</p> : reservations.map((r) => (<div key={r.id} className="flex justify-between border-b border-slate-100 py-2">
+        </div>) : (<div className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
+          {reservations.length === 0 ? <p className="text-slate-400">No active reservations.</p> : reservations.map((r) => (<div key={r.id} className="flex justify-between border-b border-slate-100 py-1.5">
               <span>{r.books?.title} — {r.students?.users?.full_name}</span>
               <StatusBadge status={r.status}/>
             </div>))}

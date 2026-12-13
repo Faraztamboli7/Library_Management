@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Search, Eye, CheckCircle2, XCircle, Clock, GraduationCap } from "lucide-react";
+import { Search, Eye, CheckCircle2, XCircle, Clock, GraduationCap, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
 export default function StudentsPage() {
@@ -22,13 +22,14 @@ export default function StudentsPage() {
     const [rejectReason, setRejectReason] = useState("");
     const [processingId, setProcessingId] = useState(null);
     const [actionError, setActionError] = useState("");
+    const [actionNotice, setActionNotice] = useState("");
     const loadData = useCallback(async () => {
         setLoading(true);
         const supabase = createClient();
         const [stuRes, reqRes, brRes, batRes] = await Promise.all([
             supabase
                 .from("students")
-                .select("*, users(full_name, email, phone, avatar_url), branches(id, code, name), batches(id, name), memberships(id, status, end_date, membership_plans(name))")
+                .select("*, users(id, full_name, email, phone, avatar_url, auth_user_id), branches(id, code, name), batches(id, name), memberships(id, status, end_date, membership_plans(name))")
                 .is("deleted_at", null)
                 .order("created_at", { ascending: false }),
             supabase
@@ -88,6 +89,7 @@ export default function StudentsPage() {
     const submitReview = async (request, status, reason = "") => {
         setProcessingId(request.id);
         setActionError("");
+        setActionNotice("");
         try {
             const response = await fetch("/api/admin/student-registrations", {
                 method: "POST",
@@ -102,9 +104,31 @@ export default function StudentsPage() {
                 setRejectModal(null);
                 setRejectReason("");
             }
+            setActionNotice(result.message ?? `Student registration ${status}.`);
             await loadData();
         } catch (error) {
             setActionError(error.message ?? "Unable to update this registration.");
+        } finally {
+            setProcessingId(null);
+        }
+    };
+    const sendLoginLink = async (student) => {
+        setProcessingId(student.id);
+        setActionError("");
+        setActionNotice("");
+        try {
+            const response = await fetch("/api/admin/student-registrations", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: "invite", studentId: student.id }),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error ?? "Unable to send the login email.");
+            }
+            setActionNotice(result.message ?? "Password setup email sent.");
+        } catch (error) {
+            setActionError(error.message ?? "Unable to send the login email.");
         } finally {
             setProcessingId(null);
         }
@@ -138,6 +162,7 @@ export default function StudentsPage() {
             </button>
           </div>}/>
       {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
+      {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 
       {tab === "pending" ? (loading ? (<LoadingState />) : pendingOnly.length === 0 ? (<EmptyState title="No pending registration requests" description="New student and librarian-submitted registrations appear here."/>) : (<div className="space-y-3">
             {pendingOnly.map((req) => (<div key={req.id} className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
@@ -200,7 +225,7 @@ export default function StudentsPage() {
                     <th className="px-4 py-3">Exam Target</th>
                     <th className="px-4 py-3">Membership</th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Profile</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -229,9 +254,14 @@ export default function StudentsPage() {
                         </td>
                         <td className="px-4 py-3"><StatusBadge status={s.status}/></td>
                         <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-2">
+                          {s.status === "approved" && <button onClick={() => sendLoginLink(s)} disabled={processingId === s.id} className="inline-flex items-center gap-1 rounded-lg bg-[#08645B] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#064e49] disabled:opacity-50">
+                            <Mail className="h-3.5 w-3.5"/> {s.users?.auth_user_id ? "Resend login link" : "Send login link"}
+                          </button>}
                           <button onClick={() => openProfile(s)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
                             <Eye className="h-3.5 w-3.5"/> View
                           </button>
+                          </div>
                         </td>
                       </tr>);
                 })}

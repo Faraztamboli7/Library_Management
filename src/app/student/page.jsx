@@ -252,9 +252,9 @@ export default function StudentDashboardPage() {
                   outerRadius={76}
                   paddingAngle={3}
                 >
-                  <Cell fill="#08645B" />
-                  <Cell fill="#08645B" />
-                  <Cell fill="#08645B" />
+                  <Cell fill="#08645B" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#334155" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#D6A84F" stroke="#fff" strokeWidth={2} />
                 </Pie>
                 <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />

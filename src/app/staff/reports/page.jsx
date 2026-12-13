@@ -146,9 +146,9 @@ export default function StaffReportsPage() {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={seatPie} dataKey="value" nameKey="name" cx="50%" cy="46%" innerRadius={42} outerRadius={68} paddingAngle={3}>
-                  <Cell fill="#08645B" />
-                  <Cell fill="#08645B" />
-                  <Cell fill="#08645B" />
+                  <Cell fill="#08645B" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#334155" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#D6A84F" stroke="#fff" strokeWidth={2} />
                 </Pie>
                 <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />

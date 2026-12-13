@@ -120,33 +120,31 @@ export default function StudentDashboardPage() {
   if (loading) return <LoadingState label="Loading your student dashboard..." />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#01526D] to-[#014A5C] p-6 text-white shadow-sm sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#233044] text-base font-bold text-white">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20 text-xl font-bold">
             {ctx?.fullName?.slice(0, 2).toUpperCase()}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-slate-800">Welcome back, {ctx?.fullName}!</h2>
+              <h1 className="text-xl font-bold">Welcome back, {ctx?.fullName}!</h1>
               <StatusBadge status={ctx?.status ?? "pending"} />
             </div>
-            <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-500">
-              <span className="rounded-full bg-gray-100 px-2.5 py-1">ID: {ctx?.enrollmentNo}</span>
-              <span className="rounded-full bg-gray-100 px-2.5 py-1">{ctx?.branch?.name}</span>
-              <span className="rounded-full bg-gray-100 px-2.5 py-1">Batch: {ctx?.batch?.name ?? "General"}</span>
-            </div>
+            <p className="mt-1 text-xs text-indigo-100">
+              ID: {ctx?.enrollmentNo} · {ctx?.branch?.name} · Batch: {ctx?.batch?.name ?? "General"}
+            </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/student/attendance" className="rounded-lg bg-[#1E293B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+          <Link href="/student/attendance" className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
             Check In / Out
           </Link>
-          <Link href="/student/seat-booking" className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-gray-50">
+          <Link href="/student/seat-booking" className="rounded-lg bg-indigo-600/60 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-indigo-600">
             Book Seat
           </Link>
-          <Link href="/student/mock-tests" className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-gray-50">
+          <Link href="/student/mock-tests" className="rounded-lg bg-indigo-600/60 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-indigo-600">
             Mock Tests
           </Link>
         </div>

@@ -1,10 +1,19 @@
 "use client";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Search, Eye, Edit2, ImagePlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
 import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+
+const getStudentSaveError = (error) => {
+    const message = error?.message ?? "Could not save student.";
+    if (/could not find the ['"]?age['"]? column of ['"]?students['"]? in the schema cache/i.test(message)) {
+        return "Student age support is not active in Supabase yet. Apply database/014_student_age_profile_photos.sql in the Supabase SQL Editor to add the column and reload the schema cache.";
+    }
+    return message;
+};
+
 export default function StaffStudentsPage() {
     const { branchId } = useStaffContext();
     const [students, setStudents] = useState([]);
@@ -18,6 +27,8 @@ export default function StaffStudentsPage() {
     const [editing, setEditing] = useState(null);
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [profile, setProfile] = useState(null);
+    const [profileError, setProfileError] = useState("");
+    const profileRequestId = useRef(0);
     const [formError, setFormError] = useState("");
     const [profilePhoto, setProfilePhoto] = useState(null);
     const [photoPreview, setPhotoPreview] = useState("");
@@ -126,6 +137,13 @@ export default function StaffStudentsPage() {
             setFormError("Enter an age between 3 and 120.");
             return;
         }
+        if (!editing || age !== null) {
+            const { error: ageSchemaError } = await supabase.from("students").select("age").limit(0);
+            if (ageSchemaError && /could not find the ['"]?age['"]? column of ['"]?students['"]? in the schema cache/i.test(ageSchemaError.message)) {
+                setFormError(getStudentSaveError(ageSchemaError));
+                return;
+            }
+        }
         let avatarPath = null;
         let avatarUrl = editing?.users?.avatar_url ?? "";
         if (profilePhoto) {
@@ -168,7 +186,7 @@ export default function StaffStudentsPage() {
                 guardian_phone: form.guardian_phone,
             })
                 .eq("id", editing.id);
-            if (sErr) { setFormError(sErr.message); return; }
+            if (sErr) { setFormError(getStudentSaveError(sErr)); return; }
             await logAudit({ branchId, action: "UPDATE", tableName: "students", recordId: editing.id });
         }
         else {
@@ -206,7 +224,7 @@ export default function StaffStudentsPage() {
                 .select()
                 .single();
             if (sErr || !stu) {
-                setFormError(sErr?.message ?? "Failed to create student record.");
+                setFormError(getStudentSaveError(sErr));
                 return;
             }
             if (form.doc_url) {
@@ -233,17 +251,38 @@ export default function StaffStudentsPage() {
         loadData();
     };
     const openProfile = async (s) => {
+        const requestId = ++profileRequestId.current;
         setSelectedStudent(s);
         setProfile(null);
+        setProfileError("");
         const supabase = createClient();
-        const [d, m, a, b, p] = await Promise.all([
-            supabase.from("student_documents").select("*").eq("student_id", s.id),
-            supabase.from("memberships").select("*, membership_plans(name)").eq("student_id", s.id),
-            supabase.from("student_attendance").select("*, seats(seat_number)").eq("student_id", s.id).order("attendance_date", { ascending: false }).limit(8),
-            supabase.from("book_circulations").select("*, book_copies(barcode, books(title))").eq("student_id", s.id).order("issued_at", { ascending: false }).limit(8),
-            supabase.from("payments").select("*, payment_methods(name)").eq("student_id", s.id).order("paid_at", { ascending: false }).limit(8),
-        ]);
-        setProfile({ docs: d.data ?? [], mems: m.data ?? [], att: a.data ?? [], books: b.data ?? [], pays: p.data ?? [] });
+        try {
+            const results = await Promise.all([
+                supabase.from("student_documents").select("*").eq("student_id", s.id),
+                supabase.from("memberships").select("*, membership_plans(name)").eq("student_id", s.id),
+                supabase.from("student_attendance").select("*, seats(seat_number)").eq("student_id", s.id).order("attendance_date", { ascending: false }).limit(8),
+                supabase.from("book_circulations").select("*, book_copies(barcode, books(title))").eq("student_id", s.id).order("issued_at", { ascending: false }).limit(8),
+                supabase.from("payments").select("*, payment_methods(name)").eq("student_id", s.id).order("paid_at", { ascending: false }).limit(8),
+            ]);
+            if (profileRequestId.current !== requestId)
+                return;
+            const failedResult = results.find((result) => result.error);
+            if (failedResult?.error)
+                throw failedResult.error;
+            const [d, m, a, b, p] = results;
+            setProfile({ docs: d.data ?? [], mems: m.data ?? [], att: a.data ?? [], books: b.data ?? [], pays: p.data ?? [] });
+        }
+        catch (error) {
+            if (profileRequestId.current !== requestId)
+                return;
+            setProfileError(error?.message ?? "Could not load this student profile.");
+        }
+    };
+    const closeProfile = () => {
+        profileRequestId.current += 1;
+        setSelectedStudent(null);
+        setProfile(null);
+        setProfileError("");
     };
     const filtered = students.filter((s) => {
         const q = search.toLowerCase();
@@ -394,8 +433,11 @@ export default function StaffStudentsPage() {
         </form>
       </Modal>
 
-      <Modal open={!!selectedStudent} onClose={() => setSelectedStudent(null)} title={selectedStudent?.users?.full_name ?? "Student Profile"} maxWidth="max-w-2xl">
-        {!profile ? <LoadingState /> : (<div className="space-y-4 text-xs">
+      <Modal open={!!selectedStudent} onClose={closeProfile} title={selectedStudent?.users?.full_name ?? "Student Profile"} maxWidth="max-w-2xl">
+        {profileError ? <div role="alert" className="space-y-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          <p>Could not load this student&apos;s profile: {profileError}</p>
+          <button type="button" onClick={() => openProfile(selectedStudent)} className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold">Try again</button>
+        </div> : !profile ? <LoadingState /> : (<div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3">
               <div>ID: <strong>{selectedStudent.enrollment_no}</strong></div>
               <div>Age: <strong>{selectedStudent.age ?? "—"}</strong></div>

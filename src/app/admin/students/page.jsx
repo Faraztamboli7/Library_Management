@@ -17,6 +17,7 @@ export default function StudentsPage() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [profileData, setProfileData] = useState(null);
+    const [profileError, setProfileError] = useState("");
     const profileRequestId = useRef(0);
     const [rejectModal, setRejectModal] = useState(null);
     const [rejectReason, setRejectReason] = useState("");
@@ -50,25 +51,39 @@ export default function StudentsPage() {
         const requestId = ++profileRequestId.current;
         setSelectedStudent(s);
         setProfileData(null);
+        setProfileError("");
         const supabase = createClient();
-        const [memRes, attRes, bkRes, payRes] = await Promise.all([
-            supabase.from("memberships").select("*, membership_plans(name)").eq("student_id", s.id).order("start_date", { ascending: false }),
-            supabase.from("student_attendance").select("*, seats(seat_number)").eq("student_id", s.id).order("attendance_date", { ascending: false }).limit(10),
-            supabase.from("book_circulations").select("*, book_copies(barcode, books(title))").eq("student_id", s.id).order("issued_at", { ascending: false }).limit(10),
-            supabase.from("payments").select("*, payment_methods(name)").eq("student_id", s.id).order("paid_at", { ascending: false }).limit(10),
-        ]);
-        if (profileRequestId.current !== requestId) return;
-        setProfileData({
-            memberships: memRes.data ?? [],
-            attendance: attRes.data ?? [],
-            books: bkRes.data ?? [],
-            payments: payRes.data ?? [],
-        });
+        try {
+            const results = await Promise.all([
+                supabase.from("memberships").select("*, membership_plans(name)").eq("student_id", s.id).order("start_date", { ascending: false }),
+                supabase.from("student_attendance").select("*, seats(seat_number)").eq("student_id", s.id).order("attendance_date", { ascending: false }).limit(10),
+                supabase.from("book_circulations").select("*, book_copies(barcode, books(title))").eq("student_id", s.id).order("issued_at", { ascending: false }).limit(10),
+                supabase.from("payments").select("*, payment_methods(name)").eq("student_id", s.id).order("paid_at", { ascending: false }).limit(10),
+            ]);
+            if (profileRequestId.current !== requestId)
+                return;
+            const failedResult = results.find((result) => result.error);
+            if (failedResult?.error)
+                throw failedResult.error;
+            const [memRes, attRes, bkRes, payRes] = results;
+            setProfileData({
+                memberships: memRes.data ?? [],
+                attendance: attRes.data ?? [],
+                books: bkRes.data ?? [],
+                payments: payRes.data ?? [],
+            });
+        }
+        catch (error) {
+            if (profileRequestId.current !== requestId)
+                return;
+            setProfileError(error?.message ?? "Could not load this student profile.");
+        }
     };
     const closeProfile = () => {
         profileRequestId.current += 1;
         setSelectedStudent(null);
         setProfileData(null);
+        setProfileError("");
     };
     const handleApprove = async (req) => {
         setProcessingId(req.id);
@@ -310,7 +325,10 @@ export default function StudentsPage() {
 
       {/* Student Full Profile Modal */}
       <Modal open={!!selectedStudent} onClose={closeProfile} title={selectedStudent?.users?.full_name ?? "Student Profile"} maxWidth="max-w-3xl">
-        {!selectedStudent || !profileData ? (<LoadingState />) : (<div className="space-y-5 text-xs">
+        {profileError ? <div role="alert" className="space-y-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          <p>Could not load this student&apos;s profile: {profileError}</p>
+          <button type="button" onClick={() => openProfile(selectedStudent)} className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold">Try again</button>
+        </div> : !selectedStudent || !profileData ? (<LoadingState />) : (<div className="space-y-5 text-xs">
             <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
               <div><span className="text-slate-500">Enrollment ID:</span> <strong className="block">{selectedStudent.enrollment_no}</strong></div>
               <div><span className="text-slate-500">Age:</span> <strong className="block">{selectedStudent.age ?? "—"}</strong></div>

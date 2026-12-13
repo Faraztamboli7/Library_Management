@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Layers, Building2, Wrench, RefreshCw } from "lucide-react";
+import { Plus, Layers, Wrench, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
 import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
@@ -17,10 +17,18 @@ export default function StudyHallsPage() {
     const [hallFilter, setHallFilter] = useState("all");
     const [selectedSeat, setSelectedSeat] = useState(null);
     const [showFloorModal, setShowFloorModal] = useState(false);
-    const [showHallModal, setShowHallModal] = useState(false);
     const [showSeatModal, setShowSeatModal] = useState(false);
-    const [floorForm, setFloorForm] = useState({ branch_id: "", floor_number: "1", name: "" });
-    const [hallForm, setHallForm] = useState({ branch_id: "", floor_id: "", name: "", total_capacity: "40", has_ac: true, has_wifi: true });
+    const [floorForm, setFloorForm] = useState({
+        branch_id: "",
+        floor_number: "1",
+        name: "",
+        hall_name: "",
+        seat_count: "40",
+        has_ac: true,
+        has_wifi: true,
+    });
+    const [floorError, setFloorError] = useState("");
+    const [savingFloor, setSavingFloor] = useState(false);
     const [seatForm, setSeatForm] = useState({ study_hall_id: "", prefix: "A-", start_num: "1", count: "5", seat_type: "regular" });
     const loadData = useCallback(async () => {
         setLoading(true);
@@ -51,7 +59,6 @@ export default function StudyHallsPage() {
         setAttendance(attRes.data ?? []);
         if (brList.length > 0 && !floorForm.branch_id) {
             setFloorForm((f) => ({ ...f, branch_id: brList[0].id }));
-            setHallForm((h) => ({ ...h, branch_id: brList[0].id }));
         }
         setLoading(false);
     }, [floorForm.branch_id]);
@@ -77,37 +84,115 @@ export default function StudyHallsPage() {
             return "booked";
         return "available";
     };
-    const createFloor = async (e) => {
-        e.preventDefault();
-        const supabase = createClient();
-        await supabase.from("floors").insert({
-            branch_id: floorForm.branch_id,
-            floor_number: Number(floorForm.floor_number),
-            name: floorForm.name,
+    const nextFloorNumber = (branchId) => Math.max(
+        0,
+        ...floors.filter((floor) => floor.branch_id === branchId).map((floor) => Number(floor.floor_number)),
+    ) + 1;
+    const openFloorModal = () => {
+        const branchId = branchFilter === "all" ? branches[0]?.id ?? "" : branchFilter;
+        setFloorForm({
+            branch_id: branchId,
+            floor_number: branchId ? String(nextFloorNumber(branchId)) : "1",
+            name: "",
+            hall_name: "",
+            seat_count: "40",
+            has_ac: true,
+            has_wifi: true,
         });
-        setShowFloorModal(false);
-        loadData();
+        setFloorError("");
+        setShowFloorModal(true);
     };
-    const createHall = async (e) => {
+    const createFloorWithHall = async (e) => {
         e.preventDefault();
+        const floorNumber = Number(floorForm.floor_number);
+        const seatCount = Number(floorForm.seat_count);
+        if (!Number.isInteger(floorNumber) || floorNumber < 0 || floorNumber > 32767) {
+            setFloorError("Enter a floor number from 0 to 32767.");
+            return;
+        }
+        if (!Number.isSafeInteger(seatCount) || seatCount < 1 || seatCount > 10000) {
+            setFloorError("Enter a number of seats from 1 to 10000.");
+            return;
+        }
+        if (!floorForm.name.trim() || !floorForm.hall_name.trim()) {
+            setFloorError("Enter both a floor name and a hall name.");
+            return;
+        }
+
+        setSavingFloor(true);
+        setFloorError("");
         const supabase = createClient();
-        const { data } = await supabase
-            .from("study_halls")
+        const { data: floor, error: floorInsertError } = await supabase.from("floors")
             .insert({
-            branch_id: hallForm.branch_id,
-            floor_id: hallForm.floor_id,
-            name: hallForm.name,
-            total_capacity: Number(hallForm.total_capacity),
-            has_ac: hallForm.has_ac,
-            has_wifi: hallForm.has_wifi,
-        })
+                branch_id: floorForm.branch_id,
+                floor_number: floorNumber,
+                name: floorForm.name.trim(),
+            })
             .select()
             .single();
-        if (data) {
-            await logAudit({ branchId: hallForm.branch_id, action: "INSERT", tableName: "study_halls", recordId: data.id });
+
+        if (floorInsertError || !floor) {
+            setFloorError(floorInsertError?.message ?? "Could not create the floor.");
+            setSavingFloor(false);
+            return;
         }
-        setShowHallModal(false);
-        loadData();
+
+        const { data: hall, error: hallInsertError } = await supabase
+            .from("study_halls")
+            .insert({
+                branch_id: floorForm.branch_id,
+                floor_id: floor.id,
+                name: floorForm.hall_name.trim(),
+                total_capacity: seatCount,
+                has_ac: floorForm.has_ac,
+                has_wifi: floorForm.has_wifi,
+            })
+            .select()
+            .single();
+
+        if (hallInsertError || !hall) {
+            const { error: cleanupError } = await supabase.from("floors").delete().eq("id", floor.id);
+            setFloorError(cleanupError
+                ? `Could not create the study hall: ${hallInsertError?.message ?? "Unknown error"}. The empty floor could not be removed: ${cleanupError.message}`
+                : hallInsertError?.message ?? "Could not create the study hall.");
+            setSavingFloor(false);
+            return;
+        }
+
+        let seatInsertError = null;
+        for (let start = 0; start < seatCount; start += 250) {
+            const batchSize = Math.min(250, seatCount - start);
+            const seatRows = Array.from({ length: batchSize }, (_, index) => ({
+                branch_id: floorForm.branch_id,
+                study_hall_id: hall.id,
+                seat_number: `A-${String(start + index + 1).padStart(2, "0")}`,
+                seat_type: "regular",
+                current_status: "available",
+            }));
+            const { error } = await supabase.from("seats").insert(seatRows);
+            if (error) {
+                seatInsertError = error;
+                break;
+            }
+        }
+
+        if (seatInsertError) {
+            const { error: hallCleanupError } = await supabase.from("study_halls").delete().eq("id", hall.id);
+            const floorCleanupError = hallCleanupError
+                ? null
+                : (await supabase.from("floors").delete().eq("id", floor.id)).error;
+            setFloorError(hallCleanupError || floorCleanupError
+                ? `Could not create seats: ${seatInsertError.message}. Cleanup failed; please review the floor and hall records.`
+                : `Could not create seats: ${seatInsertError.message}`);
+            setSavingFloor(false);
+            return;
+        }
+
+        await logAudit({ branchId: floorForm.branch_id, action: "INSERT", tableName: "study_halls", recordId: hall.id });
+        await logAudit({ branchId: floorForm.branch_id, action: "INSERT", tableName: "seats", newValues: { count: seatCount, study_hall_id: hall.id } });
+        setShowFloorModal(false);
+        setSavingFloor(false);
+        await loadData();
     };
     const createSeats = async (e) => {
         e.preventDefault();
@@ -141,11 +226,8 @@ export default function StudyHallsPage() {
     const selectedCheckIn = selectedSeat ? attendance.find((a) => a.seat_id === selectedSeat.id) : null;
     return (<div className="space-y-6">
       <PageHeader title="Study Hall & Visual Seat Matrix" description="Real-time multi-branch seat occupancy monitoring with automatic check-in/check-out status updates" actions={<div className="flex flex-wrap gap-2">
-            <button onClick={() => setShowFloorModal(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            <button onClick={openFloorModal} className="inline-flex items-center gap-1.5 rounded-lg bg-[#08645B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#064e49]">
               <Layers className="h-3.5 w-3.5"/> Add Floor
-            </button>
-            <button onClick={() => setShowHallModal(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              <Building2 className="h-3.5 w-3.5"/> Add Study Hall
             </button>
             <button onClick={() => setShowSeatModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700">
               <Plus className="h-3.5 w-3.5"/> Add Seats
@@ -219,67 +301,51 @@ export default function StudyHallsPage() {
           </div>)}
       </Modal>
 
-      {/* Add Floor Modal */}
-      <Modal open={showFloorModal} onClose={() => setShowFloorModal(false)} title="Add Floor" maxWidth="max-w-sm">
-        <form onSubmit={createFloor} className="space-y-3 text-sm">
+      {/* Add Floor and Study Hall Modal */}
+      <Modal open={showFloorModal} onClose={() => { if (!savingFloor) setShowFloorModal(false); }} title="Add Floor" maxWidth="max-w-lg">
+        <form onSubmit={createFloorWithHall} className="space-y-4 text-sm">
+          {floorError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{floorError}</p>}
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
-            <select required value={floorForm.branch_id} onChange={(e) => setFloorForm({ ...floorForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <select required value={floorForm.branch_id} onChange={(e) => setFloorForm({ ...floorForm, branch_id: e.target.value, floor_number: String(nextFloorNumber(e.target.value)) })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Floor Number *</label>
-              <input type="number" required value={floorForm.floor_number} onChange={(e) => setFloorForm({ ...floorForm, floor_number: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
+              <input type="number" required min="0" max="32767" step="1" value={floorForm.floor_number} onChange={(e) => setFloorForm({ ...floorForm, floor_number: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Floor Name *</label>
-              <input required placeholder="e.g. 1st Floor" value={floorForm.name} onChange={(e) => setFloorForm({ ...floorForm, name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
+              <input required maxLength={80} placeholder="e.g. 1st Floor" value={floorForm.name} onChange={(e) => setFloorForm({ ...floorForm, name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
             </div>
           </div>
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Add Study Hall</h3>
+              <p className="mt-0.5 text-xs text-slate-500">Seats will be created automatically for this hall.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium">Hall Name *</label>
+                <input required maxLength={120} placeholder="e.g. MPSC Silent Hall" value={floorForm.hall_name} onChange={(e) => setFloorForm({ ...floorForm, hall_name: e.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"/>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium">Number of Seats *</label>
+                <input type="number" required min="1" max="10000" step="1" value={floorForm.seat_count} onChange={(e) => setFloorForm({ ...floorForm, seat_count: e.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"/>
+              </div>
+            </div>
+            <div className="flex gap-4 text-xs">
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={floorForm.has_ac} onChange={(e) => setFloorForm({ ...floorForm, has_ac: e.target.checked })}/> AC</label>
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={floorForm.has_wifi} onChange={(e) => setFloorForm({ ...floorForm, has_wifi: e.target.checked })}/> Wi-Fi</label>
+            </div>
+          </section>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setShowFloorModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Save Floor</button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Add Study Hall Modal */}
-      <Modal open={showHallModal} onClose={() => setShowHallModal(false)} title="Add Study Hall" maxWidth="max-w-md">
-        <form onSubmit={createHall} className="space-y-3 text-sm">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium">Branch *</label>
-              <select required value={hallForm.branch_id} onChange={(e) => setHallForm({ ...hallForm, branch_id: e.target.value, floor_id: "" })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Floor *</label>
-              <select required value={hallForm.floor_id} onChange={(e) => setHallForm({ ...hallForm, floor_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="">Select Floor...</option>
-                {floors.filter((f) => f.branch_id === hallForm.branch_id).map((f) => (<option key={f.id} value={f.id}>{f.name}</option>))}
-              </select>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium">Hall Name *</label>
-              <input required placeholder="e.g. MPSC Silent Hall B" value={hallForm.name} onChange={(e) => setHallForm({ ...hallForm, name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Capacity *</label>
-              <input type="number" required min="1" value={hallForm.total_capacity} onChange={(e) => setHallForm({ ...hallForm, total_capacity: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-            </div>
-          </div>
-          <div className="flex gap-4 text-xs">
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={hallForm.has_ac} onChange={(e) => setHallForm({ ...hallForm, has_ac: e.target.checked })}/> AC</label>
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={hallForm.has_wifi} onChange={(e) => setHallForm({ ...hallForm, has_wifi: e.target.checked })}/> Wi-Fi</label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setShowHallModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Create Hall</button>
+            <button type="button" disabled={savingFloor} onClick={() => setShowFloorModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs disabled:opacity-50">Cancel</button>
+            <button type="submit" disabled={savingFloor} className="rounded-lg bg-[#08645B] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">
+              {savingFloor ? "Creating..." : "Create Floor, Hall & Seats"}
+            </button>
           </div>
         </form>
       </Modal>

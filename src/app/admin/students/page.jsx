@@ -27,12 +27,12 @@ export default function StudentsPage() {
         const [stuRes, reqRes, brRes, batRes] = await Promise.all([
             supabase
                 .from("students")
-                .select("*, users(full_name, email, phone), branches(id, code, name), batches(id, name), memberships(id, status, end_date, membership_plans(name))")
+                .select("*, users(full_name, email, phone, avatar_url), branches(id, code, name), batches(id, name), memberships(id, status, end_date, membership_plans(name))")
                 .is("deleted_at", null)
                 .order("created_at", { ascending: false }),
             supabase
                 .from("student_registration_requests")
-                .select("*, branches(id, code, name), membership_plans(id, name, duration_days, price), students(*, users(id, full_name, email, phone))")
+                .select("*, branches(id, code, name), membership_plans(id, name, duration_days, price), students(*, users(id, full_name, email, phone, avatar_url))")
                 .order("created_at", { ascending: false }),
             supabase.from("branches").select("id, code, name").is("deleted_at", null),
             supabase.from("batches").select("id, name, branch_id"),
@@ -196,16 +196,16 @@ export default function StudentsPage() {
       {tab === "pending" ? (loading ? (<LoadingState />) : pendingOnly.length === 0 ? (<EmptyState title="No pending registration requests" description="New student and librarian-submitted registrations appear here."/>) : (<div className="space-y-3">
             {pendingOnly.map((req) => (<div key={req.id} className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
                 <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-amber-50 p-2.5 text-amber-700">
+                  {req.students?.users?.avatar_url ? <img src={req.students.users.avatar_url} alt="" className="h-11 w-11 rounded-full object-cover"/> : <div className="rounded-lg bg-amber-50 p-2.5 text-amber-700">
                     <GraduationCap className="h-5 w-5"/>
-                  </div>
+                  </div>}
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-bold text-slate-900">{req.students?.users?.full_name}</h3>
                       <StatusBadge status={req.status}/>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      ID: {req.students?.enrollment_no} · Phone: {req.students?.users?.phone} · Branch: {req.branches?.name}
+                      ID: {req.students?.enrollment_no} · Age: {req.students?.age ?? "—"} · Phone: {req.students?.users?.phone} · Branch: {req.branches?.name}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-500">
                       Requested Plan: <strong>{req.membership_plans?.name ?? "Standard"}</strong> · Exam: {req.students?.target_exam}
@@ -262,8 +262,13 @@ export default function StudentsPage() {
                     const activeMem = (s.memberships ?? []).find((m) => m.status === "active");
                     return (<tr key={s.id} className="hover:bg-slate-50">
                         <td className="px-4 py-3">
-                          <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
-                          <p className="text-xs text-slate-500">{s.enrollment_no} · {s.users?.phone}</p>
+                          <div className="flex items-center gap-2">
+                            {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E6F2F4] text-[10px] font-semibold text-[#01526D]">{s.users?.full_name?.slice(0, 1)}</div>}
+                            <div>
+                              <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
+                              <p className="text-xs text-slate-500">{s.enrollment_no} · Age {s.age ?? "—"} · {s.users?.phone}</p>
+                            </div>
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-xs">
                           <p className="font-medium text-slate-800">{s.branches?.code}</p>
@@ -308,6 +313,7 @@ export default function StudentsPage() {
         {!selectedStudent || !profileData ? (<LoadingState />) : (<div className="space-y-5 text-xs">
             <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
               <div><span className="text-slate-500">Enrollment ID:</span> <strong className="block">{selectedStudent.enrollment_no}</strong></div>
+              <div><span className="text-slate-500">Age:</span> <strong className="block">{selectedStudent.age ?? "—"}</strong></div>
               <div><span className="text-slate-500">Phone:</span> <strong className="block">{selectedStudent.users?.phone}</strong></div>
               <div><span className="text-slate-500">Email:</span> <strong className="block">{selectedStudent.users?.email}</strong></div>
               <div><span className="text-slate-500">Branch:</span> <strong className="block">{selectedStudent.branches?.name}</strong></div>

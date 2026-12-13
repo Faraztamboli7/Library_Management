@@ -1,5 +1,5 @@
 import { createServerSupabase } from "@/lib/supabase/server";
-import { sendStudentPasswordSetup } from "@/lib/auth/student-password-setup";
+import { sendStudentPasswordSetup } from "@/lib/auth/password-setup";
 
 export async function POST(request) {
   let body;

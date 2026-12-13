@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Edit2, Eye, Power, Building2, IndianRupee } from "lucide-react";
+import { Plus, Search, Edit2, Eye, Power, Building2, IndianRupee, KeyRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
 import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
@@ -24,6 +24,7 @@ export default function StaffPage() {
         full_name: "",
         email: "",
         phone: "",
+        password: "",
         employee_code: "",
         designation: "Librarian",
         primary_branch_id: "",
@@ -32,13 +33,19 @@ export default function StaffPage() {
         assigned_branch_ids: [],
     });
     const [saving, setSaving] = useState(false);
+    const [actionError, setActionError] = useState("");
+    const [actionNotice, setActionNotice] = useState("");
+    const [passwordTarget, setPasswordTarget] = useState(null);
+    const [adminPassword, setAdminPassword] = useState("");
+    const [passwordError, setPasswordError] = useState("");
+    const [passwordSaving, setPasswordSaving] = useState(false);
     const loadData = useCallback(async () => {
         setLoading(true);
         const supabase = createClient();
         const [stRes, brRes] = await Promise.all([
             supabase
                 .from("staff")
-                .select("*, users(id, full_name, email, phone, is_active), branches!staff_primary_branch_id_fkey(id, code, name), staff_branch_assignments(id, branch_id, is_active, branches(code, name))")
+                .select("*, users(id, full_name, email, phone, is_active, auth_user_id), branches!staff_primary_branch_id_fkey(id, code, name), staff_branch_assignments(id, branch_id, is_active, branches(code, name))")
                 .is("deleted_at", null)
                 .order("created_at", { ascending: false }),
             supabase.from("branches").select("id, code, name").is("deleted_at", null).eq("is_active", true),
@@ -57,6 +64,7 @@ export default function StaffPage() {
             full_name: "",
             email: "",
             phone: "",
+            password: "",
             employee_code: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
             designation: "Librarian",
             primary_branch_id: defaultBranch,
@@ -75,6 +83,7 @@ export default function StaffPage() {
             full_name: s.users?.full_name ?? "",
             email: s.users?.email ?? "",
             phone: s.users?.phone ?? "",
+            password: "",
             employee_code: s.employee_code,
             designation: s.designation,
             primary_branch_id: s.primary_branch_id,
@@ -95,6 +104,8 @@ export default function StaffPage() {
     const handleSave = async (e) => {
         e.preventDefault();
         setSaving(true);
+        setActionError("");
+        setActionNotice("");
         const supabase = createClient();
         const { data: ownerRow } = await supabase.from("users").select("id").eq("email", "owner@sahyadrilibrary.in").single();
         if (editing) {
@@ -165,12 +176,62 @@ export default function StaffPage() {
                         });
                     }
                     await logAudit({ branchId: form.primary_branch_id, action: "INSERT", tableName: "staff", recordId: createdStaff.id });
+                    try {
+                        const response = await fetch("/api/admin/staff-password-setup", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ staffId: createdStaff.id, password: form.password }),
+                        });
+                        const result = await response.json();
+                        if (!response.ok) {
+                            throw new Error(result.error ?? "Staff profile created, but the login could not be set up.");
+                        }
+                        setActionNotice("Staff profile created. " + result.message);
+                    } catch (error) {
+                        setActionError(error.message ?? "Staff profile created, but the login could not be set up.");
+                    }
                 }
             }
         }
         setSaving(false);
         setShowForm(false);
-        loadData();
+        setForm((current) => ({ ...current, password: "" }));
+        await loadData();
+    };
+    const openPasswordSetup = (staff) => {
+        setPasswordTarget(staff);
+        setAdminPassword("");
+        setPasswordError("");
+    };
+    const handleSetPassword = async (event) => {
+        event.preventDefault();
+        setPasswordError("");
+        if (adminPassword.length < 8 || adminPassword.length > 72) {
+            setPasswordError("Use a password between 8 and 72 characters.");
+            return;
+        }
+
+        setPasswordSaving(true);
+        try {
+            const response = await fetch("/api/admin/staff-password-setup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ staffId: passwordTarget.id, password: adminPassword }),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error ?? "Unable to set this staff password.");
+            }
+            setPasswordTarget(null);
+            setAdminPassword("");
+            setActionError("");
+            setActionNotice(result.message);
+            await loadData();
+        } catch (error) {
+            setPasswordError(error.message ?? "Unable to set this staff password.");
+        } finally {
+            setPasswordSaving(false);
+        }
     };
     const toggleStatus = async (s) => {
         const supabase = createClient();
@@ -209,6 +270,8 @@ export default function StaffPage() {
       <PageHeader title="Staff Management" description="Manage Librarians, Assistant Librarians, Accountants & Receptionists (No Branch Manager role)" actions={<button onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
             <Plus className="h-4 w-4"/> Add Staff
           </button>}/>
+      {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
+      {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row">
         <div className="flex flex-1 items-center gap-2">
@@ -261,6 +324,9 @@ export default function StaffPage() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1.5">
+                      {s.users?.is_active && s.employment_status === "active" && <button onClick={() => openPasswordSetup(s)} className="inline-flex items-center gap-1 rounded-lg bg-[#08645B] px-2 py-1.5 text-xs font-medium text-white hover:bg-[#064e49]" title="Set staff login password">
+                        <KeyRound className="h-3.5 w-3.5"/> {s.users?.auth_user_id ? "Change password" : "Set password"}
+                      </button>}
                       <button onClick={() => openProfile(s)} className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100" title="View Profile">
                         <Eye className="h-3.5 w-3.5"/>
                       </button>
@@ -300,6 +366,21 @@ export default function StaffPage() {
               <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
             </div>
           </div>
+          {!editing && <label className="block text-xs font-medium text-slate-700">
+            Initial password *
+            <input
+              type="password"
+              required
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              placeholder="At least 8 characters"
+            />
+            <span className="mt-1 block font-normal text-slate-500">The Owner sets this password. Supabase Auth stores it securely, not the staff profile.</span>
+          </label>}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Role / Designation *</label>
@@ -337,6 +418,35 @@ export default function StaffPage() {
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
             <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
               {saving ? "Saving..." : editing ? "Update Staff" : "Create Staff"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={!!passwordTarget} onClose={() => setPasswordTarget(null)} title={`Set password${passwordTarget ? ` for ${passwordTarget.users?.full_name}` : ""}`} maxWidth="max-w-md">
+        <form onSubmit={handleSetPassword} className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Set a password for <strong>{passwordTarget?.users?.email}</strong>. The staff member will sign in with this email and password.
+          </p>
+          {passwordError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{passwordError}</p>}
+          <label className="block text-sm font-medium text-slate-700">
+            Password
+            <input
+              type="password"
+              required
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              value={adminPassword}
+              onChange={(event) => setAdminPassword(event.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+              placeholder="At least 8 characters"
+            />
+          </label>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setPasswordTarget(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+            <button type="submit" disabled={passwordSaving} className="rounded-lg bg-[#08645B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064e49] disabled:opacity-50">
+              {passwordSaving ? "Saving..." : "Save password"}
             </button>
           </div>
         </form>

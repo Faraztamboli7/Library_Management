@@ -2,7 +2,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Search, Eye, CheckCircle2, XCircle, Clock, GraduationCap } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { logAudit } from "@/lib/audit";
 import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
 export default function StudentsPage() {
     const [tab, setTab] = useState("all");
@@ -22,6 +21,7 @@ export default function StudentsPage() {
     const [rejectModal, setRejectModal] = useState(null);
     const [rejectReason, setRejectReason] = useState("");
     const [processingId, setProcessingId] = useState(null);
+    const [actionError, setActionError] = useState("");
     const loadData = useCallback(async () => {
         setLoading(true);
         const supabase = createClient();
@@ -85,106 +85,36 @@ export default function StudentsPage() {
         setProfileData(null);
         setProfileError("");
     };
-    const handleApprove = async (req) => {
-        setProcessingId(req.id);
-        const supabase = createClient();
-        const { data: ownerRow } = await supabase.from("users").select("id").eq("email", "owner@sahyadrilibrary.in").single();
-        const { error: requestError } = await supabase
-            .from("student_registration_requests")
-            .update({ status: "approved", reviewed_by: ownerRow?.id, reviewed_at: new Date().toISOString() })
-            .eq("id", req.id);
-        if (requestError) {
-            setProcessingId(null);
-            return;
-        }
-        const { error: studentError } = await supabase.from("students").update({ status: "approved" }).eq("id", req.student_id);
-        if (studentError) {
-            setProcessingId(null);
-            return;
-        }
-        // Create notification for student
-        const { data: notif } = await supabase
-            .from("notifications")
-            .insert({
-            branch_id: req.branch_id,
-            title: "Registration Approved!",
-            message: `Welcome to ${req.branches?.name}! Your student registration (${req.students?.enrollment_no}) has been approved by the Owner.`,
-            notification_type: "system",
-            target_role_code: "student",
-            sender_id: ownerRow?.id,
-        })
-            .select()
-            .single();
-        if (notif && req.students?.users?.id) {
-            await supabase.from("notification_recipients").insert({
-                notification_id: notif.id,
-                user_id: req.students.users.id,
+    const submitReview = async (request, status, reason = "") => {
+        setProcessingId(request.id);
+        setActionError("");
+        try {
+            const response = await fetch("/api/admin/student-registrations", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ requestId: request.id, status, rejectionReason: reason }),
             });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error ?? "Unable to update this registration.");
+            }
+            if (status === "rejected") {
+                setRejectModal(null);
+                setRejectReason("");
+            }
+            await loadData();
+        } catch (error) {
+            setActionError(error.message ?? "Unable to update this registration.");
+        } finally {
+            setProcessingId(null);
         }
-        await logAudit({
-            branchId: req.branch_id,
-            action: "APPROVE",
-            tableName: "student_registration_requests",
-            recordId: req.id,
-            newValues: { student_id: req.student_id, status: "approved" },
-        });
-        setProcessingId(null);
-        loadData();
     };
+    const handleApprove = (req) => submitReview(req, "approved");
     const handleReject = async (e) => {
         e.preventDefault();
         if (!rejectModal)
             return;
-        setProcessingId(rejectModal.id);
-        const supabase = createClient();
-        const { data: ownerRow } = await supabase.from("users").select("id").eq("email", "owner@sahyadrilibrary.in").single();
-        const { error: requestError } = await supabase
-            .from("student_registration_requests")
-            .update({
-            status: "rejected",
-            reviewed_by: ownerRow?.id,
-            reviewed_at: new Date().toISOString(),
-            rejection_reason: rejectReason,
-        })
-            .eq("id", rejectModal.id);
-        if (requestError) {
-            setProcessingId(null);
-            return;
-        }
-        const { error: studentError } = await supabase.from("students").update({ status: "rejected" }).eq("id", rejectModal.student_id);
-        if (studentError) {
-            setProcessingId(null);
-            return;
-        }
-        const { data: notif } = await supabase
-            .from("notifications")
-            .insert({
-            branch_id: rejectModal.branch_id,
-            title: "Registration Rejected",
-            message: `Your registration request was declined. Reason: ${rejectReason || "Contact branch staff."}`,
-            notification_type: "system",
-            target_role_code: "student",
-            sender_id: ownerRow?.id,
-        })
-            .select()
-            .single();
-        if (notif && rejectModal.students?.users?.id) {
-            await supabase.from("notification_recipients").insert({
-                notification_id: notif.id,
-                user_id: rejectModal.students.users.id,
-            });
-        }
-        await logAudit({
-            branchId: rejectModal.branch_id,
-            action: "REJECT",
-            tableName: "student_registration_requests",
-            recordId: rejectModal.id,
-            newValues: { reason: rejectReason },
-        });
-        setProcessingId(null);
-        setRejectModal(null);
-        setRejectReason("");
-        loadData();
+        await submitReview(rejectModal, "rejected", rejectReason);
     };
     const pendingOnly = pendingRequests.filter((r) => r.status === "pending");
     const filteredStudents = students.filter((s) => {
@@ -207,6 +137,7 @@ export default function StudentsPage() {
               Pending Approvals ({pendingOnly.length})
             </button>
           </div>}/>
+      {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
 
       {tab === "pending" ? (loading ? (<LoadingState />) : pendingOnly.length === 0 ? (<EmptyState title="No pending registration requests" description="New student and librarian-submitted registrations appear here."/>) : (<div className="space-y-3">
             {pendingOnly.map((req) => (<div key={req.id} className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">

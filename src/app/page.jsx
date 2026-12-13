@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+import AuthPortal from "@/components/AuthPortal";
+
 export default function HomePage() {
-    redirect("/admin");
+  return <AuthPortal />;
 }

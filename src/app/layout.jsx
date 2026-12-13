@@ -1,7 +1,7 @@
 import "./globals.css";
 export const metadata = {
-    title: "Sahyadri Library & MPSC Study Hall — Owner Admin Panel",
-    description: "Multi-Branch Library & Study Hall Management System with MPSC Exam Preparation",
+    title: "Sahyadri Library & MPSC Study Hall",
+    description: "Sign in or register for the Sahyadri Library and MPSC Study Hall.",
 };
 export default function RootLayout({ children }) {
     return (<html lang="en">

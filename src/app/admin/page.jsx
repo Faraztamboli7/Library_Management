@@ -1,10 +1,10 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Building2, GraduationCap, Clock, Users, BookOpen, Armchair, CreditCard, TrendingUp, Bell, ArrowRight, Calendar } from "lucide-react";
+import { Building2, GraduationCap, Clock, Users, BookOpen, Armchair, CreditCard, TrendingUp, Bell, ArrowRight, Calendar, CheckCircle2, XCircle } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
-import { StatCard, StatusBadge, PageHeader, LoadingState } from "@/components/ui";
+import { StatCard, PageHeader, LoadingState } from "@/components/ui";
 export default function AdminDashboardPage() {
     const [preset, setPreset] = useState("monthly");
     const [customStart, setCustomStart] = useState("");
@@ -33,6 +33,8 @@ export default function AdminDashboardPage() {
     const [recentRegistrations, setRecentRegistrations] = useState([]);
     const [recentActivities, setRecentActivities] = useState([]);
     const [notifications, setNotifications] = useState([]);
+    const [processingRequestId, setProcessingRequestId] = useState(null);
+    const [approvalError, setApprovalError] = useState("");
     const getDateRange = useCallback(() => {
         const now = new Date();
         const end = new Date(now);
@@ -80,6 +82,7 @@ export default function AdminDashboardPage() {
             supabase
                 .from("student_registration_requests")
                 .select("id, status, created_at, branches(name, code), students(enrollment_no, users(full_name, phone))")
+                .eq("status", "pending")
                 .order("created_at", { ascending: false })
                 .limit(5),
             supabase
@@ -151,6 +154,34 @@ export default function AdminDashboardPage() {
     useEffect(() => {
         loadDashboard();
     }, [loadDashboard]);
+    const reviewRegistration = async (request, status) => {
+        if (status === "rejected" && !window.confirm(`Reject ${request.students?.users?.full_name ?? "this student's"} registration?`)) {
+            return;
+        }
+
+        setProcessingRequestId(request.id);
+        setApprovalError("");
+        try {
+            const response = await fetch("/api/admin/student-registrations", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    requestId: request.id,
+                    status,
+                    rejectionReason: status === "rejected" ? "Declined by the Owner." : null,
+                }),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error ?? "Unable to update this registration.");
+            }
+            await loadDashboard();
+        } catch (error) {
+            setApprovalError(error.message ?? "Unable to update this registration.");
+        } finally {
+            setProcessingRequestId(null);
+        }
+    };
     return (    <div className="space-y-5">
       <PageHeader title="Library overview" description="One clear view of branch activity, collections, and finances." actions={<div className="flex flex-wrap items-center gap-2">
             {["today", "weekly", "monthly", "all", "custom"].map((p) => (<button key={p} onClick={() => setPreset(p)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${preset === p
@@ -290,13 +321,14 @@ export default function AdminDashboardPage() {
             {/* Pending/Recent Registrations */}
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">Recent Registration Requests</h2>
+                <h2 className="text-sm font-semibold text-slate-900">Pending Student Approvals</h2>
                 <Link href="/admin/students" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
-                  Review <ArrowRight className="h-3 w-3"/>
+                  All requests <ArrowRight className="h-3 w-3"/>
                 </Link>
               </div>
+              {approvalError && <p role="alert" className="mb-2 rounded-md bg-rose-50 px-2.5 py-2 text-xs text-rose-700">{approvalError}</p>}
               <div className="divide-y divide-slate-100">
-                {recentRegistrations.length === 0 ? (<p className="py-6 text-center text-xs text-slate-500">No registration requests yet.</p>) : (recentRegistrations.map((r) => (<div key={r.id} className="flex items-center justify-between py-2.5">
+                {recentRegistrations.length === 0 ? (<p className="py-6 text-center text-xs text-slate-500">No pending student registrations.</p>) : (recentRegistrations.map((r) => (<div key={r.id} className="flex flex-col gap-2 py-3">
                       <div>
                         <p className="text-xs font-semibold text-slate-800">
                           {r.students?.users?.full_name ?? "Student"}
@@ -305,7 +337,24 @@ export default function AdminDashboardPage() {
                           {r.students?.enrollment_no} · {r.branches?.code}
                         </p>
                       </div>
-                      <StatusBadge status={r.status}/>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => reviewRegistration(r, "approved")}
+                          disabled={processingRequestId === r.id}
+                          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => reviewRegistration(r, "rejected")}
+                          disabled={processingRequestId === r.id}
+                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                        >
+                          <XCircle className="h-3.5 w-3.5" /> Reject
+                        </button>
+                      </div>
                     </div>)))}
               </div>
             </div>

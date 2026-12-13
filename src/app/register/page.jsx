@@ -1,0 +1,163 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+export default function StudentRegistrationPage() {
+  const router = useRouter();
+  const [branches, setBranches] = useState([]);
+  const [loadingBranches, setLoadingBranches] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState({ fullName: "", email: "", phone: "", password: "", branchId: "" });
+
+  useEffect(() => {
+    const loadBranches = async () => {
+      const { data, error: branchError } = await createClient()
+        .from("branches")
+        .select("id, code, name, city")
+        .eq("is_active", true)
+        .is("deleted_at", null)
+        .order("code");
+      if (branchError) {
+        setError("We couldn't load available branches. Please refresh and try again.");
+      } else {
+        setBranches(data ?? []);
+      }
+      setLoadingBranches(false);
+    };
+    loadBranches();
+  }, []);
+
+  const updateField = (event) => {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+
+    try {
+      const { data, error: signupError } = await createClient().auth.signUp({
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        options: {
+          data: {
+            registration_type: "student",
+            full_name: form.fullName.trim(),
+            phone: form.phone.trim(),
+            branch_id: form.branchId,
+          },
+        },
+      });
+      if (signupError) {
+        setError(signupError.message ?? "Registration could not be completed.");
+      } else if (!data.user) {
+        setError("Registration could not be completed. Please try again.");
+      } else {
+        setSubmitted(true);
+      }
+    } catch {
+      setError("Unable to reach the registration service. Please try again.");
+    }
+    setSubmitting(false);
+  };
+
+  const inputClass = "w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#08645B] focus:ring-2 focus:ring-[#08645B]/15";
+
+  return (
+    <main
+      className="flex min-h-screen items-center justify-center bg-cover bg-center px-4 py-10"
+      style={{
+        backgroundImage:
+          "linear-gradient(120deg, rgba(8, 39, 37, 0.78), rgba(15, 23, 42, 0.46)), url('/images/library-bg.jpg')",
+      }}
+    >
+      <section className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl sm:p-9">
+        <Link href="/login" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#08645B]">
+          <ArrowLeft className="h-4 w-4" /> Back to sign in
+        </Link>
+
+        {submitted ? (
+          <div className="py-12 text-center">
+            <CheckCircle2 className="mx-auto h-14 w-14 text-[#08645B]" />
+            <h1 className="mt-5 text-2xl font-semibold text-slate-900">Request submitted</h1>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-600">
+              Your student account is pending Owner approval. If email verification is enabled, confirm your email as well. Access is available after approval.
+            </p>
+            <button
+              type="button"
+              onClick={() => router.replace("/login?access=pending")}
+              className="mt-6 rounded-lg bg-[#08645B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#064e49]"
+            >
+              Return to sign in
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mt-6 flex items-center gap-4">
+              <img src="/images/sahyadri-logo.jpg" alt="Sahyadri Library" className="h-16 w-16 rounded-xl border border-slate-100 object-contain p-1" />
+              <div>
+                <p className="text-sm font-semibold text-[#08645B]">STUDENT ONBOARDING</p>
+                <h1 className="mt-1 text-2xl font-semibold text-slate-900">Create your account</h1>
+                <p className="mt-1 text-sm text-slate-500">Choose a branch and submit your details for approval.</p>
+              </div>
+            </div>
+
+            {error && <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
+
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">Full name</span>
+                <input className={inputClass} name="fullName" autoComplete="name" required minLength={2} maxLength={150} value={form.fullName} onChange={updateField} placeholder="Your full name" />
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1.5 block text-sm font-medium text-slate-700">Email address</span>
+                  <input className={inputClass} name="email" type="email" autoComplete="email" required value={form.email} onChange={updateField} placeholder="you@example.com" />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-sm font-medium text-slate-700">Phone number</span>
+                  <input className={inputClass} name="phone" type="tel" autoComplete="tel" required minLength={7} maxLength={20} value={form.phone} onChange={updateField} placeholder="+91 98765 43210" />
+                </label>
+              </div>
+
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">Choose your branch</span>
+                <select className={inputClass} name="branchId" required value={form.branchId} onChange={updateField} disabled={loadingBranches || branches.length === 0}>
+                  <option value="">{loadingBranches ? "Loading branches..." : branches.length ? "Select a branch" : "No active branches available"}</option>
+                  {branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>{branch.code} — {branch.name}{branch.city ? `, ${branch.city}` : ""}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">Password</span>
+                <input className={inputClass} name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} value={form.password} onChange={updateField} placeholder="At least 8 characters" />
+              </label>
+
+              <button
+                type="submit"
+                disabled={submitting || loadingBranches || branches.length === 0}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#08645B] py-3 text-sm font-semibold text-white transition hover:bg-[#064e49] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Submit registration
+              </button>
+            </form>
+            <p className="mt-4 text-center text-xs leading-5 text-slate-500">
+              Your account remains unavailable until an Owner approves your registration.
+            </p>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}

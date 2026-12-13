@@ -2,15 +2,15 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #07574f;
-  --color-brand-hover: #043f3a;
+  --color-brand: #08645B;
+  --color-brand-hover: #064e49;
   --color-brand-light: #dcebe8;
   --color-brand-border: #b7d1cc;
 }
 
 :root {
-  --color-primary: #07574f;
-  --color-primary-hover: #043f3a;
+  --color-primary: #08645B;
+  --color-primary-hover: #064e49;
   --color-primary-light: #dcebe8;
   --color-primary-border: #b7d1cc;
   --bg-page: #eef3f2;
@@ -185,4 +185,46 @@ textarea:focus {
   .text-violet-700 { color: var(--color-violet-800) !important; }
   .border-violet-100 { border-color: var(--color-violet-200) !important; }
 
+  :is(button, a:not([aria-current="page"])):is(
+    [class^="bg-blue-"], [class*=" bg-blue-"],
+    [class^="bg-indigo-"], [class*=" bg-indigo-"],
+    [class^="bg-emerald-"], [class*=" bg-emerald-"],
+    [class^="bg-green-"], [class*=" bg-green-"],
+    [class^="bg-amber-"], [class*=" bg-amber-"],
+    [class^="bg-orange-"], [class*=" bg-orange-"],
+    [class^="bg-rose-"], [class*=" bg-rose-"],
+    [class^="bg-red-"], [class*=" bg-red-"],
+    [class^="bg-violet-"], [class*=" bg-violet-"],
+    [class^="bg-purple-"], [class*=" bg-purple-"],
+    [class^="bg-teal-"], [class*=" bg-teal-"],
+    [class^="bg-cyan-"], [class*=" bg-cyan-"],
+    [class^="bg-sky-"], [class*=" bg-sky-"],
+    [class^="bg-pink-"], [class*=" bg-pink-"],
+    [class^="bg-[#"], [class*=" bg-[#"],
+    [class^="bg-slate-9"], [class*=" bg-slate-9"]
+  ) {
+    background-color: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+    color: #ffffff !important;
+  }
+  :is(button, a:not([aria-current="page"])):is(
+    [class^="bg-blue-"], [class*=" bg-blue-"],
+    [class^="bg-indigo-"], [class*=" bg-indigo-"],
+    [class^="bg-emerald-"], [class*=" bg-emerald-"],
+    [class^="bg-green-"], [class*=" bg-green-"],
+    [class^="bg-amber-"], [class*=" bg-amber-"],
+    [class^="bg-orange-"], [class*=" bg-orange-"],
+    [class^="bg-rose-"], [class*=" bg-rose-"],
+    [class^="bg-red-"], [class*=" bg-red-"],
+    [class^="bg-violet-"], [class*=" bg-violet-"],
+    [class^="bg-purple-"], [class*=" bg-purple-"],
+    [class^="bg-teal-"], [class*=" bg-teal-"],
+    [class^="bg-cyan-"], [class*=" bg-cyan-"],
+    [class^="bg-sky-"], [class*=" bg-sky-"],
+    [class^="bg-pink-"], [class*=" bg-pink-"],
+    [class^="bg-[#"], [class*=" bg-[#"],
+    [class^="bg-slate-9"], [class*=" bg-slate-9"]
+  ):hover {
+    background-color: var(--color-primary-hover) !important;
+  }
 }

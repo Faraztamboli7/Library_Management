@@ -31,9 +31,9 @@ const NAV_GROUPS = [
   {
     label: "Workspace",
     items: [
-      { label: "Overview", href: "/staff", icon: LayoutDashboard },
-      { label: "Students", href: "/staff/students", icon: GraduationCap },
-      { label: "Books", href: "/staff/books", icon: BookOpen },
+      { label: "Dashboard", href: "/staff", icon: LayoutDashboard },
+      { label: "Members", href: "/staff/students", icon: GraduationCap },
+      { label: "Book inventory", href: "/staff/books", icon: BookOpen },
     ],
   },
   {
@@ -50,7 +50,7 @@ const NAV_GROUPS = [
     label: "Insights & tools",
     items: [
       { label: "Notifications", href: "/staff/notifications", icon: Bell },
-      { label: "Daily reports", href: "/staff/reports", icon: FileBarChart },
+      { label: "Reports", href: "/staff/reports", icon: FileBarChart },
       { label: "My profile", href: "/staff/profile", icon: UserCircle },
     ],
   },
@@ -110,19 +110,24 @@ export default function StaffShell({ children }) {
         )}
 
         <aside
+          style={{
+            backgroundImage: "linear-gradient(rgba(255,255,255,0.62), rgba(255,255,255,0.72)), url('/images/library-sidebar-background.png')",
+            backgroundPosition: "center",
+            backgroundSize: "cover",
+          }}
           className={`fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-slate-200/80 bg-white transition-all duration-200 ${
             collapsed ? "lg:w-[84px]" : "lg:w-[264px]"
           } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
         >
           <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 px-5">
             {!collapsed && (
-              <Link href="/staff" className="flex items-center gap-3">
+              <Link href="/staff" className="flex items-center gap-3 rounded-xl border border-white/70 bg-white/80 p-2.5 shadow-sm">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCEBE8] text-brand">
                   <BookOpen className="h-5 w-5" />
                 </span>
                 <span>
-                  <span className="block text-[15px] font-bold tracking-tight text-slate-900">Sahyadri</span>
-                  <span className="block text-[11px] font-medium text-slate-500">Library workspace</span>
+                  <span className="block text-sm font-bold tracking-tight text-slate-900">Sahyadri Library</span>
+                  <span className="block text-[11px] font-medium text-slate-600">Librarian workspace</span>
                 </span>
               </Link>
             )}
@@ -152,7 +157,7 @@ export default function StaffShell({ children }) {
             {NAV_GROUPS.map((group) => (
               <div key={group.label}>
                 {!collapsed && (
-                  <p className="mb-1 px-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                  <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600">
                     {group.label}
                   </p>
                 )}
@@ -169,13 +174,13 @@ export default function StaffShell({ children }) {
                         onClick={() => setMobileOpen(false)}
                         title={collapsed ? item.label : undefined}
                         aria-current={active ? "page" : undefined}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${
+                        className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                           active
                             ? "bg-[#DCEBE8] text-[#05483F]"
-                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
-                        }`}
+                            : "text-slate-700 hover:bg-white/70 hover:text-slate-950"
+                        } ${collapsed ? "justify-center" : ""}`}
                       >
-                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#06635B]" : "text-slate-400"}`} />
+                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#06635B]" : "text-slate-500"}`} />
                         {!collapsed && <span className="truncate">{item.label}</span>}
                       </Link>
                     );
@@ -188,7 +193,7 @@ export default function StaffShell({ children }) {
           <div className="border-t border-slate-100 p-3">
             <button
               onClick={handleSignOut}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 ${
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-rose-50 hover:text-rose-700 ${
                 collapsed ? "justify-center" : ""
               }`}
             >

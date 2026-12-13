@@ -58,3 +58,5 @@ CREATE POLICY "student_avatars_branch_delete" ON storage.objects
       OR private.is_staff_for_branch((storage.foldername(name))[1]::UUID)
     )
   );
+
+NOTIFY pgrst, 'reload schema';

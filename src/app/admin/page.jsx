@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Building2, GraduationCap, Clock, Users, BookOpen, Armchair, CreditCard, TrendingUp, Bell, ArrowRight, Calendar } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
-import { StatCard, StatusBadge, PageHeader, LoadingState } from "@/components/ui";
+import { StatCard, StatusBadge, LoadingState } from "@/components/ui";
 export default function AdminDashboardPage() {
     const [preset, setPreset] = useState("monthly");
     const [customStart, setCustomStart] = useState("");
@@ -152,10 +152,10 @@ export default function AdminDashboardPage() {
         loadDashboard();
     }, [loadDashboard]);
     return (    <div className="space-y-5">
-      <PageHeader title="Library overview" description="One clear view of branch activity, collections, and finances." actions={<div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
             {["today", "weekly", "monthly", "all", "custom"].map((p) => (<button key={p} onClick={() => setPreset(p)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${preset === p
-                    ? "bg-blue-600 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                    ? "bg-[#233044] text-white"
+                    : "border border-gray-200 bg-white text-slate-600 hover:bg-gray-50"}`}>
                 {p === "all" ? "All Time" : p}
               </button>))}
             {preset === "custom" && (<div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1">
@@ -164,7 +164,7 @@ export default function AdminDashboardPage() {
                 <span className="text-xs text-slate-400">to</span>
                 <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} className="text-xs text-slate-700 focus:outline-none"/>
               </div>)}
-          </div>}/>
+      </div>
 
       {loading ? (<LoadingState label="Loading live metrics from Supabase..."/>) : (<>
           {/* KPI Grid */}

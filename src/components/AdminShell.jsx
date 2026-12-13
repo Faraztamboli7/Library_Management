@@ -138,7 +138,7 @@ export default function AdminShell({ children }) {
       >
         <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 px-5">
           {!collapsed && (
-            <Link href="/admin" className="flex items-center gap-3 rounded-xl border border-white/70 bg-white/80 p-2.5 shadow-sm">
+            <Link href="/admin" className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCEBE8] text-brand">
                 <BookOpen className="h-5 w-5" />
               </span>
@@ -170,14 +170,9 @@ export default function AdminShell({ children }) {
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
+        <nav className="hide-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              {!collapsed && (
-                <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600">
-                  {group.label}
-                </p>
-              )}
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;

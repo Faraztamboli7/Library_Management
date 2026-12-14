@@ -121,7 +121,7 @@ export default function AdminShell({ children }) {
 
       <aside
         style={{
-          backgroundImage: "linear-gradient(rgba(248,250,252,0.94), rgba(248,250,252,0.94)), url('/images/library-sidebar-background.png')",
+          backgroundImage: "url('/images/sidebar-minimal-background.svg')",
           backgroundPosition: "center",
           backgroundSize: "cover",
         }}

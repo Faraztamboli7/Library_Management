@@ -122,7 +122,7 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#08645B] to-[#064e49] p-6 text-white shadow-sm sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#064E49] to-[#043A35] p-6 text-white shadow-sm sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20 text-xl font-bold">
             {ctx?.fullName?.slice(0, 2).toUpperCase()}
@@ -138,13 +138,13 @@ export default function StudentDashboardPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/student/attendance" className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
+          <Link href="/student/attendance" className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-[#064E49] hover:bg-emerald-50">
             Check In / Out
           </Link>
-          <Link href="/student/seat-booking" className="rounded-lg bg-indigo-600/60 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-indigo-600">
+          <Link href="/student/seat-booking" className="rounded-lg bg-[#043A35] px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-[#022F2B]">
             Book Seat
           </Link>
-          <Link href="/student/mock-tests" className="rounded-lg bg-indigo-600/60 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-indigo-600">
+          <Link href="/student/mock-tests" className="rounded-lg bg-[#043A35] px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-[#022F2B]">
             Mock Tests
           </Link>
         </div>
@@ -226,7 +226,7 @@ export default function StudentDashboardPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                  <Line type="monotone" dataKey="hours" name="Study Hours" stroke="#08645B" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="hours" name="Study Hours" stroke="#064E49" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -252,7 +252,7 @@ export default function StudentDashboardPage() {
                   outerRadius={76}
                   paddingAngle={3}
                 >
-                  <Cell fill="#08645B" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#064E49" stroke="#fff" strokeWidth={2} />
                   <Cell fill="#334155" stroke="#fff" strokeWidth={2} />
                   <Cell fill="#D6A84F" stroke="#fff" strokeWidth={2} />
                 </Pie>

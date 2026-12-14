@@ -1,14 +1,16 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Building2, GraduationCap, Clock, Users, BookOpen, Armchair, CreditCard, TrendingUp, Bell, ArrowRight, Calendar, CheckCircle2, XCircle } from "lucide-react";
+import { Building2, GraduationCap, Clock, Users, BookOpen, Armchair, CreditCard, TrendingUp, Bell, ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { StatCard, PageHeader, LoadingState } from "@/components/ui";
 export default function AdminDashboardPage() {
     const [preset, setPreset] = useState("monthly");
+    const [activeRange, setActiveRange] = useState({ preset: "monthly" });
     const [customStart, setCustomStart] = useState("");
     const [customEnd, setCustomEnd] = useState("");
+    const [dateRangeError, setDateRangeError] = useState("");
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState({
         totalBranches: 0,
@@ -37,35 +39,37 @@ export default function AdminDashboardPage() {
     const [approvalError, setApprovalError] = useState("");
     const getDateRange = useCallback(() => {
         const now = new Date();
-        const end = new Date(now);
+        const toDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        if (activeRange.preset === "all") {
+            return { start: null, end: null, startDate: null, endDate: null };
+        }
+
+        let start;
+        let end = new Date(now);
+        if (activeRange.preset === "today") {
+            start = new Date(now);
+        } else if (activeRange.preset === "weekly") {
+            start = new Date(now);
+            start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+        } else if (activeRange.preset === "monthly") {
+            start = new Date(now.getFullYear(), now.getMonth(), 1);
+        } else {
+            start = new Date(`${activeRange.start}T00:00:00`);
+            end = new Date(`${activeRange.end}T00:00:00`);
+        }
+        start.setHours(0, 0, 0, 0);
         end.setHours(23, 59, 59, 999);
-        if (preset === "today") {
-            const start = new Date(now);
-            start.setHours(0, 0, 0, 0);
-            return { start: start.toISOString(), end: end.toISOString() };
-        }
-        if (preset === "weekly") {
-            const start = new Date(now);
-            start.setDate(start.getDate() - 7);
-            start.setHours(0, 0, 0, 0);
-            return { start: start.toISOString(), end: end.toISOString() };
-        }
-        if (preset === "monthly") {
-            const start = new Date(now.getFullYear(), now.getMonth(), 1);
-            return { start: start.toISOString(), end: end.toISOString() };
-        }
-        if (preset === "custom" && customStart && customEnd) {
-            return {
-                start: new Date(customStart + "T00:00:00").toISOString(),
-                end: new Date(customEnd + "T23:59:59").toISOString(),
-            };
-        }
-        return { start: null, end: null };
-    }, [preset, customStart, customEnd]);
+        return {
+            start: start.toISOString(),
+            end: end.toISOString(),
+            startDate: toDateKey(start),
+            endDate: toDateKey(end),
+        };
+    }, [activeRange]);
     const loadDashboard = useCallback(async () => {
         setLoading(true);
         const supabase = createClient();
-        const { start, end } = getDateRange();
+        const { start, end, startDate, endDate } = getDateRange();
         const [branchesRes, studentsRes, staffRes, copiesRes, seatsRes, membershipsRes, paymentsRes, expensesRes, regReqRes, auditRes, notifRes,] = await Promise.all([
             supabase.from("branches").select("id, code, name, is_active").is("deleted_at", null),
             supabase.from("students").select("id, branch_id, status").is("deleted_at", null),
@@ -77,7 +81,7 @@ export default function AdminDashboardPage() {
                 ? supabase.from("payments").select("id, branch_id, amount, status, paid_at").gte("paid_at", start).lte("paid_at", end)
                 : supabase.from("payments").select("id, branch_id, amount, status, paid_at"),
             start && end
-                ? supabase.from("expenses").select("id, branch_id, amount, expense_date").gte("expense_date", start.slice(0, 10)).lte("expense_date", end.slice(0, 10))
+                ? supabase.from("expenses").select("id, branch_id, amount, expense_date").gte("expense_date", startDate).lte("expense_date", endDate)
                 : supabase.from("expenses").select("id, branch_id, amount, expense_date"),
             supabase
                 .from("student_registration_requests")
@@ -136,16 +140,16 @@ export default function AdminDashboardPage() {
         payments.forEach((p) => {
             const d = (p.paid_at || "").slice(0, 10);
             if (!d) return;
-            dateMap[d] = dateMap[d] || { date: d.slice(5), income: 0, expenses: 0 };
+            dateMap[d] = dateMap[d] || { date: d.slice(5), sortDate: d, income: 0, expenses: 0 };
             dateMap[d].income += Number(p.amount || 0);
         });
         expenses.forEach((e) => {
             const d = (e.expense_date || "").slice(0, 10);
             if (!d) return;
-            dateMap[d] = dateMap[d] || { date: d.slice(5), income: 0, expenses: 0 };
+            dateMap[d] = dateMap[d] || { date: d.slice(5), sortDate: d, income: 0, expenses: 0 };
             dateMap[d].expenses += Number(e.amount || 0);
         });
-        setTrendData(Object.values(dateMap).sort((a, b) => a.date.localeCompare(b.date)).slice(-10));
+        setTrendData(Object.values(dateMap).sort((a, b) => a.sortDate.localeCompare(b.sortDate)).slice(-10).map(({ sortDate, ...point }) => point));
         setRecentRegistrations(regReqRes.data ?? []);
         setRecentActivities(auditRes.data ?? []);
         setNotifications(notifRes.data ?? []);
@@ -182,20 +186,48 @@ export default function AdminDashboardPage() {
             setProcessingRequestId(null);
         }
     };
+    const handlePresetChange = (nextPreset) => {
+        setPreset(nextPreset);
+        setDateRangeError("");
+        if (nextPreset !== "custom") setActiveRange({ preset: nextPreset });
+    };
+    const applyCustomRange = () => {
+        if (!customStart || !customEnd) {
+            setDateRangeError("Select both a start date and an end date.");
+            return;
+        }
+        if (customEnd < customStart) {
+            setDateRangeError("End date cannot be earlier than start date.");
+            return;
+        }
+        setDateRangeError("");
+        setActiveRange({ preset: "custom", start: customStart, end: customEnd });
+    };
     return (    <div className="space-y-5">
-      <PageHeader title="Library overview" description="One clear view of branch activity, collections, and finances." actions={<div className="flex flex-wrap items-center gap-2">
-            {["today", "weekly", "monthly", "all", "custom"].map((p) => (<button key={p} onClick={() => setPreset(p)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${preset === p
-                    ? "bg-blue-600 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-                {p === "all" ? "All Time" : p}
-              </button>))}
-            {preset === "custom" && (<div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1">
-                <Calendar className="h-3.5 w-3.5 text-slate-400"/>
-                <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} className="text-xs text-slate-700 focus:outline-none"/>
-                <span className="text-xs text-slate-400">to</span>
-                <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} className="text-xs text-slate-700 focus:outline-none"/>
-              </div>)}
-          </div>}/>
+      <PageHeader title="Library overview" description="One clear view of branch activity, collections, and finances." actions={
+        <div className="w-full space-y-2 sm:w-auto">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+            <label htmlFor="dashboard-date-range" className="text-xs font-medium text-slate-600">Select Date Range</label>
+            <select id="dashboard-date-range" value={preset} onChange={(event) => handlePresetChange(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-[#08645B] focus:ring-2 focus:ring-[#08645B]/15 sm:min-w-44">
+              <option value="today">Today</option>
+              <option value="weekly">This Week</option>
+              <option value="monthly">This Month</option>
+              <option value="all">All Time</option>
+              <option value="custom">Custom Date Range</option>
+            </select>
+          </div>
+          {preset === "custom" && <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(130px,1fr)_minmax(130px,1fr)_auto] sm:items-end">
+            <label className="block text-xs font-medium text-slate-600">Start Date
+              <input type="date" value={customStart} max={customEnd || undefined} onChange={(event) => setCustomStart(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none focus:border-[#08645B]"/>
+            </label>
+            <label className="block text-xs font-medium text-slate-600">End Date
+              <input type="date" value={customEnd} min={customStart || undefined} onChange={(event) => setCustomEnd(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none focus:border-[#08645B]"/>
+            </label>
+            <button type="button" onClick={applyCustomRange} className="rounded-lg bg-[#08645B] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#064e49]">Apply Filter</button>
+          </div>}
+        </div>
+      }/>
+      {dateRangeError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{dateRangeError}</p>}
 
       {loading ? (<LoadingState label="Loading live metrics from Supabase..."/>) : (<>
           {/* KPI Grid */}
@@ -207,6 +239,8 @@ export default function AdminDashboardPage() {
             <StatCard title="Total Books" value={stats.totalBooks} subtitle={`${stats.availableBooks} Avail · ${stats.issuedBooks} Issued`} icon={BookOpen} color="violet"/>
             <StatCard title="Study Hall Seats" value={stats.totalSeats} subtitle={`${stats.availableSeats} Avail · ${stats.occupiedSeats} Occupied`} icon={Armchair} color="blue"/>
             <StatCard title="Memberships" value={stats.activeMemberships} subtitle={`${stats.expiredMemberships} Expired`} icon={CreditCard} color="indigo"/>
+            <StatCard title="Total Income" value={`₹${stats.totalIncome.toLocaleString("en-IN")}`} icon={TrendingUp} color="emerald"/>
+            <StatCard title="Total Expenses" value={`₹${stats.totalExpenses.toLocaleString("en-IN")}`} icon={TrendingUp} color="rose"/>
             <StatCard title="Net Profit" value={`₹${stats.netProfit.toLocaleString("en-IN")}`} icon={TrendingUp} color={stats.netProfit >= 0 ? "emerald" : "rose"}/>
           </div>
 

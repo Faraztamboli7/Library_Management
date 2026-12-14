@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Building2,
-  Users,
   GraduationCap,
   BookOpen,
   CreditCard,
@@ -15,7 +14,6 @@ import {
   BarChart3,
   Bell,
   FileText,
-  ClipboardCheck,
   UserCircle,
   Menu,
   X,
@@ -30,8 +28,7 @@ const NAV_GROUPS = [
     label: "Workspace",
     items: [
       { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-      { label: "Branches", href: "/admin/branches", icon: Building2 },
-      { label: "Staff", href: "/admin/staff", icon: Users },
+      { label: "Branch & Staff Management", href: "/admin/branches", icon: Building2 },
       { label: "Students", href: "/admin/students", icon: GraduationCap },
       { label: "Book inventory", href: "/admin/books", icon: BookOpen },
     ],
@@ -51,7 +48,6 @@ const NAV_GROUPS = [
       { label: "Reports", href: "/admin/reports", icon: BarChart3 },
       { label: "Notifications", href: "/admin/notifications", icon: Bell },
       { label: "Learning resources", href: "/admin/study-material", icon: FileText },
-      { label: "Mock tests", href: "/admin/mock-tests", icon: ClipboardCheck },
       { label: "My profile", href: "/admin/profile", icon: UserCircle },
     ],
   },
@@ -64,9 +60,6 @@ export default function AdminShell({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [ownerEmail, setOwnerEmail] = useState("owner@sahyadrilibrary.in");
-  const activeItem = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
-    item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href)
-  );
   const ownerName = ownerEmail === "owner@sahyadrilibrary.in"
     ? "Library Owner"
     : ownerEmail.split("@")[0].replace(/[._-]+/g, " ").trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -227,11 +220,6 @@ export default function AdminShell({ children }) {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900 sm:text-base">
-                {activeItem?.label ?? "Library workspace"}
-              </p>
-            </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <Link

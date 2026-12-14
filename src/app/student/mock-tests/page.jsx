@@ -10,6 +10,7 @@ export default function StudentMockTestsPage() {
   const { ctx } = useStudentContext();
   const [tests, setTests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState("");
 
   const [activeTest, setActiveTest] = useState(null);
   const [questions, setQuestions] = useState([]);
@@ -24,14 +25,16 @@ export default function StudentMockTestsPage() {
     if (!ctx?.branchId) return;
     setLoading(true);
     const supabase = createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("tests")
-      .select("*, subjects(name), questions(id)")
+      .select("*, subjects(name)")
       .eq("is_published", true)
       .is("deleted_at", null)
       .or(`branch_id.is.null,branch_id.eq.${ctx.branchId}`)
       .order("created_at", { ascending: false });
-    setTests(data ?? []);
+    if (error) setActionError(error.message);
+    const now = Date.now();
+    setTests((data ?? []).filter((test) => !test.scheduled_at || new Date(test.scheduled_at).getTime() <= now));
     setLoading(false);
   }, [ctx]);
 
@@ -42,55 +45,20 @@ export default function StudentMockTestsPage() {
   const submitTest = useCallback(async () => {
     if (!activeTest || !attemptId) return;
     const supabase = createClient();
-    let score = 0;
-    let correct = 0;
-    let wrong = 0;
-    let unattempted = 0;
-
-    const answerRows = [];
-    for (const q of questions) {
-      const selectedOptId = answers[q.id];
-      if (!selectedOptId) {
-        unattempted++;
-        continue;
-      }
-      const opt = (q.options ?? []).find((o) => o.id === selectedOptId);
-      const isCorrect = !!opt?.is_correct;
-      const awarded = isCorrect ? Number(q.marks) : -Number(q.negative_marks ?? activeTest.negative_marking ?? 0);
-      score += awarded;
-      if (isCorrect) correct++;
-      else wrong++;
-
-      answerRows.push({
-        attempt_id: attemptId,
-        question_id: q.id,
-        selected_option_id: selectedOptId,
-        is_correct: isCorrect,
-        marks_awarded: awarded,
-      });
+    const { data, error } = await supabase.rpc("submit_mock_test", {
+      p_attempt_id: attemptId,
+      p_answers: questions.map((question) => ({
+        question_id: question.id,
+        selected_option_id: answers[question.id] ?? null,
+      })),
+    });
+    if (error) {
+      setActionError(error.message);
+      return;
     }
 
-    if (answerRows.length > 0) {
-      await supabase.from("student_answers").upsert(answerRows, { onConflict: "attempt_id,question_id" });
-    }
-
-    const totalPossible = questions.reduce((s, q) => s + Number(q.marks), 0) || Number(activeTest.total_marks);
-    const pct = totalPossible > 0 ? Number(((score / totalPossible) * 100).toFixed(2)) : 0;
-
-    await supabase
-      .from("test_attempts")
-      .update({
-        submitted_at: new Date().toISOString(),
-        status: "evaluated",
-        total_score: score,
-        correct_count: correct,
-        wrong_count: wrong,
-        unattempted_count: unattempted,
-        percentage: pct,
-      })
-      .eq("id", attemptId);
-
-    setResult({ score, correct, wrong, unattempted, pct });
+    setActionError("");
+    setResult(data);
     setTimeLeft(0);
   }, [activeTest, attemptId, answers, questions]);
 
@@ -111,25 +79,26 @@ export default function StudentMockTestsPage() {
 
   const startTest = async (test) => {
     const supabase = createClient();
-    const { data: qData } = await supabase
-      .from("questions")
-      .select("*, options(*)")
-      .eq("test_id", test.id)
-      .order("display_order");
+    setActionError("");
+    const { data: qData, error: questionError } = await supabase.rpc("get_available_test_questions", { p_test_id: test.id });
 
-    const { data: att } = await supabase
-      .from("test_attempts")
-      .insert({
-        test_id: test.id,
-        student_id: ctx.studentId,
-        branch_id: ctx.branchId,
-        status: "in_progress",
-      })
-      .select()
-      .single();
+    if (questionError) {
+      setActionError(questionError.message);
+      return;
+    }
+    if (!qData?.length) {
+      setActionError("This test does not have any questions yet.");
+      return;
+    }
+    const { data: att, error: attemptError } = await supabase.rpc("start_mock_test", { p_test_id: test.id });
+    if (attemptError || !att) {
+      setActionError(attemptError?.message ?? "Could not start this test.");
+      return;
+    }
 
+    setActionError("");
     setQuestions(qData ?? []);
-    setAttemptId(att?.id ?? null);
+    setAttemptId(att);
     setAnswers({});
     setMarkedReview([]);
     setCurrentIdx(0);
@@ -178,19 +147,20 @@ export default function StudentMockTestsPage() {
               </button>
             </div>
             <div className="space-y-3">
-              {questions.map((item, idx) => (
-                <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-4 text-xs">
+              {questions.map((item, idx) => {
+                const review = result.answers?.find((answer) => answer.question_id === item.id);
+                return <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-4 text-xs">
                   <p className="font-bold text-slate-900">Q{idx + 1}. {item.question_text}</p>
                   <div className="mt-2 space-y-1">
                     {(item.options ?? []).map((opt) => (
-                      <div key={opt.id} className={`rounded px-2.5 py-1 ${opt.is_correct ? "bg-emerald-50 font-semibold text-emerald-800" : answers[item.id] === opt.id ? "bg-rose-50 text-rose-700" : "text-slate-600"}`}>
-                        {opt.option_label}. {opt.option_text}
+                      <div key={opt.id} className={`rounded px-2.5 py-1 ${review?.correct_option_id === opt.id ? "bg-emerald-50 font-semibold text-emerald-800" : answers[item.id] === opt.id ? "bg-rose-50 text-rose-700" : "text-slate-600"}`}>
+                        {opt.option_label}. {opt.option_text}{answers[item.id] === opt.id ? " · Your answer" : ""}
                       </div>
                     ))}
                   </div>
-                  {item.explanation && <p className="mt-2 text-slate-500">Explanation: {item.explanation}</p>}
-                </div>
-              ))}
+                  {review?.explanation && <p className="mt-2 text-slate-500">Explanation: {review.explanation}</p>}
+                </div>;
+              })}
             </div>
           </div>
         ) : questions.length === 0 ? (
@@ -254,6 +224,7 @@ export default function StudentMockTestsPage() {
             </div>
           </div>
         )}
+        {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{actionError}</p>}
       </div>
     );
   }
@@ -261,6 +232,7 @@ export default function StudentMockTestsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="MPSC Mock Tests" description="Attempt timed online mock tests with automatic evaluation and detailed explanations" />
+      {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{actionError}</p>}
       {loading ? <LoadingState /> : tests.length === 0 ? <EmptyState title="No published mock tests available" /> : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {tests.map((t) => (
@@ -274,7 +246,6 @@ export default function StudentMockTestsPage() {
                 <div className="mt-3 grid grid-cols-3 gap-2 text-xs text-slate-600">
                   <div>Duration: <strong>{t.duration_minutes}m</strong></div>
                   <div>Marks: <strong>{t.total_marks}</strong></div>
-                  <div>Questions: <strong>{(t.questions ?? []).length}</strong></div>
                 </div>
               </div>
               <button onClick={() => startTest(t)} className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700">

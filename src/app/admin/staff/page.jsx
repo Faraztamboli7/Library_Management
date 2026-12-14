@@ -14,6 +14,7 @@ export default function StaffPage() {
     const [staffList, setStaffList] = useState([]);
     const [branches, setBranches] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
     const [search, setSearch] = useState("");
     const [branchFilter, setBranchFilter] = useState("all");
     const [showForm, setShowForm] = useState(false);
@@ -41,17 +42,43 @@ export default function StaffPage() {
     const [passwordSaving, setPasswordSaving] = useState(false);
     const loadData = useCallback(async () => {
         setLoading(true);
+        setLoadError("");
         const supabase = createClient();
         const [stRes, brRes] = await Promise.all([
             supabase
                 .from("staff")
-                .select("*, users(id, full_name, email, phone, is_active, auth_user_id), branches!staff_primary_branch_id_fkey(id, code, name), staff_branch_assignments(id, branch_id, is_active, branches(code, name))")
+                .select("id, user_id, primary_branch_id, employee_code, designation, joining_date, base_salary, employment_status, deleted_at, created_at, branches!staff_primary_branch_id_fkey(id, code, name), staff_branch_assignments(id, branch_id, is_active, branches(code, name))")
                 .is("deleted_at", null)
                 .order("created_at", { ascending: false }),
             supabase.from("branches").select("id, code, name").is("deleted_at", null).eq("is_active", true),
         ]);
-        setStaffList(stRes.data ?? []);
+        if (stRes.error) {
+            setLoadError(`Unable to load staff: ${stRes.error.message}`);
+            setStaffList([]);
+            setBranches(brRes.data ?? []);
+            setLoading(false);
+            return;
+        }
+
+        const staffRows = stRes.data ?? [];
+        const userIds = [...new Set(staffRows.map((staff) => staff.user_id).filter(Boolean))];
+        const usersRes = userIds.length
+            ? await supabase.from("users").select("id, full_name, email, phone, is_active, auth_user_id").in("id", userIds)
+            : { data: [], error: null };
+        if (usersRes.error) {
+            setLoadError(`Unable to load staff profiles: ${usersRes.error.message}`);
+            setStaffList([]);
+            setBranches(brRes.data ?? []);
+            setLoading(false);
+            return;
+        }
+
+        const usersById = new Map((usersRes.data ?? []).map((user) => [user.id, user]));
+        setStaffList(staffRows.map((staff) => ({ ...staff, users: usersById.get(staff.user_id) ?? null })));
         setBranches(brRes.data ?? []);
+        if (brRes.error) {
+            setLoadError(`Unable to load branches: ${brRes.error.message}`);
+        }
         setLoading(false);
     }, []);
     useEffect(() => {
@@ -270,6 +297,7 @@ export default function StaffPage() {
       <PageHeader title="Staff Management" description="Manage Librarians, Assistant Librarians, Accountants & Receptionists (No Branch Manager role)" actions={<button onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
             <Plus className="h-4 w-4"/> Add Staff
           </button>}/>
+      {loadError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{loadError}</p>}
       {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
       {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 
@@ -286,7 +314,7 @@ export default function StaffPage() {
         </select>
       </div>
 
-      {loading ? (<LoadingState />) : filtered.length === 0 ? (<EmptyState title="No staff found" description="Add staff members and assign them to branches."/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+      {loading ? (<LoadingState />) : loadError && staffList.length === 0 ? (<EmptyState title="Staff data unavailable" description="Check the error above, then refresh to try again."/>) : filtered.length === 0 ? (<EmptyState title="No staff found" description="Add staff members and assign them to branches."/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
               <tr>

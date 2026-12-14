@@ -85,7 +85,7 @@ export default function StaffDashboardPage() {
     }, [loadDashboard]);
     return (<div className="space-y-6">
       <PageHeader title="Librarian Branch Dashboard" description="Real-time daily operations for your assigned branch" actions={<div className="flex flex-wrap gap-2">
-            <Link href="/staff/students" className="rounded-lg bg-[#08645B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#064e49]">
+            <Link href="/staff/students" className="rounded-lg bg-[#064E49] px-3 py-2 text-xs font-semibold text-white hover:bg-[#043A35]">
               + Register Student
             </Link>
             <Link href="/staff/books" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">
@@ -135,7 +135,7 @@ export default function StaffDashboardPage() {
                       outerRadius={80}
                       paddingAngle={3}
                     >
-                      <Cell fill="#08645B" stroke="#fff" strokeWidth={2} />
+                      <Cell fill="#064E49" stroke="#fff" strokeWidth={2} />
                       <Cell fill="#334155" stroke="#fff" strokeWidth={2} />
                       <Cell fill="#D6A84F" stroke="#fff" strokeWidth={2} />
                     </Pie>
@@ -167,7 +167,7 @@ export default function StaffDashboardPage() {
                     <XAxis type="number" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                     <YAxis type="category" dataKey="status" width={75} tick={{ fontSize: 12, fill: "#1f2937" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Bar dataKey="count" name="Copies" fill="#08645B" radius={[0, 6, 6, 0]}/>
+                    <Bar dataKey="count" name="Copies" fill="#064E49" radius={[0, 6, 6, 0]}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -194,7 +194,7 @@ export default function StaffDashboardPage() {
                     <XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                     <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Bar dataKey="value" name="Count" fill="#08645B" radius={[6, 6, 0, 0]}/>
+                    <Bar dataKey="value" name="Count" fill="#064E49" radius={[6, 6, 0, 0]}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -221,7 +221,7 @@ export default function StaffDashboardPage() {
                     <XAxis dataKey="stage" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                     <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Line type="monotone" dataKey="value" name="Count" stroke="#08645B" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
+                    <Line type="monotone" dataKey="value" name="Count" stroke="#064E49" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
                   </LineChart>
                 </ResponsiveContainer>
               </div>

@@ -208,7 +208,7 @@ export default function AdminDashboardPage() {
         <div className="w-full space-y-2 sm:w-auto">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
             <label htmlFor="dashboard-date-range" className="text-xs font-medium text-slate-600">Select Date Range</label>
-            <select id="dashboard-date-range" value={preset} onChange={(event) => handlePresetChange(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-[#08645B] focus:ring-2 focus:ring-[#08645B]/15 sm:min-w-44">
+            <select id="dashboard-date-range" value={preset} onChange={(event) => handlePresetChange(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-[#064E49] focus:ring-2 focus:ring-[#064E49]/15 sm:min-w-44">
               <option value="today">Today</option>
               <option value="weekly">This Week</option>
               <option value="monthly">This Month</option>
@@ -218,12 +218,12 @@ export default function AdminDashboardPage() {
           </div>
           {preset === "custom" && <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(130px,1fr)_minmax(130px,1fr)_auto] sm:items-end">
             <label className="block text-xs font-medium text-slate-600">Start Date
-              <input type="date" value={customStart} max={customEnd || undefined} onChange={(event) => setCustomStart(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none focus:border-[#08645B]"/>
+              <input type="date" value={customStart} max={customEnd || undefined} onChange={(event) => setCustomStart(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none focus:border-[#064E49]"/>
             </label>
             <label className="block text-xs font-medium text-slate-600">End Date
-              <input type="date" value={customEnd} min={customStart || undefined} onChange={(event) => setCustomEnd(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none focus:border-[#08645B]"/>
+              <input type="date" value={customEnd} min={customStart || undefined} onChange={(event) => setCustomEnd(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none focus:border-[#064E49]"/>
             </label>
-            <button type="button" onClick={applyCustomRange} className="rounded-lg bg-[#08645B] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#064e49]">Apply Filter</button>
+            <button type="button" onClick={applyCustomRange} className="rounded-lg bg-[#064E49] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#043A35]">Apply Filter</button>
           </div>}
         </div>
       }/>
@@ -263,8 +263,8 @@ export default function AdminDashboardPage() {
                       <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                       <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
                       <Legend wrapperStyle={{ fontSize: 12 }}/>
-                      <Line type="monotone" dataKey="income" name="Income (₹)" stroke="#08645B" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
-                      <Line type="monotone" dataKey="expenses" name="Expenses (₹)" stroke="#08645B" strokeWidth={2.5} dot={{ r: 4 }}/>
+                      <Line type="monotone" dataKey="income" name="Income (₹)" stroke="#064E49" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
+                      <Line type="monotone" dataKey="expenses" name="Expenses (₹)" stroke="#064E49" strokeWidth={2.5} dot={{ r: 4 }}/>
                     </LineChart>
                   </ResponsiveContainer>
                 )}
@@ -285,8 +285,8 @@ export default function AdminDashboardPage() {
                     <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
                     <Legend wrapperStyle={{ fontSize: 12 }}/>
-                    <Bar dataKey="income" name="Income (₹)" fill="#08645B" radius={[6, 6, 0, 0]}/>
-                    <Bar dataKey="expenses" name="Expenses (₹)" fill="#08645B" radius={[6, 6, 0, 0]}/>
+                    <Bar dataKey="income" name="Income (₹)" fill="#064E49" radius={[6, 6, 0, 0]}/>
+                    <Bar dataKey="expenses" name="Expenses (₹)" fill="#064E49" radius={[6, 6, 0, 0]}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -306,8 +306,8 @@ export default function AdminDashboardPage() {
                     <YAxis type="category" dataKey="name" width={70} tick={{ fontSize: 12, fill: "#1f2937" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
                     <Legend wrapperStyle={{ fontSize: 12 }}/>
-                    <Bar dataKey="students" name="Active Students" fill="#08645B" radius={[0, 6, 6, 0]}/>
-                    <Bar dataKey="occupiedSeats" name="Occupied Seats" fill="#08645B" radius={[0, 6, 6, 0]}/>
+                    <Bar dataKey="students" name="Active Students" fill="#064E49" radius={[0, 6, 6, 0]}/>
+                    <Bar dataKey="occupiedSeats" name="Occupied Seats" fill="#064E49" radius={[0, 6, 6, 0]}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -337,7 +337,7 @@ export default function AdminDashboardPage() {
                       outerRadius={82}
                       paddingAngle={3}
                     >
-                      <Cell fill="#08645B" stroke="#fff" strokeWidth={2} />
+                      <Cell fill="#064E49" stroke="#fff" strokeWidth={2} />
                       <Cell fill="#334155" stroke="#fff" strokeWidth={2} />
                       <Cell fill="#55A99A" stroke="#fff" strokeWidth={2} />
                       <Cell fill="#D6A84F" stroke="#fff" strokeWidth={2} />

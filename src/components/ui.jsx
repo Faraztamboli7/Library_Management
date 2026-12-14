@@ -4,7 +4,7 @@ import { X, Loader2, AlertTriangle } from "lucide-react";
 export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "blue", }) {
     const palette = {
         blue: "bg-blue-50 text-blue-700 border-blue-100",
-        emerald: "bg-emerald-50 text-emerald-700 border-emerald-100",
+        emerald: "bg-emerald-100 text-emerald-800 border-emerald-200",
         amber: "bg-amber-50 text-amber-700 border-amber-100",
         rose: "bg-rose-50 text-rose-700 border-rose-100",
         indigo: "bg-indigo-50 text-indigo-700 border-indigo-100",
@@ -17,7 +17,7 @@ export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "b
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{title}</p>
           <p className="mt-1.5 text-2xl font-bold text-slate-900">{value}</p>
           {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
-          {trend && <p className="mt-1 text-xs font-medium text-emerald-600">{trend}</p>}
+          {trend && <p className="mt-1 text-xs font-medium text-emerald-700">{trend}</p>}
         </div>
         <div className={`rounded-xl border p-2.5 ${palette[color]}`}>
           <Icon className="h-5 w-5"/>

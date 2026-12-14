@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1200" viewBox="0 0 480 1200" fill="none">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="480" y2="1200" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FBFA"/>
+      <stop offset="1" stop-color="#F1F6F5"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="0" cy="0" r="1" gradientTransform="matrix(400 360 -330 367 470 85)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#CFE5E0" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#CFE5E0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bottomGlow" cx="0" cy="0" r="1" gradientTransform="matrix(340 300 -290 328 8 1110)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DDECE8" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#DDECE8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#base)" d="M0 0h480v1200H0z"/>
+  <path fill="url(#topGlow)" d="M0 0h480v1200H0z"/>
+  <path fill="url(#bottomGlow)" d="M0 0h480v1200H0z"/>
+  <g stroke="#0F766E" stroke-linecap="round" stroke-opacity=".09">
+    <path d="M436-30c-82 155-97 279-42 385 56 106 54 199-6 279"/>
+    <path d="M470 6c-65 145-77 250-35 333 43 84 41 157-5 220"/>
+    <path d="M-34 943c96-34 184-26 263 23 79 48 164 55 255 20"/>
+    <path d="M-22 982c83-29 160-22 229 20 69 42 143 48 223 18"/>
+  </g>
+</svg>

@@ -111,7 +111,7 @@ export default function StaffShell({ children }) {
 
         <aside
           style={{
-            backgroundImage: "linear-gradient(rgba(255,255,255,0.62), rgba(255,255,255,0.72)), url('/images/library-sidebar-background.png')",
+            backgroundImage: "linear-gradient(rgba(248,250,252,0.94), rgba(248,250,252,0.94)), url('/images/library-sidebar-background.png')",
             backgroundPosition: "center",
             backgroundSize: "cover",
           }}
@@ -172,10 +172,10 @@ export default function StaffShell({ children }) {
                         className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                           active
                             ? "bg-[#DCEBE8] text-[#05483F]"
-                            : "text-slate-700 hover:bg-white/70 hover:text-slate-950"
+                            : "text-slate-800 hover:bg-white/90 hover:text-slate-950"
                         } ${collapsed ? "justify-center" : ""}`}
                       >
-                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#06635B]" : "text-slate-500"}`} />
+                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#06635B]" : "text-slate-600"}`} />
                         {!collapsed && <span className="truncate">{item.label}</span>}
                       </Link>
                     );

@@ -234,7 +234,7 @@ export default function StudentsPage() {
                     return (<tr key={s.id} className="hover:bg-slate-50">
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D7E8EA] text-[10px] font-semibold text-[#08645B]">{s.users?.full_name?.slice(0, 1)}</div>}
+                            {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E0F2FE] text-[10px] font-semibold text-[#01526D]">{s.users?.full_name?.slice(0, 1)}</div>}
                             <div>
                               <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
                               <p className="text-xs text-slate-500">{s.enrollment_no} · Age {s.age ?? "—"} · {s.users?.phone}</p>
@@ -255,7 +255,7 @@ export default function StudentsPage() {
                         <td className="px-4 py-3"><StatusBadge status={s.status}/></td>
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-2">
-                          {s.status === "approved" && <button onClick={() => sendLoginLink(s)} disabled={processingId === s.id} className="inline-flex items-center gap-1 rounded-lg bg-[#08645B] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#064e49] disabled:opacity-50">
+                          {s.status === "approved" && <button onClick={() => sendLoginLink(s)} disabled={processingId === s.id} className="inline-flex items-center gap-1 rounded-lg bg-[#01526D] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#013F55] disabled:opacity-50">
                             <Mail className="h-3.5 w-3.5"/> {s.users?.auth_user_id ? "Resend login link" : "Send login link"}
                           </button>}
                           <button onClick={() => openProfile(s)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">

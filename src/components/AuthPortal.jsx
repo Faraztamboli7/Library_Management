@@ -119,7 +119,7 @@ export default function AuthPortal() {
       }}
     >
       <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-[1.05fr_0.95fr]">
-        <section className="hidden flex-col justify-between bg-[#08645B] p-10 text-white md:flex">
+        <section className="hidden flex-col justify-between bg-[#01526D] p-10 text-white md:flex">
           <div>
             <img src="/images/sahyadri-logo.jpg" alt="Sahyadri Library" className="mb-10 h-24 w-auto rounded-lg bg-white p-2 object-contain" />
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-100">Sahyadri Library</p>
@@ -134,7 +134,7 @@ export default function AuthPortal() {
         <section className="px-6 py-8 sm:px-10 sm:py-10">
           <div className="mb-7 text-center md:text-left">
             <img src="/images/sahyadri-logo.jpg" alt="Sahyadri Library" className="mx-auto mb-4 h-20 w-auto object-contain md:hidden" />
-            <p className="text-sm font-semibold text-[#08645B]">WELCOME BACK</p>
+            <p className="text-sm font-semibold text-[#01526D]">WELCOME BACK</p>
             <h2 className="mt-1 text-2xl font-semibold text-slate-900">Sign in to your account</h2>
             <p className="mt-1 text-sm text-slate-500">Choose your account type to continue.</p>
           </div>
@@ -151,7 +151,7 @@ export default function AuthPortal() {
                   setError("");
                 }}
                 className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition sm:text-sm ${
-                  selectedRole === code ? "bg-white text-[#08645B] shadow-sm" : "text-slate-500 hover:text-slate-800"
+                  selectedRole === code ? "bg-white text-[#01526D] shadow-sm" : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -175,7 +175,7 @@ export default function AuthPortal() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none transition focus:border-[#08645B] focus:ring-2 focus:ring-[#08645B]/15"
+                  className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none transition focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15"
                 />
               </span>
             </label>
@@ -191,7 +191,7 @@ export default function AuthPortal() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-11 text-sm text-slate-900 outline-none transition focus:border-[#08645B] focus:ring-2 focus:ring-[#08645B]/15"
+                  className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-11 text-sm text-slate-900 outline-none transition focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15"
                 />
                 <button
                   type="button"
@@ -220,7 +220,7 @@ export default function AuthPortal() {
                   if (resetError) setError(resetError.message);
                   else setInfo("Password reset instructions have been sent to your email.");
                 }}
-                className="text-xs font-semibold text-[#08645B] hover:underline"
+                className="text-xs font-semibold text-[#01526D] hover:underline"
               >
                 Forgot password?
               </button>
@@ -229,7 +229,7 @@ export default function AuthPortal() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#08645B] py-3 text-sm font-semibold text-white transition hover:bg-[#064e49] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#01526D] py-3 text-sm font-semibold text-white transition hover:bg-[#013F55] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Sign in as {ROLE_LABEL[selectedRole]}
@@ -238,7 +238,7 @@ export default function AuthPortal() {
 
           <div className="mt-6 border-t border-slate-100 pt-5 text-center">
             <p className="text-sm text-slate-600">New to Sahyadri Library?</p>
-            <Link href="/register" className="mt-2 inline-flex items-center justify-center rounded-lg border border-[#08645B]/25 px-4 py-2 text-sm font-semibold text-[#08645B] transition hover:bg-[#08645B]/5">
+            <Link href="/register" className="mt-2 inline-flex items-center justify-center rounded-lg border border-[#01526D]/25 px-4 py-2 text-sm font-semibold text-[#01526D] transition hover:bg-[#01526D]/5">
               New Student Registration
             </Link>
             <p className="mt-4 text-xs text-slate-400">Need help? Contact Library IT Support</p>

@@ -23,6 +23,11 @@ export default function StaffBooksPage() {
     const [showAddBook, setShowAddBook] = useState(false);
     const [showIssue, setShowIssue] = useState(false);
     const [showPurchase, setShowPurchase] = useState(false);
+    const [returningCirculation, setReturningCirculation] = useState(null);
+    const [returnCondition, setReturnCondition] = useState("good");
+    const [returnError, setReturnError] = useState("");
+    const [returnSaving, setReturnSaving] = useState(false);
+    const [returnNotice, setReturnNotice] = useState("");
     const [bookForm, setBookForm] = useState({ title: "", isbn: "", edition: "1st", language: "Marathi", barcode_prefix: "BK-", copy_count: "1", rack: "Rack A1" });
     const [issueForm, setIssueForm] = useState({ student_id: "", book_copy_id: "", circulation_type: "issue", due_date: "" });
     const [purForm, setPurForm] = useState({ book_id: "", supplier_name: "", quantity: "5", unit_cost: "350", barcode_prefix: "PUR-" });
@@ -122,26 +127,49 @@ export default function StaffBooksPage() {
         setShowIssue(false);
         loadData();
     };
-    const returnBook = async (c) => {
-        const supabase = createClient();
-        const today = new Date();
-        const due = new Date(c.due_date);
-        const daysLate = Math.max(0, Math.floor((today.getTime() - due.getTime()) / 86400000));
-        const fine = daysLate * dailyFine;
-        await supabase.from("book_circulations").update({ returned_at: new Date().toISOString(), status: "returned", returned_to: ctx?.userId }).eq("id", c.id);
-        await supabase.from("book_copies").update({ availability_status: "available" }).eq("id", c.book_copy_id);
-        if (fine > 0) {
-            await supabase.from("book_fines").insert({
-                branch_id: branchId,
-                circulation_id: c.id,
-                student_id: c.student_id,
-                fine_reason: "overdue",
-                amount: fine,
-                status: "unpaid",
+    const openReturnDialog = (circulation) => {
+        setReturningCirculation(circulation);
+        setReturnCondition("good");
+        setReturnError("");
+        setReturnNotice("");
+    };
+    const returnBook = async (e) => {
+        e.preventDefault();
+        if (!returningCirculation) return;
+
+        setReturnSaving(true);
+        setReturnError("");
+        try {
+            const supabase = createClient();
+            const { data: fine, error } = await supabase.rpc("return_book_tx", {
+                p_circulation_id: returningCirculation.id,
+                p_condition: returnCondition,
             });
+            if (error) {
+                setReturnError(error.message);
+                return;
+            }
+
+            const returnedBook = returningCirculation;
+            const condition = returnCondition;
+            const fineAmount = Number(fine ?? 0);
+            await logAudit({
+                branchId,
+                action: "UPDATE",
+                tableName: "book_circulations",
+                recordId: returnedBook.id,
+                newValues: { return_condition: condition, fine: fineAmount },
+            });
+            setReturningCirculation(null);
+            setReturnNotice(fineAmount > 0
+                ? `Book returned. An unpaid overdue fine of ₹${fineAmount.toLocaleString("en-IN")} was recorded.`
+                : `Book returned and marked ${condition}.`);
+            await loadData();
+        } catch (error) {
+            setReturnError(error.message ?? "Could not complete the book return.");
+        } finally {
+            setReturnSaving(false);
         }
-        await logAudit({ branchId, action: "UPDATE", tableName: "book_circulations", recordId: c.id, newValues: { fine } });
-        loadData();
     };
     const recordPurchase = async (e) => {
         e.preventDefault();
@@ -201,6 +229,7 @@ export default function StaffBooksPage() {
               <BookMarked className="h-3.5 w-3.5"/> Issue Book
             </button>
           </div>}/>
+      {returnNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{returnNotice}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-lg border border-slate-200 bg-white p-1">
@@ -290,7 +319,7 @@ export default function StaffBooksPage() {
                   <td className="px-3 py-1.5">{c.due_date}</td>
                   <td className="px-3 py-1.5"><StatusBadge status={c.status}/></td>
                   <td className="px-3 py-1.5 text-right">
-                    {c.status !== "returned" && (<button onClick={() => returnBook(c)} className="inline-flex items-center gap-1 rounded bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 hover:bg-blue-100">
+                    {c.status !== "returned" && (<button onClick={() => openReturnDialog(c)} className="inline-flex items-center gap-1 rounded bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 hover:bg-blue-100">
                         <RotateCcw className="h-3 w-3"/> Return Book
                       </button>)}
                   </td>
@@ -345,6 +374,60 @@ export default function StaffBooksPage() {
           </div>
           <button type="submit" className="w-full rounded-lg bg-[#08645B] py-2 text-xs font-semibold text-white">Issue Book</button>
         </form>
+      </Modal>
+
+      <Modal
+        open={!!returningCirculation}
+        onClose={() => { if (!returnSaving) setReturningCirculation(null); }}
+        title="Complete Book Return"
+        maxWidth="max-w-md"
+      >
+        {returningCirculation && (() => {
+          const [year, month, day] = returningCirculation.due_date.split("-").map(Number);
+          const dueTimestamp = Date.UTC(year, month - 1, day);
+          const now = new Date();
+          const todayTimestamp = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+          const daysLate = Math.max(0, Math.floor((todayTimestamp - dueTimestamp) / 86400000));
+          const fineEstimate = daysLate * dailyFine;
+          return (
+            <form onSubmit={returnBook} className="space-y-4 text-sm">
+              {returnError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{returnError}</p>}
+              <div className="rounded-lg bg-slate-50 p-3 text-xs">
+                <p><span className="text-slate-500">Student:</span> <strong>{returningCirculation.students?.users?.full_name} ({returningCirculation.students?.enrollment_no})</strong></p>
+                <p className="mt-1"><span className="text-slate-500">Book:</span> <strong>{returningCirculation.book_copies?.books?.title}</strong></p>
+                <p className="mt-1"><span className="text-slate-500">Barcode:</span> <strong className="font-mono">{returningCirculation.book_copies?.barcode}</strong></p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Returned condition *</label>
+                <select required value={returnCondition} onChange={(event) => setReturnCondition(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+                  <option value="good">Good — ready to lend</option>
+                  <option value="fair">Fair — worn but usable</option>
+                  <option value="damaged">Damaged — send to maintenance</option>
+                  <option value="lost">Lost — keep out of circulation</option>
+                </select>
+                {(returnCondition === "damaged" || returnCondition === "lost") && (
+                  <p className="mt-1.5 text-xs text-amber-700">This copy will be marked unavailable and won’t be offered for another loan.</p>
+                )}
+              </div>
+              <div className="rounded-lg border border-slate-200 p-3 text-xs">
+                <p className="flex justify-between"><span className="text-slate-500">Due date</span><strong>{returningCirculation.due_date}</strong></p>
+                {daysLate > 0 ? (
+                  <>
+                    <p className="mt-1 flex justify-between"><span className="text-slate-500">Days overdue</span><strong>{daysLate}</strong></p>
+                    <p className="mt-1 flex justify-between"><span className="text-slate-500">Estimated overdue fine</span><strong>₹{fineEstimate.toLocaleString("en-IN")}</strong></p>
+                  </>
+                ) : <p className="mt-1 text-emerald-700">Returned on time — no overdue fine.</p>}
+              </div>
+              <p className="text-[11px] text-slate-500">The final overdue fine uses the branch’s daily fine setting. Damage or loss charges are not added automatically.</p>
+              <div className="flex justify-end gap-2 pt-1">
+                <button type="button" disabled={returnSaving} onClick={() => setReturningCirculation(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 disabled:opacity-50">Cancel</button>
+                <button type="submit" disabled={returnSaving} className="rounded-lg bg-[#08645B] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">
+                  {returnSaving ? "Processing..." : "Confirm Return"}
+                </button>
+              </div>
+            </form>
+          );
+        })()}
       </Modal>
 
       <Modal open={showAddBook} onClose={() => setShowAddBook(false)} title="Add New Book & Branch Copies" maxWidth="max-w-md">

@@ -84,22 +84,35 @@ export default function StudyHallsPage() {
             return "booked";
         return "available";
     };
-    const nextFloorNumber = (branchId) => Math.max(
+    const nextFloorNumber = (branchId, floorRows = floors) => Math.max(
         0,
-        ...floors.filter((floor) => floor.branch_id === branchId).map((floor) => Number(floor.floor_number)),
+        ...floorRows.filter((floor) => floor.branch_id === branchId).map((floor) => Number(floor.floor_number)),
     ) + 1;
-    const openFloorModal = () => {
+    const openFloorModal = async () => {
         const branchId = branchFilter === "all" ? branches[0]?.id ?? "" : branchFilter;
+        let branchFloors = floors;
+        let lookupError = "";
+        if (branchId) {
+            const { data, error } = await createClient()
+                .from("floors")
+                .select("branch_id, floor_number")
+                .eq("branch_id", branchId);
+            if (error) {
+                lookupError = `Could not check existing floors: ${error.message}`;
+            } else {
+                branchFloors = data ?? [];
+            }
+        }
         setFloorForm({
             branch_id: branchId,
-            floor_number: branchId ? String(nextFloorNumber(branchId)) : "1",
+            floor_number: branchId ? String(nextFloorNumber(branchId, branchFloors)) : "1",
             name: "",
             hall_name: "",
             seat_count: "40",
             has_ac: true,
             has_wifi: true,
         });
-        setFloorError("");
+        setFloorError(lookupError);
         setShowFloorModal(true);
     };
     const createFloorWithHall = async (e) => {
@@ -122,6 +135,22 @@ export default function StudyHallsPage() {
         setSavingFloor(true);
         setFloorError("");
         const supabase = createClient();
+        const { data: branchFloors, error: floorLookupError } = await supabase
+            .from("floors")
+            .select("branch_id, floor_number")
+            .eq("branch_id", floorForm.branch_id);
+        if (floorLookupError) {
+            setFloorError(`Could not verify the floor number: ${floorLookupError.message}`);
+            setSavingFloor(false);
+            return;
+        }
+        if ((branchFloors ?? []).some((floor) => Number(floor.floor_number) === floorNumber)) {
+            const suggestedNumber = nextFloorNumber(floorForm.branch_id, branchFloors ?? []);
+            setFloorError(`Floor ${floorNumber} already exists for this branch. Choose ${suggestedNumber} or another unused number.`);
+            setSavingFloor(false);
+            return;
+        }
+
         const { data: floor, error: floorInsertError } = await supabase.from("floors")
             .insert({
                 branch_id: floorForm.branch_id,
@@ -132,7 +161,11 @@ export default function StudyHallsPage() {
             .single();
 
         if (floorInsertError || !floor) {
-            setFloorError(floorInsertError?.message ?? "Could not create the floor.");
+            const isDuplicateFloor = floorInsertError?.code === "23505"
+                && floorInsertError.message.includes("floors_branch_id_floor_number_key");
+            setFloorError(isDuplicateFloor
+                ? `Floor ${floorNumber} was just added for this branch. Refresh and choose another number.`
+                : floorInsertError?.message ?? "Could not create the floor.");
             setSavingFloor(false);
             return;
         }
@@ -307,7 +340,17 @@ export default function StudyHallsPage() {
           {floorError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{floorError}</p>}
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
-            <select required value={floorForm.branch_id} onChange={(e) => setFloorForm({ ...floorForm, branch_id: e.target.value, floor_number: String(nextFloorNumber(e.target.value)) })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <select required value={floorForm.branch_id} onChange={async (e) => {
+              const branchId = e.target.value;
+              const { data, error } = await createClient().from("floors").select("branch_id, floor_number").eq("branch_id", branchId);
+              if (error) {
+                setFloorError(`Could not check existing floors: ${error.message}`);
+                setFloorForm((current) => ({ ...current, branch_id: branchId }));
+                return;
+              }
+              setFloorError("");
+              setFloorForm((current) => ({ ...current, branch_id: branchId, floor_number: String(nextFloorNumber(branchId, data ?? [])) }));
+            }} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
             </select>
           </div>

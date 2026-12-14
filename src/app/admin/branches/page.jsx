@@ -332,16 +332,16 @@ export default function BranchesPage() {
       <PageHeader title="Branch & Staff Management" />
 
       <div className="flex justify-end">
-        <div role="tablist" aria-label="Branch and staff management sections" className="inline-flex w-fit max-w-full gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-xs">
-          <button type="button" role="tab" aria-selected={activeTab === "branches"} onClick={() => setActiveTab("branches")} className={`w-32 shrink-0 rounded-lg px-4 py-3 text-sm font-semibold transition sm:w-40 ${activeTab === "branches" ? "bg-[#DCEBE8] text-[#05483F]" : "text-slate-600 hover:bg-slate-50"}`}>Branches</button>
-          <button type="button" role="tab" aria-selected={activeTab === "staff"} onClick={() => setActiveTab("staff")} className={`w-32 shrink-0 rounded-lg px-4 py-3 text-sm font-semibold transition sm:w-40 ${activeTab === "staff" ? "bg-[#DCEBE8] text-[#05483F]" : "text-slate-600 hover:bg-slate-50"}`}>Staff</button>
+        <div role="tablist" aria-label="Branch and staff management sections" className="grid w-full max-w-[288px] grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+          <button type="button" role="tab" aria-selected={activeTab === "branches"} onClick={() => setActiveTab("branches")} className={`inline-flex h-10 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "branches" ? "bg-[#DCEBE8] text-[#05483F]" : "text-slate-600 hover:bg-slate-50"}`}>Branches</button>
+          <button type="button" role="tab" aria-selected={activeTab === "staff"} onClick={() => setActiveTab("staff")} className={`inline-flex h-10 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "staff" ? "bg-[#DCEBE8] text-[#05483F]" : "text-slate-600 hover:bg-slate-50"}`}>Staff</button>
         </div>
       </div>
 
       {saveError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{saveError}</p>}
 
       {activeTab === "staff" ? <AdminStaffManagement /> : <>
-      <PageHeader title="Branches" actions={<button onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-[#08645B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064e49]">
+      <PageHeader title="Branches" actions={<button onClick={openCreate} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#08645B] px-4 text-sm font-semibold text-white hover:bg-[#064e49]">
             <Plus className="h-4 w-4"/> Add New Branch
           </button>}/>
 

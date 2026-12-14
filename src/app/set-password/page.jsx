@@ -48,7 +48,7 @@ export default function SetPasswordPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
       <section className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl sm:p-8">
-        <p className="text-sm font-semibold text-[#08645B]">SAHYADRI LIBRARY</p>
+        <p className="text-sm font-semibold text-[#01526D]">SAHYADRI LIBRARY</p>
         <h1 className="mt-2 text-2xl font-semibold text-slate-900">Set your password</h1>
         <p className="mt-2 text-sm text-slate-600">Choose a password to finish setting up your student login.</p>
 
@@ -65,7 +65,7 @@ export default function SetPasswordPage() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-[#08645B] focus:ring-2 focus:ring-[#08645B]/15"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15"
             />
           </label>
           <label className="block text-sm font-medium text-slate-700">
@@ -78,19 +78,19 @@ export default function SetPasswordPage() {
               required
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-[#08645B] focus:ring-2 focus:ring-[#08645B]/15"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15"
             />
           </label>
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-lg bg-[#08645B] py-2.5 text-sm font-semibold text-white hover:bg-[#064e49] disabled:opacity-60"
+            className="w-full rounded-lg bg-[#01526D] py-2.5 text-sm font-semibold text-white hover:bg-[#013F55] disabled:opacity-60"
           >
             {saving ? "Saving..." : "Save password"}
           </button>
         </form>
 
-        <Link href="/login" className="mt-5 block text-center text-sm font-medium text-[#08645B] hover:underline">
+        <Link href="/login" className="mt-5 block text-center text-sm font-medium text-[#01526D] hover:underline">
           Back to sign in
         </Link>
       </section>

@@ -122,7 +122,7 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#064E49] to-[#043A35] p-6 text-white shadow-sm sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#01526D] to-[#013F55] p-6 text-white shadow-sm sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20 text-xl font-bold">
             {ctx?.fullName?.slice(0, 2).toUpperCase()}
@@ -132,19 +132,19 @@ export default function StudentDashboardPage() {
               <h1 className="text-xl font-bold">Welcome back, {ctx?.fullName}!</h1>
               <StatusBadge status={ctx?.status ?? "pending"} />
             </div>
-            <p className="mt-1 text-xs text-indigo-100">
+            <p className="mt-1 text-xs text-sky-100">
               ID: {ctx?.enrollmentNo} · {ctx?.branch?.name} · Batch: {ctx?.batch?.name ?? "General"}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/student/attendance" className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-[#064E49] hover:bg-emerald-50">
+          <Link href="/student/attendance" className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-[#01526D] transition-colors hover:bg-sky-50">
             Check In / Out
           </Link>
-          <Link href="/student/seat-booking" className="rounded-lg bg-[#043A35] px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-[#022F2B]">
+          <Link href="/student/seat-booking" className="rounded-lg bg-[#E0F2FE] px-3.5 py-2 text-xs font-semibold text-[#01526D] transition-colors hover:bg-sky-100">
             Book Seat
           </Link>
-          <Link href="/student/mock-tests" className="rounded-lg bg-[#043A35] px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-[#022F2B]">
+          <Link href="/student/mock-tests" className="rounded-lg border border-white/40 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20">
             Mock Tests
           </Link>
         </div>
@@ -212,9 +212,9 @@ export default function StudentDashboardPage() {
 
       {/* Charts + Upcoming Book Returns */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Clock className="h-4 w-4 text-indigo-600" /> Study Hours Trend (Line Chart)
+            <Clock className="h-4 w-4 text-[#01526D]" /> Study Hours Trend
           </h2>
           <div className="h-56">
             {studyChart.length === 0 ? (
@@ -222,19 +222,19 @@ export default function StudentDashboardPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={studyChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                  <Line type="monotone" dataKey="hours" name="Study Hours" stroke="#064E49" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="hours" name="Study Hours" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4, fill: "#0EA5E9" }} activeDot={{ r: 6, fill: "#0EA5E9" }} />
                 </LineChart>
               </ResponsiveContainer>
             )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="mb-4 text-sm font-semibold text-slate-900">Activity Summary (Pie Chart)</h2>
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900">Activity Summary</h2>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -252,9 +252,9 @@ export default function StudentDashboardPage() {
                   outerRadius={76}
                   paddingAngle={3}
                 >
-                  <Cell fill="#064E49" stroke="#fff" strokeWidth={2} />
-                  <Cell fill="#334155" stroke="#fff" strokeWidth={2} />
-                  <Cell fill="#D6A84F" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#01526D" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#0EA5E9" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#F59E0B" stroke="#fff" strokeWidth={2} />
                 </Pie>
                 <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -266,7 +266,7 @@ export default function StudentDashboardPage() {
 
       <div className="grid grid-cols-1 gap-6">
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">Upcoming Book Returns</h2>
             <Link href="/student/issued-books" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline">

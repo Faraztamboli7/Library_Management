@@ -259,7 +259,7 @@ export default function StudyHallsPage() {
     const selectedCheckIn = selectedSeat ? attendance.find((a) => a.seat_id === selectedSeat.id) : null;
     return (<div className="space-y-6">
       <PageHeader title="Study Hall & Visual Seat Matrix" description="Real-time multi-branch seat occupancy monitoring with automatic check-in/check-out status updates" actions={<div className="flex flex-wrap gap-2">
-            <button onClick={openFloorModal} className="inline-flex items-center gap-1.5 rounded-lg bg-[#08645B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#064e49]">
+            <button onClick={openFloorModal} className="inline-flex items-center gap-1.5 rounded-lg bg-[#01526D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
               <Layers className="h-3.5 w-3.5"/> Add Floor
             </button>
             <button onClick={() => setShowSeatModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700">
@@ -386,7 +386,7 @@ export default function StudyHallsPage() {
           </section>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" disabled={savingFloor} onClick={() => setShowFloorModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs disabled:opacity-50">Cancel</button>
-            <button type="submit" disabled={savingFloor} className="rounded-lg bg-[#08645B] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">
+            <button type="submit" disabled={savingFloor} className="rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">
               {savingFloor ? "Creating..." : "Create Floor, Hall & Seats"}
             </button>
           </div>

@@ -94,7 +94,7 @@ export default function BooksMonitoringPage() {
                   onClick={() => setTab(item.id)}
                   className={`shrink-0 rounded-t-lg border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-4 ${
                     tab === item.id
-                      ? "border-[#06635B] text-[#05483F]"
+                      ? "border-[#01526D] text-[#01526D]"
                       : "border-transparent text-slate-500 hover:text-slate-800"
                   }`}
                 >

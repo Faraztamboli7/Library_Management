@@ -2,22 +2,22 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #064E49;
-  --color-brand-hover: #043A35;
-  --color-brand-light: #E1EFEC;
-  --color-brand-border: #B0CBC6;
+  --color-brand: #01526D;
+  --color-brand-hover: #013F55;
+  --color-brand-light: #E0F2FE;
+  --color-brand-border: #BAE6FD;
 }
 
 :root {
-  --color-primary: #064E49;
-  --color-primary-hover: #043A35;
-  --color-primary-light: #E1EFEC;
-  --color-primary-border: #B0CBC6;
-  --bg-page: #eef3f2;
+  --color-primary: #01526D;
+  --color-primary-hover: #013F55;
+  --color-primary-light: #E0F2FE;
+  --color-primary-border: #BAE6FD;
+  --bg-page: #F1F5F9;
   --bg-card: #FFFFFF;
-  --text-primary: #1F2937;
+  --text-primary: #0F172A;
   --text-secondary: #64748B;
-  --border-subtle: #d8e3e0;
+  --border-subtle: #E2E8F0;
 }
 
 body {
@@ -37,8 +37,8 @@ body {
 }
 
 ::selection {
-  background: #b8d8d2;
-  color: #043f3a;
+  background: #E0F2FE;
+  color: #01526D;
 }
 
 /* Global accessible focus ring in primary brand color */
@@ -47,7 +47,7 @@ select:focus,
 textarea:focus,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid rgba(4, 62, 55, 0.42);
+  outline: 2px solid rgba(14, 165, 233, 0.42);
   outline-offset: 1px;
 }
 

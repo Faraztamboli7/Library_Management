@@ -372,7 +372,7 @@ export default function AdminStaffManagement() {
     const activeStaffCount = staffList.filter((staff) => staff.users?.is_active && staff.employment_status === "active").length;
     const inactiveStaffCount = staffList.length - activeStaffCount;
     return (<div className="space-y-6">
-      <PageHeader title="Staff Management" actions={<button onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-[#08645B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064e49]">
+      <PageHeader title="Staff Management" actions={<button onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013F55]">
             <Plus className="h-4 w-4"/> Add Staff
           </button>}/>
       {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
@@ -435,7 +435,7 @@ export default function AdminStaffManagement() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1.5">
-                      {s.users?.is_active && s.employment_status === "active" && <button onClick={() => openPasswordSetup(s)} className="inline-flex items-center gap-1 rounded-lg bg-[#08645B] px-2 py-1.5 text-xs font-medium text-white hover:bg-[#064e49]" title="Set staff login password">
+                      {s.users?.is_active && s.employment_status === "active" && <button onClick={() => openPasswordSetup(s)} className="inline-flex items-center gap-1 rounded-lg bg-[#01526D] px-2 py-1.5 text-xs font-medium text-white hover:bg-[#013F55]" title="Set staff login password">
                         <KeyRound className="h-3.5 w-3.5"/> {s.users?.auth_user_id ? "Change password" : "Set password"}
                       </button>}
                       <button onClick={() => openProfile(s)} className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100" title="View Profile">
@@ -569,7 +569,7 @@ export default function AdminStaffManagement() {
           </label>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setPasswordTarget(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
-            <button type="submit" disabled={passwordSaving} className="rounded-lg bg-[#08645B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064e49] disabled:opacity-50">
+            <button type="submit" disabled={passwordSaving} className="rounded-lg bg-[#01526D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013F55] disabled:opacity-50">
               {passwordSaving ? "Saving..." : "Save password"}
             </button>
           </div>

@@ -68,7 +68,7 @@ export default function StudentRegistrationPage() {
     setSubmitting(false);
   };
 
-  const inputClass = "w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#08645B] focus:ring-2 focus:ring-[#08645B]/15";
+  const inputClass = "w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15";
 
   return (
     <main
@@ -79,13 +79,13 @@ export default function StudentRegistrationPage() {
       }}
     >
       <section className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl sm:p-9">
-        <Link href="/login" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#08645B]">
+        <Link href="/login" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#01526D]">
           <ArrowLeft className="h-4 w-4" /> Back to sign in
         </Link>
 
         {submitted ? (
           <div className="py-12 text-center">
-            <CheckCircle2 className="mx-auto h-14 w-14 text-[#08645B]" />
+            <CheckCircle2 className="mx-auto h-14 w-14 text-[#01526D]" />
             <h1 className="mt-5 text-2xl font-semibold text-slate-900">Request submitted</h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-600">
               Your student account is pending Owner approval. If email verification is enabled, confirm your email as well. Access is available after approval.
@@ -93,7 +93,7 @@ export default function StudentRegistrationPage() {
             <button
               type="button"
               onClick={() => router.replace("/login?access=pending")}
-              className="mt-6 rounded-lg bg-[#08645B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#064e49]"
+              className="mt-6 rounded-lg bg-[#01526D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#013F55]"
             >
               Return to sign in
             </button>
@@ -103,7 +103,7 @@ export default function StudentRegistrationPage() {
             <div className="mt-6 flex items-center gap-4">
               <img src="/images/sahyadri-logo.jpg" alt="Sahyadri Library" className="h-16 w-16 rounded-xl border border-slate-100 object-contain p-1" />
               <div>
-                <p className="text-sm font-semibold text-[#08645B]">STUDENT ONBOARDING</p>
+                <p className="text-sm font-semibold text-[#01526D]">STUDENT ONBOARDING</p>
                 <h1 className="mt-1 text-2xl font-semibold text-slate-900">Create your account</h1>
                 <p className="mt-1 text-sm text-slate-500">Choose a branch and submit your details for approval.</p>
               </div>
@@ -146,7 +146,7 @@ export default function StudentRegistrationPage() {
               <button
                 type="submit"
                 disabled={submitting || loadingBranches || branches.length === 0}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#08645B] py-3 text-sm font-semibold text-white transition hover:bg-[#064e49] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#01526D] py-3 text-sm font-semibold text-white transition hover:bg-[#013F55] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 Submit registration

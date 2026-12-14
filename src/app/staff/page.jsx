@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { UserPlus, GraduationCap, Clock, BookOpen, BookMarked, AlertTriangle, BookCheck, Armchair, UserCheck, IndianRupee, CreditCard, CheckCircle2, } from "lucide-react";
-import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
@@ -14,13 +14,14 @@ const KPI_ICON_TONES = {
     overdue: "bg-[#FEE2E2] text-[#EF4444]",
 };
 
-function StaffKpiCard({ title, value, icon: Icon, tone = "teal" }) {
+function StaffKpiCard({ title, value, caption, icon: Icon, tone = "teal" }) {
     return (
       <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">{title}</p>
             <p className="mt-1.5 text-2xl font-bold leading-none text-[#0F172A]">{value}</p>
+            <p className="mt-1 truncate text-xs leading-4 text-[#64748B]">{caption}</p>
           </div>
           <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${KPI_ICON_TONES[tone]}`}>
             <Icon className="h-[18px] w-[18px]" />
@@ -125,19 +126,22 @@ export default function StaffDashboardPage() {
         { metric: "Pending Req", value: stats.pendingRequests, color: "#0EA5E9" },
     ];
     const capacityData = [
-        { stage: "Students", value: stats.activeStudents },
-        { stage: "Total Seats", value: stats.totalSeats },
-        { stage: "Avail Seats", value: stats.availableSeats },
-        { stage: "Occupied", value: stats.occupiedSeats },
-        { stage: "Attendance", value: stats.todayAttendance },
+        { stage: "Students", students: stats.activeStudents, seats: null, attendance: null },
+        { stage: "Total Seats", students: null, seats: stats.totalSeats, attendance: null },
+        { stage: "Available", students: null, seats: stats.availableSeats, attendance: null },
+        { stage: "Occupied", students: null, seats: stats.occupiedSeats, attendance: null },
+        { stage: "Attendance", students: null, seats: null, attendance: stats.todayAttendance },
     ];
+    const availableSeatPercentage = stats.totalSeats > 0
+        ? Math.round((stats.availableSeats / stats.totalSeats) * 100)
+        : 0;
 
     return (<div className="space-y-6">
       <PageHeader title="Librarian Branch Dashboard" description="Real-time daily operations for your assigned branch" actions={<div className="flex flex-wrap gap-2">
             <Link href="/staff/students" className="rounded-lg bg-[#01526D] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#013F55]">
               + Register Student
             </Link>
-            <Link href="/staff/books" className="rounded-lg bg-[#E0F2FE] px-3 py-2 text-xs font-semibold text-[#01526D] transition-colors hover:bg-sky-100">
+            <Link href="/staff/books" className="rounded-lg bg-[#E0F2FE] px-3 py-2 text-xs font-bold text-[#01526D] transition-colors hover:bg-sky-100">
               Issue / Return Book
             </Link>
             <Link href="/staff/attendance" className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50">
@@ -150,14 +154,14 @@ export default function StaffDashboardPage() {
 
       {loading ? (<LoadingState label="Loading branch metrics..."/>) : (<>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            <StaffKpiCard title="Today's Registrations" value={stats.todayRegistered} icon={UserPlus} tone="teal"/>
-            <StaffKpiCard title="Active Students" value={stats.activeStudents} icon={GraduationCap} tone="active"/>
-            <StaffKpiCard title="Pending Requests" value={stats.pendingRequests} icon={Clock} tone="pending"/>
-            <StaffKpiCard title="Today's Book Issues" value={stats.todayIssues} icon={BookMarked} tone="teal"/>
-            <StaffKpiCard title="Overdue Books" value={stats.overdueBooks} icon={AlertTriangle} tone="overdue"/>
-            <StaffKpiCard title="Available Books" value={stats.availableBooks} icon={BookCheck} tone="active"/>
-            <StaffKpiCard title="Available Seats" value={stats.availableSeats} icon={CheckCircle2} tone="active"/>
-            <StaffKpiCard title="Today's Attendance" value={stats.todayAttendance} icon={UserCheck} tone="teal"/>
+            <StaffKpiCard title="Today's Registrations" value={stats.todayRegistered} caption="New sign-ups today" icon={UserPlus} tone="teal"/>
+            <StaffKpiCard title="Active Students" value={stats.activeStudents} caption="Currently enrolled" icon={GraduationCap} tone="active"/>
+            <StaffKpiCard title="Pending Requests" value={stats.pendingRequests} caption="Awaiting approval" icon={Clock} tone="pending"/>
+            <StaffKpiCard title="Today's Book Issues" value={stats.todayIssues} caption="Checked out today" icon={BookMarked} tone="teal"/>
+            <StaffKpiCard title="Overdue Books" value={stats.overdueBooks} caption="Requires follow-up" icon={AlertTriangle} tone="overdue"/>
+            <StaffKpiCard title="Available Books" value={stats.availableBooks} caption="Ready for issue" icon={BookCheck} tone="active"/>
+            <StaffKpiCard title="Available Seats" value={stats.availableSeats} caption={`${availableSeatPercentage}% capacity free`} icon={CheckCircle2} tone="active"/>
+            <StaffKpiCard title="Today's Attendance" value={stats.todayAttendance} caption="Checked in today" icon={UserCheck} tone="teal"/>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -230,7 +234,7 @@ export default function StaffDashboardPage() {
                   <BarChart data={operationsData} barSize={32}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false}/>
                     <XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/>
-                    <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
+                    <YAxis allowDecimals={false} tickFormatter={(value) => Math.round(value)} tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0" }}/>
                     <Bar dataKey="value" name="Count" radius={[6, 6, 0, 0]}>
                       {operationsData.map((entry) => (
@@ -254,7 +258,16 @@ export default function StaffDashboardPage() {
                     <XAxis dataKey="stage" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/>
                     <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0" }}/>
-                    <Line type="monotone" dataKey="value" name="Count" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4, fill: "#0EA5E9", stroke: "#01526D", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#0EA5E9", stroke: "#01526D", strokeWidth: 1.5 }}/>
+                    <defs>
+                      <linearGradient id="capacity-seat-gradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#01526D" stopOpacity={0.15}/>
+                        <stop offset="100%" stopColor="#01526D" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <Line type="monotone" dataKey="students" name="Students" stroke="#0EA5E9" strokeWidth={2.5} dot={{ r: 4, fill: "#0EA5E9", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#0EA5E9" }}/>
+                    <Area type="monotone" dataKey="seats" name="Seats" stroke="#01526D" strokeWidth={2.5} fill="url(#capacity-seat-gradient)" dot={{ r: 4, fill: "#01526D", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#01526D" }}/>
+                    <Line type="monotone" dataKey="attendance" name="Attendance" stroke="#38BDF8" strokeWidth={2.5} dot={{ r: 4, fill: "#38BDF8", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#38BDF8" }}/>
+                    <Legend verticalAlign="bottom" align="center" layout="horizontal" height={28} iconType="circle" wrapperStyle={{ color: "#64748B", fontSize: 12 }}/>
                   </LineChart>
                 </ResponsiveContainer>
               </div>

@@ -5,7 +5,31 @@ import { UserPlus, GraduationCap, Clock, BookOpen, BookMarked, AlertTriangle, Bo
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
-import { PageHeader, StatCard, StatusBadge, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+
+const KPI_ICON_TONES = {
+    teal: "bg-[#E0F2FE] text-[#01526D]",
+    active: "bg-[#DCFCE7] text-[#10B981]",
+    pending: "bg-[#FEF3C7] text-[#F59E0B]",
+    overdue: "bg-[#FEE2E2] text-[#EF4444]",
+};
+
+function StaffKpiCard({ title, value, icon: Icon, tone = "teal" }) {
+    return (
+      <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">{title}</p>
+            <p className="mt-1.5 text-2xl font-bold leading-none text-[#0F172A]">{value}</p>
+          </div>
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${KPI_ICON_TONES[tone]}`}>
+            <Icon className="h-[18px] w-[18px]" />
+          </span>
+        </div>
+      </div>
+    );
+}
+
 export default function StaffDashboardPage() {
     const { branchId } = useStaffContext();
     const [loading, setLoading] = useState(true);
@@ -83,50 +107,70 @@ export default function StaffDashboardPage() {
     useEffect(() => {
         loadDashboard();
     }, [loadDashboard]);
+
+    const seatBreakdown = [
+        { name: "Available Seats", value: stats.availableSeats, color: "#01526D" },
+        { name: "Occupied Seats", value: stats.occupiedSeats, color: "#0EA5E9" },
+        { name: "Booked / Reserved", value: Math.max(0, stats.totalSeats - stats.availableSeats - stats.occupiedSeats), color: "#CBD5E1" },
+    ].filter((entry) => entry.value > 0);
+    const inventoryData = [
+        { status: "Available", count: stats.availableBooks, color: "#01526D" },
+        { status: "Issued", count: stats.booksIssued, color: "#0EA5E9" },
+        { status: "Overdue", count: stats.overdueBooks, color: "#EF4444" },
+    ];
+    const operationsData = [
+        { metric: "Active Students", value: stats.activeStudents, color: "#01526D" },
+        { metric: "Today Issues", value: stats.todayIssues, color: "#0EA5E9" },
+        { metric: "Attendance", value: stats.todayAttendance, color: "#01526D" },
+        { metric: "Pending Req", value: stats.pendingRequests, color: "#0EA5E9" },
+    ];
+    const capacityData = [
+        { stage: "Students", value: stats.activeStudents },
+        { stage: "Total Seats", value: stats.totalSeats },
+        { stage: "Avail Seats", value: stats.availableSeats },
+        { stage: "Occupied", value: stats.occupiedSeats },
+        { stage: "Attendance", value: stats.todayAttendance },
+    ];
+
     return (<div className="space-y-6">
       <PageHeader title="Librarian Branch Dashboard" description="Real-time daily operations for your assigned branch" actions={<div className="flex flex-wrap gap-2">
-            <Link href="/staff/students" className="rounded-lg bg-[#064E49] px-3 py-2 text-xs font-semibold text-white hover:bg-[#043A35]">
+            <Link href="/staff/students" className="rounded-lg bg-[#01526D] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#013F55]">
               + Register Student
             </Link>
-            <Link href="/staff/books" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+            <Link href="/staff/books" className="rounded-lg bg-[#E0F2FE] px-3 py-2 text-xs font-semibold text-[#01526D] transition-colors hover:bg-sky-100">
               Issue / Return Book
             </Link>
-            <Link href="/staff/attendance" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              Check-In / Out
+            <Link href="/staff/attendance" className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50">
+              Check In / Out
             </Link>
-            <Link href="/staff/payments" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            <Link href="/staff/payments" className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50">
               Collect Payment
             </Link>
           </div>}/>
 
       {loading ? (<LoadingState label="Loading branch metrics..."/>) : (<>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard title="Today's Registrations" value={stats.todayRegistered} icon={UserPlus} color="blue"/>
-            <StatCard title="Active Students" value={stats.activeStudents} icon={GraduationCap} color="emerald"/>
-            <StatCard title="Pending Requests" value={stats.pendingRequests} icon={Clock} color="amber"/>
-            <StatCard title="Today's Book Issues" value={stats.todayIssues} icon={BookMarked} color="indigo"/>
-            <StatCard title="Overdue Books" value={stats.overdueBooks} icon={AlertTriangle} color="rose"/>
-            <StatCard title="Available Books" value={stats.availableBooks} icon={BookCheck} color="emerald"/>
-            <StatCard title="Available Seats" value={stats.availableSeats} icon={CheckCircle2} color="emerald"/>
-            <StatCard title="Today's Attendance" value={stats.todayAttendance} icon={UserCheck} color="blue"/>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <StaffKpiCard title="Today's Registrations" value={stats.todayRegistered} icon={UserPlus} tone="teal"/>
+            <StaffKpiCard title="Active Students" value={stats.activeStudents} icon={GraduationCap} tone="active"/>
+            <StaffKpiCard title="Pending Requests" value={stats.pendingRequests} icon={Clock} tone="pending"/>
+            <StaffKpiCard title="Today's Book Issues" value={stats.todayIssues} icon={BookMarked} tone="teal"/>
+            <StaffKpiCard title="Overdue Books" value={stats.overdueBooks} icon={AlertTriangle} tone="overdue"/>
+            <StaffKpiCard title="Available Books" value={stats.availableBooks} icon={BookCheck} tone="active"/>
+            <StaffKpiCard title="Available Seats" value={stats.availableSeats} icon={CheckCircle2} tone="active"/>
+            <StaffKpiCard title="Today's Attendance" value={stats.todayAttendance} icon={UserCheck} tone="teal"/>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {/* Donut Pie Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <div className="mb-3">
-                <h2 className="text-sm font-semibold text-slate-900">Seat Occupancy Breakdown (Pie Chart)</h2>
-                <p className="text-xs text-slate-500">Live study hall seat distribution</p>
+                <h2 className="text-sm font-semibold text-[#0F172A]">Seat Occupancy Breakdown</h2>
+                <p className="text-xs text-[#64748B]">Live study hall seat distribution</p>
               </div>
-              <div className="h-60">
+              <div className="relative h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={[
-                        { name: "Available Seats", value: stats.availableSeats },
-                        { name: "Occupied Seats", value: stats.occupiedSeats },
-                        { name: "Booked / Reserved", value: Math.max(0, stats.totalSeats - stats.availableSeats - stats.occupiedSeats) },
-                      ].filter((d) => d.value > 0)}
+                      data={seatBreakdown}
                       dataKey="value"
                       nameKey="name"
                       cx="50%"
@@ -135,101 +179,90 @@ export default function StaffDashboardPage() {
                       outerRadius={80}
                       paddingAngle={3}
                     >
-                      <Cell fill="#064E49" stroke="#fff" strokeWidth={2} />
-                      <Cell fill="#334155" stroke="#fff" strokeWidth={2} />
-                      <Cell fill="#D6A84F" stroke="#fff" strokeWidth={2} />
+                      {seatBreakdown.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} stroke="#FFFFFF" strokeWidth={2} />
+                      ))}
                     </Pie>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0" }}/>
                     <Legend wrapperStyle={{ fontSize: 12 }}/>
                   </PieChart>
                 </ResponsiveContainer>
+                <div className="pointer-events-none absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 text-center">
+                  <p className="text-xl font-bold leading-none text-[#0F172A]">{stats.totalSeats}</p>
+                  <p className="mt-1 text-[11px] text-[#64748B]">Total Seats</p>
+                </div>
               </div>
             </div>
 
-            {/* Horizontal Bar Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <div className="mb-3">
-                <h2 className="text-sm font-semibold text-slate-900">Book Inventory Status (Bar Chart)</h2>
-                <p className="text-xs text-slate-500">Available, issued, and overdue copies</p>
+                <h2 className="text-sm font-semibold text-[#0F172A]">Book Inventory Status</h2>
+                <p className="text-xs text-[#64748B]">Available, issued, and overdue copies</p>
               </div>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={[
-                      { status: "Available", count: stats.availableBooks },
-                      { status: "Issued", count: stats.booksIssued },
-                      { status: "Overdue", count: stats.overdueBooks },
-                    ]}
+                    data={inventoryData}
                     layout="vertical"
                     barSize={20}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false}/>
-                    <XAxis type="number" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
-                    <YAxis type="category" dataKey="status" width={75} tick={{ fontSize: 12, fill: "#1f2937" }} axisLine={false} tickLine={false}/>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Bar dataKey="count" name="Copies" fill="#064E49" radius={[0, 6, 6, 0]}/>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false}/>
+                    <XAxis type="number" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
+                    <YAxis type="category" dataKey="status" width={75} tick={{ fontSize: 12, fill: "#0F172A" }} axisLine={false} tickLine={false}/>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0" }}/>
+                    <Bar dataKey="count" name="Copies" radius={[0, 6, 6, 0]}>
+                      {inventoryData.map((entry) => (
+                        <Cell key={entry.status} fill={entry.color} />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            {/* Column Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <div className="mb-3">
-                <h2 className="text-sm font-semibold text-slate-900">Daily Operations Summary (Column Chart)</h2>
-                <p className="text-xs text-slate-500">Today&apos;s branch activity overview</p>
+                <h2 className="text-sm font-semibold text-[#0F172A]">Daily Operations Summary</h2>
+                <p className="text-xs text-[#64748B]">Today&apos;s branch activity overview</p>
               </div>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={[
-                      { metric: "Active Students", value: stats.activeStudents },
-                      { metric: "Today Issues", value: stats.todayIssues },
-                      { metric: "Attendance", value: stats.todayAttendance },
-                      { metric: "Pending Req", value: stats.pendingRequests },
-                    ]}
-                    barSize={32}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false}/>
-                    <XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false}/>
-                    <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Bar dataKey="value" name="Count" fill="#064E49" radius={[6, 6, 0, 0]}/>
+                  <BarChart data={operationsData} barSize={32}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false}/>
+                    <XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/>
+                    <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0" }}/>
+                    <Bar dataKey="value" name="Count" radius={[6, 6, 0, 0]}>
+                      {operationsData.map((entry) => (
+                        <Cell key={entry.metric} fill={entry.color} />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            {/* Line Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <div className="mb-3">
-                <h2 className="text-sm font-semibold text-slate-900">Branch Capacity & Usage (Line Chart)</h2>
-                <p className="text-xs text-slate-500">Students, seats, and today&apos;s attendance</p>
+                <h2 className="text-sm font-semibold text-[#0F172A]">Branch Capacity & Usage</h2>
+                <p className="text-xs text-[#64748B]">Students, seats, and today&apos;s attendance</p>
               </div>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={[
-                      { stage: "Students", value: stats.activeStudents },
-                      { stage: "Total Seats", value: stats.totalSeats },
-                      { stage: "Avail Seats", value: stats.availableSeats },
-                      { stage: "Occupied", value: stats.occupiedSeats },
-                      { stage: "Attendance", value: stats.todayAttendance },
-                    ]}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9"/>
-                    <XAxis dataKey="stage" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false}/>
-                    <YAxis tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false}/>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Line type="monotone" dataKey="value" name="Count" stroke="#064E49" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
+                  <LineChart data={capacityData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0"/>
+                    <XAxis dataKey="stage" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/>
+                    <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
+                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0" }}/>
+                    <Line type="monotone" dataKey="value" name="Count" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4, fill: "#0EA5E9", stroke: "#01526D", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#0EA5E9", stroke: "#01526D", strokeWidth: 1.5 }}/>
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <h2 className="mb-3 text-sm font-semibold text-slate-900">Today&apos;s Check-Ins & Check-Outs</h2>
               <div className="divide-y divide-slate-100 text-xs">
                 {todayCheckIns.length === 0 ? (<p className="py-4 text-slate-400">No student check-ins today.</p>) : (todayCheckIns.map((a) => (<div key={a.id} className="flex items-center justify-between py-2">
@@ -242,7 +275,7 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <h2 className="mb-3 text-sm font-semibold text-slate-900">Recent Book Transactions</h2>
               <div className="divide-y divide-slate-100 text-xs">
                 {recentCirc.length === 0 ? (<p className="py-4 text-slate-400">No book transactions yet.</p>) : (recentCirc.map((c) => (<div key={c.id} className="flex items-center justify-between py-2">
@@ -255,7 +288,7 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <h2 className="mb-3 text-sm font-semibold text-slate-900">Recent Registrations & Expiry Alerts</h2>
               <div className="space-y-2 text-xs">
                 {recentRegs.map((r) => (<div key={r.id} className="flex items-center justify-between rounded border border-slate-100 px-3 py-2">
@@ -269,7 +302,7 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <h2 className="mb-3 text-sm font-semibold text-slate-900">Recent Branch Payments</h2>
               <div className="divide-y divide-slate-100 text-xs">
                 {recentPays.length === 0 ? (<p className="py-4 text-slate-400">No payments recorded yet.</p>) : (recentPays.map((p) => (<div key={p.id} className="flex items-center justify-between py-2">

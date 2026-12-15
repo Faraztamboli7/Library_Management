@@ -34,8 +34,8 @@ export default function StaffStudyHallsPage() {
         const supabase = createClient();
         const today = new Date().toISOString().slice(0, 10);
         const [hl, st, al, rq, stu] = await Promise.all([
-            supabase.from("study_halls").select("*, floors(floor_number, name)").eq("branch_id", branchId).is("deleted_at", null),
-            supabase.from("seats").select("*, study_halls(name, floors(name))").eq("branch_id", branchId).is("deleted_at", null).order("seat_number"),
+            supabase.from("study_halls").select("*, branches(code, name), floors(floor_number, name)").eq("branch_id", branchId).is("deleted_at", null),
+            supabase.from("seats").select("*, branches(code, name), study_halls(name, floors(floor_number, name))").eq("branch_id", branchId).is("deleted_at", null).order("seat_number"),
             supabase.from("seat_allocations").select("*, students(enrollment_no, users(full_name), memberships(end_date, status))").eq("branch_id", branchId).in("status", ["booked", "active"]).gte("end_date", today),
             supabase.from("seat_change_requests").select("*, students(enrollment_no, users(full_name)), seats!seat_change_requests_requested_seat_id_fkey(seat_number)").eq("branch_id", branchId).eq("status", "pending"),
             supabase.from("students").select("id, enrollment_no, users(full_name), memberships(status, end_date)").eq("branch_id", branchId).eq("status", "approved").is("deleted_at", null),
@@ -127,42 +127,72 @@ export default function StaffStudyHallsPage() {
           branchLabel={activeBranch ? `${activeBranch.code} — ${activeBranch.name}` : "Current Branch"}
           halls={halls}
           hallFilter={hallFilter}
-          onHallChange={(event) => setHallFilter(event.target.value)}
+          onHallChange={(event) => {
+            setHallFilter(event.target.value);
+            setSelectedSeat(null);
+          }}
           onRefresh={loadData}
         />
         {loading ? (
           <LoadingState />
         ) : (
-          <SeatFloorMap
-            halls={filteredHalls}
-            seats={seats}
-            getVisualState={getVisualState}
-            onSeatSelect={(seat, visualState) => setSelectedSeat({ ...seat, visualState })}
-          />
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.9fr)]">
+            <div className="min-w-0">
+              <SeatFloorMap
+                halls={filteredHalls}
+                seats={seats}
+                getVisualState={getVisualState}
+                selectedSeatId={selectedSeat?.id}
+                onSeatSelect={(seat, visualState) => setSelectedSeat({ ...seat, visualState })}
+              />
+            </div>
+
+            <aside className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.06)] xl:sticky xl:top-4">
+              <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
+                <h2 className="text-sm font-semibold text-slate-800">
+                  {selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Seat Details"}
+                </h2>
+              </header>
+              {selectedSeat ? (
+                <div className="space-y-4 p-4 text-xs sm:p-5">
+                  <div className="grid grid-cols-2 gap-2.5 rounded-lg bg-slate-50 p-3">
+                    <div><span className="text-slate-500">Branch:</span><strong className="block">{selectedSeat.branches?.name ?? activeBranch?.name ?? "—"}</strong></div>
+                    <div><span className="text-slate-500">Floor:</span><strong className="block">{selectedSeat.study_halls?.floors?.name ?? "—"}</strong></div>
+                    <div><span className="text-slate-500">Study Hall:</span><strong className="block">{selectedSeat.study_halls?.name ?? "—"}</strong></div>
+                    <div><span className="text-slate-500">Seat Type:</span><strong className="block capitalize">{selectedSeat.seat_type?.replaceAll("_", " ") ?? "—"}</strong></div>
+                    <div className="col-span-2"><span className="text-slate-500">Status:</span><div className="mt-0.5"><StatusBadge status={selectedSeat.visualState}/></div></div>
+                  </div>
+
+                  {selectedAlloc ? (
+                    <div className="space-y-1.5 rounded-lg border border-slate-200 p-3">
+                      <p className="font-semibold text-slate-800">Allocated Student Details</p>
+                      <p>Student: <strong>{selectedAlloc.students?.users?.full_name ?? "—"}</strong> ({selectedAlloc.students?.enrollment_no ?? "—"})</p>
+                      <p>Allocation Window: <strong>{selectedAlloc.start_date} → {selectedAlloc.end_date}</strong></p>
+                      <p>Membership Validity: <strong>{selectedAlloc.students?.memberships?.[0]?.end_date ?? "Check Membership"}</strong></p>
+                    </div>
+                  ) : (
+                    <p className="rounded-lg border border-dashed border-slate-200 p-3 text-center text-slate-500">
+                      No active student allocation on this seat.
+                    </p>
+                  )}
+
+                  {!selectedAlloc && (
+                    <button onClick={() => {
+                      setErrorMsg("");
+                      setAllocForm((form) => ({ ...form, seat_id: selectedSeat.id }));
+                      setShowAlloc(true);
+                    }} className="w-full rounded-lg bg-[#01526D] py-2 font-semibold text-white hover:bg-[#013F55]">
+                      Allocate This Seat
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="p-5 text-center text-xs text-slate-500">Select a seat in the matrix to view its details.</p>
+              )}
+            </aside>
+          </div>
         )}
       </>}
-
-      <Modal open={!!selectedSeat} onClose={() => setSelectedSeat(null)} title={selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Seat"} maxWidth="max-w-md">
-        {selectedSeat && (<div className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3">
-              <div>Hall: <strong>{selectedSeat.study_halls?.name}</strong></div>
-              <div>Floor: <strong>{selectedSeat.study_halls?.floors?.name}</strong></div>
-              <div>Type: <strong className="capitalize">{selectedSeat.seat_type}</strong></div>
-              <div>Status: <StatusBadge status={selectedSeat.visualState}/></div>
-            </div>
-            {selectedAlloc ? (<div className="rounded-lg border border-slate-200 p-3 space-y-1">
-                <p>Student: <strong>{selectedAlloc.students?.users?.full_name}</strong> ({selectedAlloc.students?.enrollment_no})</p>
-                <p>Dates: <strong>{selectedAlloc.start_date} → {selectedAlloc.end_date}</strong></p>
-                <p>Membership Valid Till: <strong>{selectedAlloc.students?.memberships?.[0]?.end_date ?? "—"}</strong></p>
-              </div>) : (<button onClick={() => {
-                    setAllocForm((f) => ({ ...f, seat_id: selectedSeat.id }));
-                    setSelectedSeat(null);
-                    setShowAlloc(true);
-                }} className="w-full rounded-lg bg-[#01526D] py-2 font-semibold text-white">
-                Allocate This Seat
-              </button>)}
-          </div>)}
-      </Modal>
 
       <Modal open={showAlloc} onClose={() => setShowAlloc(false)} title="Allocate Seat (Active Members Only)" maxWidth="max-w-md">
         <form onSubmit={allocateSeat} className="space-y-3 text-sm">

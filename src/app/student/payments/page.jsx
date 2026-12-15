@@ -5,14 +5,12 @@ import { IndianRupee, Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { exportToPDF } from "@/lib/export";
-import { PageHeader, StatusBadge, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
 
 export default function StudentPaymentsPage() {
   const { ctx } = useStudentContext();
   const [payments, setPayments] = useState([]);
   const [fines, setFines] = useState([]);
-  const [methods, setMethods] = useState([]);
-  const [selectedMethod, setSelectedMethod] = useState("");
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
 
@@ -20,46 +18,21 @@ export default function StudentPaymentsPage() {
     if (!ctx?.studentId) return;
     setLoading(true);
     const supabase = createClient();
-    const [pRes, fRes, mRes] = await Promise.all([
+    const [pRes, fRes] = await Promise.all([
       supabase.from("payments").select("*, payment_methods(name)").eq("student_id", ctx.studentId).order("paid_at", { ascending: false }),
       supabase.from("book_fines").select("*").eq("student_id", ctx.studentId).eq("status", "unpaid"),
-      supabase.from("payment_methods").select("*").eq("is_active", true).eq("is_online", true),
     ]);
     setPayments(pRes.data ?? []);
     setFines(fRes.data ?? []);
-    const pms = mRes.data ?? [];
-    setMethods(pms);
-    if (pms.length > 0 && !selectedMethod) setSelectedMethod(String(pms[0].id));
     setLoading(false);
-  }, [ctx, selectedMethod]);
+  }, [ctx]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  const payFine = async (fine) => {
-    const supabase = createClient();
-    const txId = `FINE-ONL-${Date.now()}`;
-    const { data: p } = await supabase
-      .from("payments")
-      .insert({
-        branch_id: ctx.branchId,
-        student_id: ctx.studentId,
-        payment_method_id: Number(selectedMethod),
-        payment_for: "book_fine",
-        reference_id: fine.id,
-        amount: fine.amount,
-        payment_mode: "online",
-        gateway_transaction_id: txId,
-        status: "completed",
-      })
-      .select()
-      .single();
-    if (p) {
-      await supabase.from("book_fines").update({ status: "paid", payment_id: p.id }).eq("id", fine.id);
-      setMsg(`Fine of ₹${fine.amount} paid! TXN: ${txId}`);
-    }
-    loadData();
+  const payFine = () => {
+    setMsg("Online payments are not configured. Contact branch staff to pay this fine.");
   };
 
   const downloadReceipt = (p) => {
@@ -75,15 +48,10 @@ export default function StudentPaymentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Payments & Receipts"
-        description="Pay pending fines online and download invoices & payment receipts"
-        actions={
-          <PillSelect value={selectedMethod} onChange={(e) => setSelectedMethod(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
-            {methods.map((m) => <option key={m.id} value={m.id}>Pay via {m.name}</option>)}
-          </PillSelect>
-        }
+        description="View payment history and receipts. Contact branch staff to pay pending fines."
       />
 
-      {msg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">{msg}</div>}
+      {msg && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800">{msg}</div>}
 
       {fines.length > 0 && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 space-y-2">
@@ -91,7 +59,7 @@ export default function StudentPaymentsPage() {
           {fines.map((f) => (
             <div key={f.id} className="flex items-center justify-between rounded bg-white p-3 text-xs">
               <span className="capitalize">{f.fine_reason} fine — <strong>₹{f.amount}</strong></span>
-              <button onClick={() => payFine(f)} className="rounded bg-indigo-600 px-3 py-1 font-semibold text-white">Pay Now</button>
+              <button onClick={payFine} className="rounded bg-indigo-600 px-3 py-1 font-semibold text-white">Payment unavailable</button>
             </div>
           ))}
         </div>

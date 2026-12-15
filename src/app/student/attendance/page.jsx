@@ -66,8 +66,20 @@ export default function StudentAttendancePage() {
 
   const handleCheckOut = async () => {
     if (!activeSession) return;
+    setErr("");
+    setMsg("");
     const supabase = createClient();
-    await supabase.from("student_attendance").update({ check_out_at: new Date().toISOString(), status: "checked_out" }).eq("id", activeSession.id);
+    let error;
+    try {
+      ({ error } = await supabase.from("student_attendance").update({ check_out_at: new Date().toISOString(), status: "checked_out" }).eq("id", activeSession.id));
+    } catch {
+      setErr("Could not check out. Check your connection and try again.");
+      return;
+    }
+    if (error) {
+      setErr(error.message);
+      return;
+    }
     setMsg("Checked out! Your seat has been released.");
     loadData();
   };

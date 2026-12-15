@@ -59,6 +59,7 @@ export default function AdminShell({ children }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
+  const [authError, setAuthError] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("owner@sahyadrilibrary.in");
   const activeItem = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href)
@@ -70,29 +71,42 @@ export default function AdminShell({ children }) {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!data.session) {
-        router.replace("/login");
-        return;
+    let cancelled = false;
+    const checkSession = async () => {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!data.session) {
+          router.replace("/login");
+          return;
+        }
+        const { data: userRow, error: userError } = await supabase
+          .from("users")
+          .select("id, user_roles!user_roles_user_id_fkey(roles(code))")
+          .eq("auth_user_id", data.session.user.id)
+          .maybeSingle();
+        if (userError) throw userError;
+        if (cancelled) return;
+        const roles = (userRow?.user_roles ?? []).map((ur) => ur.roles?.code).filter(Boolean);
+        const metaRole = data.session.user.app_metadata?.role;
+        if (roles.includes("staff") || metaRole === "staff") {
+          router.replace("/staff");
+          return;
+        }
+        if (roles.includes("student") || metaRole === "student") {
+          router.replace("/student");
+          return;
+        }
+        setOwnerEmail(data.session.user.email ?? "owner@sahyadrilibrary.in");
+        setAuthChecked(true);
+      } catch {
+        if (cancelled) return;
+        setAuthError("We couldn't verify your account. Check your connection and retry.");
+        setAuthChecked(true);
       }
-      const { data: userRow } = await supabase
-        .from("users")
-        .select("id, user_roles!user_roles_user_id_fkey(roles(code))")
-        .eq("auth_user_id", data.session.user.id)
-        .maybeSingle();
-      const roles = (userRow?.user_roles ?? []).map((ur) => ur.roles?.code).filter(Boolean);
-      const metaRole = data.session.user.app_metadata?.role;
-      if (roles.includes("staff") || metaRole === "staff") {
-        router.replace("/staff");
-        return;
-      }
-      if (roles.includes("student") || metaRole === "student") {
-        router.replace("/student");
-        return;
-      }
-      setOwnerEmail(data.session.user.email ?? "owner@sahyadrilibrary.in");
-      setAuthChecked(true);
-    });
+    };
+    checkSession();
+    return () => { cancelled = true; };
   }, [router]);
 
   const handleSignOut = async () => {
@@ -110,6 +124,13 @@ export default function AdminShell({ children }) {
         </div>
       </div>
     );
+  }
+
+  if (authError) {
+    return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F1F5F9] p-6 text-sm text-slate-700">
+      <p>{authError}</p>
+      <button onClick={() => window.location.reload()} className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">Retry</button>
+    </div>;
   }
 
   return (

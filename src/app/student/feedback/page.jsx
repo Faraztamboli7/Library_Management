@@ -13,6 +13,7 @@ export default function StudentFeedbackPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
 
   const loadData = useCallback(async () => {
     if (!ctx?.userId) return;
@@ -33,16 +34,28 @@ export default function StudentFeedbackPage() {
 
   const submitFeedback = async (e) => {
     e.preventDefault();
+    setError("");
+    setMsg("");
     const supabase = createClient();
-    await supabase.from("notifications").insert({
-      branch_id: ctx.branchId,
-      title: `[Feedback] ${subject}`,
-      message,
-      notification_type: "system",
-      target_role_code: "staff",
-      sender_id: ctx.userId,
-      is_announcement: false,
-    });
+    let submitError;
+    try {
+      ({ error: submitError } = await supabase.from("notifications").insert({
+        branch_id: ctx.branchId,
+        title: `[Feedback] ${subject}`,
+        message,
+        notification_type: "system",
+        target_role_code: "staff",
+        sender_id: ctx.userId,
+        is_announcement: false,
+      }));
+    } catch {
+      setError("Your request could not be sent. Check your connection and try again.");
+      return;
+    }
+    if (submitError) {
+      setError("Your request could not be sent. Please try again.");
+      return;
+    }
     setSubject("");
     setMessage("");
     setMsg("Your feedback/support request has been sent to your branch staff.");
@@ -53,6 +66,7 @@ export default function StudentFeedbackPage() {
     <div className="space-y-6">
       <PageHeader title="Feedback & Support" description="Submit library feedback, complaints, or support requests to branch staff" />
       {msg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">{msg}</div>}
+      {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">{error}</div>}
 
       <form onSubmit={submitFeedback} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3 max-w-2xl">
         <h2 className="text-sm font-bold text-slate-900">Raise a Support Request / Feedback</h2>

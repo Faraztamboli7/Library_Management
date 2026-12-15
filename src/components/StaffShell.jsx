@@ -66,13 +66,16 @@ export default function StaffShell({ children }) {
   const [ctx, setCtx] = useState(null);
   const [branchId, setBranchId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const activeItem = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     item.href === "/staff" ? pathname === item.href : pathname.startsWith(item.href)
   );
   const activeBranch = ctx?.branches?.find((branch) => branch.id === branchId);
 
   useEffect(() => {
+    let cancelled = false;
     getStaffBranchContext().then((res) => {
+      if (cancelled) return;
       if (!res) {
         router.replace("/login");
         return;
@@ -80,7 +83,12 @@ export default function StaffShell({ children }) {
       setCtx(res);
       setBranchId(res.activeBranchId);
       setLoading(false);
+    }).catch(() => {
+      if (cancelled) return;
+      setLoadError("We couldn't load your workspace. Check your connection and retry.");
+      setLoading(false);
     });
+    return () => { cancelled = true; };
   }, [router]);
 
   const handleSignOut = async () => {
@@ -98,6 +106,13 @@ export default function StaffShell({ children }) {
         </div>
       </div>
     );
+  }
+
+  if (loadError) {
+    return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F1F5F9] p-6 text-sm text-slate-700">
+      <p>{loadError}</p>
+      <button onClick={() => window.location.reload()} className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">Retry</button>
+    </div>;
   }
 
   return (

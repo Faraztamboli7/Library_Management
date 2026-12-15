@@ -68,18 +68,26 @@ export default function StudentShell({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [ctx, setCtx] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const activeItem = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     item.href === "/student" ? pathname === item.href : pathname.startsWith(item.href)
   );
 
   const loadCtx = useCallback(async () => {
-    const res = await getStudentContext();
-    if (!res) {
-      router.replace("/login");
-      return;
+    setLoadError("");
+    setLoading(true);
+    try {
+      const res = await getStudentContext();
+      if (!res) {
+        router.replace("/login");
+        return;
+      }
+      setCtx(res);
+    } catch {
+      setLoadError("We couldn't load your account. Check your connection and retry.");
+    } finally {
+      setLoading(false);
     }
-    setCtx(res);
-    setLoading(false);
   }, [router]);
 
   useEffect(() => {
@@ -101,6 +109,13 @@ export default function StudentShell({ children }) {
         </div>
       </div>
     );
+  }
+
+  if (loadError) {
+    return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F1F5F9] p-6 text-sm text-slate-700">
+      <p>{loadError}</p>
+      <button onClick={loadCtx} className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">Retry</button>
+    </div>;
   }
 
   return (

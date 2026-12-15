@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, LoadingState, EmptyState, PillSelect } from "@/components/ui";
 
 export default function StudentPyqPage() {
   const [papers, setPapers] = useState([]);
@@ -27,10 +27,10 @@ export default function StudentPyqPage() {
         title="Previous Year Question Papers"
         description="Download MPSC Rajyaseva & Combine previous year papers and answer keys"
         actions={
-          <select value={yearFilter} onChange={(e) => setYearFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+          <PillSelect value={yearFilter} onChange={(e) => setYearFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
             <option value="all">All Years</option>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          </PillSelect>
         }
       />
 

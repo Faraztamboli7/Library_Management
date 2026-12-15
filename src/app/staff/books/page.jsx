@@ -4,7 +4,7 @@ import { Plus, Search, BookMarked, RotateCcw, ShoppingCart, ChevronDown, Chevron
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function StaffBooksPage() {
     const { branchId, ctx } = useStaffContext();
     const [tab, setTab] = useState("copies");
@@ -357,19 +357,19 @@ export default function StaffBooksPage() {
       <Modal open={showIssue} onClose={() => setShowIssue(false)} title="Issue / Rent Book" maxWidth="max-w-md">
         <form onSubmit={issueBook} className="space-y-3 text-sm">
           {errorMsg && <div className="rounded bg-rose-50 p-2 text-xs text-rose-700">{errorMsg}</div>}
-          <select required value={issueForm.student_id} onChange={(e) => setIssueForm({ ...issueForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect required value={issueForm.student_id} onChange={(e) => setIssueForm({ ...issueForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Approved Student...</option>
             {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </select>
-          <select required value={issueForm.book_copy_id} onChange={(e) => setIssueForm({ ...issueForm, book_copy_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          </PillSelect>
+          <PillSelect required value={issueForm.book_copy_id} onChange={(e) => setIssueForm({ ...issueForm, book_copy_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Available Book Copy...</option>
             {copies.filter((c) => c.availability_status === "available").map((c) => (<option key={c.id} value={c.id}>{c.barcode} — {c.books?.title}</option>))}
-          </select>
+          </PillSelect>
           <div className="grid grid-cols-2 gap-3">
-            <select value={issueForm.circulation_type} onChange={(e) => setIssueForm({ ...issueForm, circulation_type: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect value={issueForm.circulation_type} onChange={(e) => setIssueForm({ ...issueForm, circulation_type: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
               <option value="issue">Standard Issue</option>
               <option value="rental">Paid Rental</option>
-            </select>
+            </PillSelect>
             <input type="date" required value={issueForm.due_date} onChange={(e) => setIssueForm({ ...issueForm, due_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
           <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Issue Book</button>
@@ -399,12 +399,12 @@ export default function StaffBooksPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">Returned condition *</label>
-                <select required value={returnCondition} onChange={(event) => setReturnCondition(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+                <PillSelect required value={returnCondition} onChange={(event) => setReturnCondition(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                   <option value="good">Good — ready to lend</option>
                   <option value="fair">Fair — worn but usable</option>
                   <option value="damaged">Damaged — send to maintenance</option>
                   <option value="lost">Lost — keep out of circulation</option>
-                </select>
+                </PillSelect>
                 {(returnCondition === "damaged" || returnCondition === "lost") && (
                   <p className="mt-1.5 text-xs text-amber-700">This copy will be marked unavailable and won’t be offered for another loan.</p>
                 )}
@@ -445,9 +445,9 @@ export default function StaffBooksPage() {
 
       <Modal open={showPurchase} onClose={() => setShowPurchase(false)} title="Record Book Purchase (Auto-Updates Stock)" maxWidth="max-w-md">
         <form onSubmit={recordPurchase} className="space-y-3 text-sm">
-          <select required value={purForm.book_id} onChange={(e) => setPurForm({ ...purForm, book_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect required value={purForm.book_id} onChange={(e) => setPurForm({ ...purForm, book_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-          </select>
+          </PillSelect>
           <input required placeholder="Supplier Name *" value={purForm.supplier_name} onChange={(e) => setPurForm({ ...purForm, supplier_name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           <div className="grid grid-cols-2 gap-3">
             <input type="number" min="1" required placeholder="Quantity" value={purForm.quantity} onChange={(e) => setPurForm({ ...purForm, quantity: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>

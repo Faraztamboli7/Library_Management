@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Building2, Plus, Search, Edit2, Eye, Power, Clock, Calendar, MapPin, Phone, Users, BookOpen, Armchair, IndianRupee, Trash2, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, ConfirmDialog } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, ConfirmDialog, PillSelect } from "@/components/ui";
 import AdminStaffManagement from "@/components/AdminStaffManagement";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const createDraftKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -767,11 +767,11 @@ export default function BranchesPage() {
           <Search className="h-4 w-4 shrink-0 text-slate-400"/>
           <input type="text" placeholder="Search by branch name, code, or city..." value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} className="w-full text-sm focus:outline-none"/>
         </div>
-        <select aria-label="Filter branches by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+        <PillSelect aria-label="Filter branches by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
           <option value="all">All statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </select>
+        </PillSelect>
       </div>
 
       {loading ? <LoadingState /> : filtered.length === 0 ? <EmptyState title="No branches found" description="Adjust your search or filters, or create a branch to get started."/> : <>
@@ -839,10 +839,10 @@ export default function BranchesPage() {
           <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-500">Showing {(safeCurrentPage - 1) * pageSize + 1}–{Math.min(safeCurrentPage * pageSize, filtered.length)} of {filtered.length} branches</p>
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="branch-page-size" className="text-xs text-slate-600">Rows per page</label>
-              <select id="branch-page-size" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setCurrentPage(1); }} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700">
+              <span id="branch-page-size-label" className="text-xs text-slate-600">Rows per page</span>
+              <PillSelect id="branch-page-size" aria-labelledby="branch-page-size-label" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setCurrentPage(1); }} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700">
                 <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
-              </select>
+              </PillSelect>
               <button type="button" disabled={safeCurrentPage <= 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 disabled:opacity-40">Previous</button>
               <span className="min-w-16 text-center text-xs text-slate-600">Page {safeCurrentPage} of {totalPages}</span>
               <button type="button" disabled={safeCurrentPage >= totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 disabled:opacity-40">Next</button>
@@ -905,17 +905,17 @@ export default function BranchesPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Branch Manager</label>
-              <select value={form.manager_staff_id} onChange={(e) => setForm({ ...form, manager_staff_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <PillSelect value={form.manager_staff_id} onChange={(e) => setForm({ ...form, manager_staff_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="">Not assigned</option>
                 {branchStaff.map((staff) => <option key={staff.id} value={staff.id}>{staff.users?.full_name} · {staff.designation}</option>)}
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Branch Status</label>
-              <select value={form.is_active ? "active" : "inactive"} onChange={(e) => setForm({ ...form, is_active: e.target.value === "active" })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <PillSelect value={form.is_active ? "active" : "inactive"} onChange={(e) => setForm({ ...form, is_active: e.target.value === "active" })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
-              </select>
+              </PillSelect>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -1029,11 +1029,12 @@ export default function BranchesPage() {
                             </label>
                             <button type="button" onClick={() => addSeatsToHall(floor.key, hall.key)} className="self-end rounded-lg bg-[#08645B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#064e49]"><Plus className="mr-1 inline h-3.5 w-3.5"/>Add Seats</button>
                           </div>
-                          <label className="block max-w-xs text-[11px] font-medium text-slate-600">Default Seat Type for Added Seats
-                            <select value={hall.seat_type} onChange={(event) => updateHallDraft(floor.key, hall.key, { seat_type: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                          <div className="max-w-xs space-y-1 text-[11px] font-medium text-slate-600">
+                            <p>Default Seat Type for Added Seats</p>
+                            <PillSelect aria-label="Default Seat Type for Added Seats" value={hall.seat_type} onChange={(event) => updateHallDraft(floor.key, hall.key, { seat_type: event.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
                               <option value="regular">Regular</option><option value="power_outlet">Power Outlet</option><option value="cabin">Cabin</option>
-                            </select>
-                          </label>
+                            </PillSelect>
+                          </div>
                             {seatPreview.length > 0 && <div>
                               <p className="mb-1 text-[11px] font-medium text-slate-600">Seat Number Preview</p>
                               <div className="flex flex-wrap gap-1">{seatPreview.map((number) => <span key={number} className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600">{number}</span>)}{previewCount > seatPreview.length && <span className="px-1 py-1 text-[10px] text-slate-500">… through {hall.prefix.trim()}{previewStart + previewCount - 1}</span>}</div>
@@ -1044,7 +1045,7 @@ export default function BranchesPage() {
                               <tbody className="divide-y divide-slate-100">
                                 {hall.seats.map((seat) => <tr key={seat.key}>
                                   <td className="px-3 py-2"><input aria-label="Seat number" disabled={seat.in_use} value={seat.seat_number} onChange={(event) => updateSeatDraft(floor.key, hall.key, seat.key, { seat_number: event.target.value })} className="w-28 rounded border border-slate-200 px-2 py-1 disabled:bg-slate-100"/></td>
-                                  <td className="px-3 py-2"><select aria-label="Seat type" disabled={seat.in_use} value={seat.seat_type} onChange={(event) => updateSeatDraft(floor.key, hall.key, seat.key, { seat_type: event.target.value })} className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-100"><option value="regular">Regular</option><option value="power_outlet">Power Outlet</option><option value="cabin">Cabin</option></select></td>
+                                  <td className="px-3 py-2"><PillSelect aria-label={`Seat type for ${seat.seat_number}`} disabled={seat.in_use} value={seat.seat_type} onChange={(event) => updateSeatDraft(floor.key, hall.key, seat.key, { seat_type: event.target.value })} className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-100"><option value="regular">Regular</option><option value="power_outlet">Power Outlet</option><option value="cabin">Cabin</option></PillSelect></td>
                                   <td className="px-3 py-2">{seat.in_use ? <span className="font-medium text-amber-700">History / in use</span> : <span className="text-emerald-700">Available</span>}</td>
                                   <td className="px-3 py-2"><button type="button" disabled={seat.in_use} onClick={() => {
                                     if (!window.confirm(`Delete seat ${seat.seat_number}?`)) return;
@@ -1162,11 +1163,12 @@ export default function BranchesPage() {
                             </label>
                             <button type="button" onClick={() => addSeatsToHall(floor.key, hall.key)} className="self-end rounded-lg bg-[#08645B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#064e49]"><Plus className="mr-1 inline h-3.5 w-3.5"/>Add Seats</button>
                           </div>
-                          <label className="block max-w-xs text-[11px] font-medium text-slate-600">Default Seat Type for Added Seats
-                            <select value={hall.seat_type} onChange={(event) => updateHallDraft(floor.key, hall.key, { seat_type: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                          <div className="max-w-xs space-y-1 text-[11px] font-medium text-slate-600">
+                            <p>Default Seat Type for Added Seats</p>
+                            <PillSelect aria-label="Default Seat Type for Added Seats" value={hall.seat_type} onChange={(event) => updateHallDraft(floor.key, hall.key, { seat_type: event.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
                               <option value="regular">Regular</option><option value="power_outlet">Power Outlet</option><option value="cabin">Cabin</option>
-                            </select>
-                          </label>
+                            </PillSelect>
+                          </div>
                             {seatPreview.length > 0 && <div>
                               <p className="mb-1 text-[11px] font-medium text-slate-600">Seat Number Preview</p>
                               <div className="flex flex-wrap gap-1">{seatPreview.map((number) => <span key={number} className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600">{number}</span>)}{previewCount > seatPreview.length && <span className="px-1 py-1 text-[10px] text-slate-500">… through {hall.prefix.trim()}{previewStart + previewCount - 1}</span>}</div>
@@ -1177,7 +1179,7 @@ export default function BranchesPage() {
                               <tbody className="divide-y divide-slate-100">
                                 {hall.seats.map((seat) => <tr key={seat.key}>
                                   <td className="px-3 py-2"><input aria-label="Seat number" disabled={seat.in_use} value={seat.seat_number} onChange={(event) => updateSeatDraft(floor.key, hall.key, seat.key, { seat_number: event.target.value })} className="w-28 rounded border border-slate-200 px-2 py-1 disabled:bg-slate-100"/></td>
-                                  <td className="px-3 py-2"><select aria-label="Seat type" disabled={seat.in_use} value={seat.seat_type} onChange={(event) => updateSeatDraft(floor.key, hall.key, seat.key, { seat_type: event.target.value })} className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-100"><option value="regular">Regular</option><option value="power_outlet">Power Outlet</option><option value="cabin">Cabin</option></select></td>
+                                  <td className="px-3 py-2"><PillSelect aria-label={`Seat type for ${seat.seat_number}`} disabled={seat.in_use} value={seat.seat_type} onChange={(event) => updateSeatDraft(floor.key, hall.key, seat.key, { seat_type: event.target.value })} className="rounded border border-slate-200 px-2 py-1 disabled:bg-slate-100"><option value="regular">Regular</option><option value="power_outlet">Power Outlet</option><option value="cabin">Cabin</option></PillSelect></td>
                                   <td className="px-3 py-2">{seat.in_use ? <span className="font-medium text-amber-700">History / in use</span> : <span className="text-emerald-700">Available</span>}</td>
                                   <td className="px-3 py-2"><button type="button" disabled={seat.in_use} onClick={() => {
                                     if (!window.confirm(`Delete seat ${seat.seat_number}?`)) return;
@@ -1304,11 +1306,12 @@ export default function BranchesPage() {
                         <label className="block text-xs font-medium text-slate-700">Number of Seats to Generate
                           <input type="number" readOnly value={hall.seat_count} className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600"/>
                         </label>
-                        <label className="block text-xs font-medium text-slate-700">Seat Type
-                          <select value={hall.seat_type} onChange={(event) => updateHallDraft(floor.key, hall.key, { seat_type: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <div className="space-y-1 text-xs font-medium text-slate-700">
+                          <p>Seat Type</p>
+                          <PillSelect aria-label="Seat Type" value={hall.seat_type} onChange={(event) => updateHallDraft(floor.key, hall.key, { seat_type: event.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                             <option value="regular">Regular</option><option value="power_outlet">Power Outlet</option><option value="cabin">Cabin</option>
-                          </select>
-                        </label>
+                          </PillSelect>
+                        </div>
                       </div>
                       {preview.length > 0 && <div className="space-y-1">
                         <p className="text-[11px] font-medium text-slate-600">Seat preview</p>

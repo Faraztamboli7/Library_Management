@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Lock, KeyRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
-import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function StaffLockersPage() {
     const { branchId } = useStaffContext();
     const [lockers, setLockers] = useState([]);
@@ -77,14 +77,14 @@ export default function StaffLockersPage() {
 
       <Modal open={showAlloc} onClose={() => setShowAlloc(false)} title="Allocate Locker" maxWidth="max-w-sm">
         <form onSubmit={allocate} className="space-y-3 text-sm">
-          <select required value={form.locker_id} onChange={(e) => setForm({ ...form, locker_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect required value={form.locker_id} onChange={(e) => setForm({ ...form, locker_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Available Locker...</option>
             {lockers.filter((l) => l.status === "available").map((l) => <option key={l.id} value={l.id}>{l.locker_number} (₹{l.monthly_fee})</option>)}
-          </select>
-          <select required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          </PillSelect>
+          <PillSelect required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Student...</option>
             {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </select>
+          </PillSelect>
           <div className="grid grid-cols-2 gap-3">
             <input type="date" required value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
             <input type="date" required value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>

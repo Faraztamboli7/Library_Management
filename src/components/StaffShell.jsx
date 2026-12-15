@@ -1,4 +1,6 @@
 "use client";
+
+import { PillSelect } from "@/components/ui";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -210,9 +212,9 @@ export default function StaffShell({ children }) {
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <label className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-2 sm:px-3">
+              <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-2 sm:px-3">
                 <Building2 className="h-4 w-4 shrink-0 text-[#01526D]" />
-                <select
+                <PillSelect
                   value={branchId}
                   onChange={(event) => setBranchId(event.target.value)}
                   className="max-w-[130px] truncate bg-transparent text-xs font-medium text-[#0F172A] focus:outline-none sm:max-w-[190px]"
@@ -221,8 +223,8 @@ export default function StaffShell({ children }) {
                   {(ctx?.branches ?? []).map((branch) => (
                     <option key={branch.id} value={branch.id}>{branch.code} — {branch.name}</option>
                   ))}
-                </select>
-              </label>
+                </PillSelect>
+              </div>
               <Link
                 href="/staff/notifications"
                 className="rounded-xl border border-[#E2E8F0] p-2.5 text-slate-500 transition hover:bg-slate-50 hover:text-[#01526D]"

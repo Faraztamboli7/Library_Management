@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BookOpen, BookCopy, BookCheck, TriangleAlert, Search, Eye } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader, StatusBadge, LoadingState, EmptyState, StatCard } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState, EmptyState, StatCard, PillSelect } from "@/components/ui";
 
 const TABS = [
   { id: "catalog", label: "Book catalog" },
@@ -114,7 +114,7 @@ export default function BooksMonitoringPage() {
                   aria-label="Search book records"
                 />
               </label>
-              <select
+              <PillSelect
                 value={branchFilter}
                 onChange={(event) => setBranchFilter(event.target.value)}
                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
@@ -124,7 +124,7 @@ export default function BooksMonitoringPage() {
                 {branches.map((branch) => (
                   <option key={branch.id} value={branch.id}>{branch.code} · {branch.name}</option>
                 ))}
-              </select>
+              </PillSelect>
             </div>
           </div>
         </div>

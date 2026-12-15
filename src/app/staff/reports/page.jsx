@@ -20,7 +20,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { exportToExcel, exportToPDF } from "@/lib/export";
-import { PageHeader, LoadingState } from "@/components/ui";
+import { PageHeader, LoadingState, PillSelect } from "@/components/ui";
 
 const REPORT_OPTIONS = [
   { id: "students", label: "Branch Students" },
@@ -119,7 +119,7 @@ export default function StaffReportsPage() {
         description="Simple branch visual analytics and quick exports"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <PillSelect
               value={report}
               onChange={(e) => setReport(e.target.value)}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
@@ -127,7 +127,7 @@ export default function StaffReportsPage() {
               {REPORT_OPTIONS.map((r) => (
                 <option key={r.id} value={r.id}>{r.label}</option>
               ))}
-            </select>
+            </PillSelect>
             <button onClick={() => exportToExcel(`branch_${report}`, report, headers, rows)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" /> Excel
             </button>

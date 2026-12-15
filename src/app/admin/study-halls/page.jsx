@@ -89,10 +89,10 @@ export default function StudyHallsPage() {
     const filteredHalls = relevantHalls.filter((hall) => hallFilter === "all" || hall.id === hallFilter);
     const selectedAlloc = selectedSeat ? allocations.find((a) => a.seat_id === selectedSeat.id) : null;
     const selectedCheckIn = selectedSeat ? attendance.find((a) => a.seat_id === selectedSeat.id) : null;
-    const pillClass = (selected) => `shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08645B] ${
+    const pillClass = (selected) => `shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#01526D] ${
         selected
-            ? "border-[#08645B] bg-[#08645B] text-white shadow-sm"
-            : "border-slate-200 bg-white text-slate-700 hover:border-teal-300 hover:bg-teal-50"
+            ? "border-[#01526D] bg-[#01526D] text-white shadow-sm"
+            : "border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50"
     }`;
 
     return (<div className="space-y-5">

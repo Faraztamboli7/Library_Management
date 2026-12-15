@@ -19,7 +19,7 @@ import {
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { exportToCSV, exportToExcel, exportToPDF } from "@/lib/export";
-import { PageHeader, LoadingState } from "@/components/ui";
+import { PageHeader, LoadingState, PillSelect } from "@/components/ui";
 
 const REPORT_OPTIONS = [
   { id: "students", label: "Students & Batches" },
@@ -184,7 +184,7 @@ export default function ReportsPage() {
         description="Visual insights and clean exportable reports"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <PillSelect
               value={reportType}
               onChange={(e) => setReportType(e.target.value)}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
@@ -192,7 +192,7 @@ export default function ReportsPage() {
               {REPORT_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>{opt.label}</option>
               ))}
-            </select>
+            </PillSelect>
             <button onClick={() => exportToCSV(reportType, headers, rows)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               <Download className="h-3.5 w-3.5" /> CSV
             </button>

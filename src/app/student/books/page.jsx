@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Search, BookmarkPlus, BookOpen } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
-import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState, PillSelect } from "@/components/ui";
 
 export default function StudentBooksPage() {
   const { ctx } = useStudentContext();
@@ -73,10 +73,10 @@ export default function StudentBooksPage() {
           <Search className="h-4 w-4 text-slate-400" />
           <input placeholder="Search by title, author, or ISBN..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none" />
         </div>
-        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">
+        <PillSelect value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">
           <option value="all">All Categories</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        </PillSelect>
       </div>
 
       {loading ? <LoadingState /> : (

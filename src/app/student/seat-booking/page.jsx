@@ -4,8 +4,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ArrowRightLeft, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
-import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
+import SeatMapFilters from "@/components/SeatMapFilters";
 
 export default function StudentSeatBookingPage() {
   const { ctx } = useStudentContext();
@@ -15,6 +16,7 @@ export default function StudentSeatBookingPage() {
   const [myAllocations, setMyAllocations] = useState([]);
   const [hasActiveMem, setHasActiveMem] = useState(false);
   const [hallFilter, setHallFilter] = useState("all");
+  const [activeTab, setActiveTab] = useState("availability");
   const [loading, setLoading] = useState(true);
 
   const [selectedSeat, setSelectedSeat] = useState(null);
@@ -150,48 +152,55 @@ export default function StudentSeatBookingPage() {
   };
 
   const activeAlloc = myAllocations.find((a) => ["booked", "active"].includes(a.status) && a.end_date >= new Date().toISOString().slice(0, 10));
+  const filteredHalls = halls.filter((hall) => hallFilter === "all" || hall.id === hallFilter);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Study Hall & Seat Booking"
         description={`Real-time seat availability for ${ctx?.branch?.name}`}
-        actions={
-          <select value={hallFilter} onChange={(e) => setHallFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
-            <option value="all">All Study Halls</option>
-            {halls.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-          </select>
-        }
       />
 
       {msg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">{msg}</div>}
       {err && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">{err}</div>}
 
-      {/* Active Seat Card */}
-      {activeAlloc && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-xs">
-          <div>
-            <p className="font-bold text-indigo-900">Your Current Seat: {activeAlloc.seats?.seat_number} ({activeAlloc.seats?.study_halls?.name})</p>
-            <p className="text-indigo-700">Valid: {activeAlloc.start_date} → {activeAlloc.end_date}</p>
-          </div>
-          <button onClick={() => cancelBooking(activeAlloc)} className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50">
-            <XCircle className="h-3.5 w-3.5" /> Cancel Booking
-          </button>
-        </div>
-      )}
+      <div role="tablist" aria-label="Study hall and seat booking sections" className="flex w-full max-w-[360px] gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+        <button type="button" role="tab" aria-selected={activeTab === "availability"} onClick={() => setActiveTab("availability")} className={`inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "availability" ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>Seat Availability</button>
+        <button type="button" role="tab" aria-selected={activeTab === "bookings"} onClick={() => setActiveTab("bookings")} className={`inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "bookings" ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>My Bookings</button>
+      </div>
 
-      {loading ? <LoadingState /> : (
-        <SeatFloorMap
-          halls={halls.filter((hall) => hallFilter === "all" || hall.id === hallFilter)}
-          seats={seats}
-          getVisualState={getVisualState}
-          unavailableDisabled
-          onSeatSelect={(seat) => { setErr(""); setSelectedSeat(seat); }}
+      {activeTab === "availability" && <>
+        <SeatMapFilters
+          branchLabel={ctx?.branch?.code ? `${ctx.branch.code} — ${ctx.branch.name}` : ctx?.branch?.name ?? "Current Branch"}
+          halls={halls}
+          hallFilter={hallFilter}
+          onHallChange={(event) => setHallFilter(event.target.value)}
+          onRefresh={loadData}
         />
-      )}
+        {activeAlloc && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-xs">
+            <div>
+              <p className="font-bold text-indigo-900">Your Current Seat: {activeAlloc.seats?.seat_number} ({activeAlloc.seats?.study_halls?.name})</p>
+              <p className="text-indigo-700">Valid: {activeAlloc.start_date} → {activeAlloc.end_date}</p>
+            </div>
+            <button onClick={() => cancelBooking(activeAlloc)} className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50">
+              <XCircle className="h-3.5 w-3.5" /> Cancel Booking
+            </button>
+          </div>
+        )}
+        {loading ? <LoadingState /> : (
+          <SeatFloorMap
+            halls={filteredHalls}
+            seats={seats}
+            getVisualState={getVisualState}
+            unavailableDisabled
+            onSeatSelect={(seat) => { setErr(""); setSelectedSeat(seat); }}
+          />
+        )}
+      </>}
 
       {/* Booking History */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      {activeTab === "bookings" && <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <h2 className="mb-3 text-sm font-bold text-slate-900">My Seat Booking History</h2>
         <div className="divide-y divide-slate-100 text-xs">
           {myAllocations.length === 0 ? <p className="text-slate-400">No bookings yet.</p> : myAllocations.map((a) => (
@@ -204,7 +213,7 @@ export default function StudentSeatBookingPage() {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Book or Request Change Modal */}
       <Modal open={!!selectedSeat} onClose={() => setSelectedSeat(null)} title={selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Book Seat"} maxWidth="max-w-md">
@@ -223,10 +232,10 @@ export default function StudentSeatBookingPage() {
               </div>
             ) : (
               <form onSubmit={bookSeat} className="space-y-3">
-                <select value={bookDates.allocation_type} onChange={(e) => setBookDates({ ...bookDates, allocation_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
+                <PillSelect value={bookDates.allocation_type} onChange={(e) => setBookDates({ ...bookDates, allocation_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
                   <option value="monthly_allocation">Monthly Allocation</option>
                   <option value="daily_booking">Daily Booking</option>
-                </select>
+                </PillSelect>
                 <div className="grid grid-cols-2 gap-3">
                   <input type="date" required value={bookDates.start_date} onChange={(e) => setBookDates({ ...bookDates, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
                   <input type="date" required value={bookDates.end_date} onChange={(e) => setBookDates({ ...bookDates, end_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />

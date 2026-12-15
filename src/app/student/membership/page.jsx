@@ -5,7 +5,7 @@ import { CreditCard, RefreshCw, Printer, Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { exportToPDF } from "@/lib/export";
-import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState, PillSelect } from "@/components/ui";
 
 export default function StudentMembershipPage() {
   const { ctx } = useStudentContext();
@@ -167,9 +167,9 @@ export default function StudentMembershipPage() {
         title="My Membership & Plans"
         description="Compare plans, purchase or renew memberships online, and download receipts"
         actions={
-          <select value={selectedMethod} onChange={(e) => setSelectedMethod(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
+          <PillSelect value={selectedMethod} onChange={(e) => setSelectedMethod(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
             {methods.map((m) => <option key={m.id} value={m.id}>Pay via {m.name}</option>)}
-          </select>
+          </PillSelect>
         }
       />
 

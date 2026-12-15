@@ -4,7 +4,7 @@ import { LogIn, LogOut, QrCode, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState, PillSelect } from "@/components/ui";
 export default function StaffAttendancePage() {
     const { branchId, ctx } = useStaffContext();
     const [attendance, setAttendance] = useState([]);
@@ -108,19 +108,19 @@ export default function StaffAttendancePage() {
         </div>
         {errorMsg && <div className="rounded bg-rose-50 p-2 text-xs text-rose-700">{errorMsg}</div>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <select required value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+          <PillSelect required value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
             <option value="">Select Student (ID / Name)...</option>
             {students.map((s) => (<option key={s.id} value={s.id}>{s.enrollment_no} — {s.users?.full_name}</option>))}
-          </select>
-          <select value={selectedSeatId} onChange={(e) => setSelectedSeatId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+          </PillSelect>
+          <PillSelect value={selectedSeatId} onChange={(e) => setSelectedSeatId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
             <option value="">Optional Seat...</option>
             {seats.filter((s) => s.current_status !== "maintenance").map((s) => (<option key={s.id} value={s.id}>{s.seat_number} ({s.current_status})</option>))}
-          </select>
-          <select value={method} onChange={(e) => setMethod(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+          </PillSelect>
+          <PillSelect value={method} onChange={(e) => setMethod(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
             <option value="qr">QR Scan</option>
             <option value="manual">Manual ID</option>
             <option value="biometric">Biometric</option>
-          </select>
+          </PillSelect>
           <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
             <LogIn className="h-4 w-4"/> Check In
           </button>

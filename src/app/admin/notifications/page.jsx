@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Bell, Megaphone, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function NotificationsPage() {
     const [notifications, setNotifications] = useState([]);
     const [branches, setBranches] = useState([]);
@@ -120,18 +120,18 @@ export default function NotificationsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Branch Scope</label>
-              <select value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="">All Branches</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Target Audience</label>
-              <select value={form.target_role_code} onChange={(e) => setForm({ ...form, target_role_code: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={form.target_role_code} onChange={(e) => setForm({ ...form, target_role_code: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="student">All Students</option>
                 <option value="staff">Staff</option>
                 <option value="">Everyone</option>
-              </select>
+              </PillSelect>
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">

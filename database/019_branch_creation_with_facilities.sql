@@ -34,6 +34,13 @@ BEGIN
     RAISE EXCEPTION 'Floor configuration must be a JSON array.';
   END IF;
 
+  IF NULLIF(BTRIM(p_branch_data ->> 'code'), '') IS NULL
+    OR NULLIF(BTRIM(p_branch_data ->> 'name'), '') IS NULL
+    OR NULLIF(BTRIM(p_branch_data ->> 'address'), '') IS NULL
+    OR NULLIF(BTRIM(p_branch_data ->> 'city'), '') IS NULL THEN
+    RAISE EXCEPTION 'Branch code, name, address, and city are required.';
+  END IF;
+
   v_open_time := NULLIF(p_branch_data ->> 'open_time', '')::TIME;
   v_close_time := NULLIF(p_branch_data ->> 'close_time', '')::TIME;
   IF v_open_time IS NULL OR v_close_time IS NULL OR v_close_time <= v_open_time THEN
@@ -124,6 +131,9 @@ BEGIN
 
       IF v_seat_count < 1 OR v_seat_count > 10000 OR v_start_num < 1 THEN
         RAISE EXCEPTION 'Seat count must be 1 to 10000 and the starting number must be positive.';
+      END IF;
+      IF v_seat_type NOT IN ('regular', 'power_outlet', 'cabin') THEN
+        RAISE EXCEPTION 'Seat type must be regular, power outlet, or cabin.';
       END IF;
       IF char_length(BTRIM(v_prefix) || (v_start_num + v_seat_count - 1)::TEXT) > 30 THEN
         RAISE EXCEPTION 'Generated seat numbers cannot exceed 30 characters.';

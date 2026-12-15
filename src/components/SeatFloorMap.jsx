@@ -4,16 +4,16 @@ import React from "react";
 import { Armchair, Building2, Layers } from "lucide-react";
 
 const SEAT_STYLES = {
-  available: "border-slate-200 bg-slate-100 text-slate-600 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800",
-  occupied: "border-rose-200 bg-rose-100 text-rose-700",
-  booked: "border-amber-200 bg-amber-100 text-amber-700",
-  maintenance: "border-slate-200 bg-slate-200 text-slate-400",
+  available: "border-emerald-600 bg-emerald-600 text-white hover:border-emerald-700 hover:bg-emerald-700",
+  occupied: "border-rose-600 bg-rose-600 text-white",
+  booked: "border-amber-400 bg-amber-400 text-white",
+  maintenance: "border-slate-400 bg-slate-400 text-white",
 };
 
 const LEGEND = [
-  { label: "Available", color: "bg-slate-200" },
-  { label: "Occupied", color: "bg-rose-300" },
-  { label: "Booked", color: "bg-amber-300" },
+  { label: "Available", color: "bg-emerald-600" },
+  { label: "Occupied", color: "bg-rose-600" },
+  { label: "Booked", color: "bg-amber-400" },
   { label: "Maintenance", color: "bg-slate-400" },
 ];
 
@@ -31,12 +31,14 @@ function groupByFloor(halls) {
   for (const hall of halls) {
     const floor = getFloor(hall);
     const branchCode = hall.branches?.code ?? "";
+    const branchName = hall.branches?.name ?? "";
     const floorName = floor?.name ?? "Floor not assigned";
     const key = `${hall.branch_id ?? branchCode}:${hall.floor_id ?? floorName}`;
     if (!groups.has(key)) {
       groups.set(key, {
         key,
         branchCode,
+        branchName,
         floorName,
         floorNumber: floor?.floor_number,
         halls: [],
@@ -57,13 +59,14 @@ export default function SeatFloorMap({
   seats,
   getVisualState,
   onSeatSelect,
+  selectedSeatId,
   unavailableDisabled = false,
 }) {
   const floors = groupByFloor(halls);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3">
+    <div className="space-y-4">
+      <div className="flex w-fit max-w-full flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3">
         <p className="text-xs font-semibold text-slate-600">Seat availability</p>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {LEGEND.map((item) => (
@@ -81,8 +84,8 @@ export default function SeatFloorMap({
           0
         );
         return (
-          <section key={floor.key} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-[#f8fbfa] px-4 py-3 sm:px-5">
+          <section key={floor.key} className="overflow-hidden rounded-2xl border border-[#d8c6a5] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.05)]">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-[#fbf8f1] px-3 py-2.5 sm:px-4">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E0F2FE] text-brand">
                   <Layers className="h-4 w-4" />
@@ -91,9 +94,9 @@ export default function SeatFloorMap({
                   <p className="truncate text-sm font-semibold text-slate-800">
                     {floor.floorNumber != null ? `Floor ${floor.floorNumber} · ` : ""}{floor.floorName}
                   </p>
-                  {floor.branchCode && (
+                  {(floor.branchName || floor.branchCode) && (
                     <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-slate-500">
-                      <Building2 className="h-3 w-3" /> {floor.branchCode}
+                      <Building2 className="h-3 w-3" /> {floor.branchName}{floor.branchName ? " · " : ""}{floor.branchCode}
                     </p>
                   )}
                 </div>
@@ -103,7 +106,7 @@ export default function SeatFloorMap({
               </span>
             </header>
 
-            <div className="grid gap-3 p-3 sm:p-4 xl:grid-cols-2">
+            <div className="grid gap-3 p-3">
               {floor.halls.map((hall) => {
                 const hallSeats = seats
                   .filter((seat) => seat.study_hall_id === hall.id)
@@ -116,15 +119,19 @@ export default function SeatFloorMap({
                 }
 
                 return (
-                  <article key={hall.id} className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-3 sm:p-4">
+                  <article key={hall.id} className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h3 className="truncate text-xs font-semibold text-slate-800">{hall.name}</h3>
-                        <p className="mt-0.5 text-[10px] text-slate-500">
-                          {hall.has_ac != null ? `${hall.has_ac ? "AC" : "Non-AC"} · ` : ""}
-                          {hall.has_wifi != null ? `${hall.has_wifi ? "Wi-Fi" : "No Wi-Fi"} · ` : ""}
-                          {hallSeats.length}{hall.total_capacity ? ` / ${hall.total_capacity}` : ""} seats
-                        </p>
+                        <div className="mt-1 space-y-0.5 text-[10px] text-slate-500">
+                          <p>{hall.branches?.name ?? "Branch"}{hall.branches?.code ? ` · ${hall.branches.code}` : ""}</p>
+                          <p>{getFloor(hall)?.name ?? "Floor not assigned"}{getFloor(hall)?.floor_number != null ? ` · Floor ${getFloor(hall).floor_number}` : ""}</p>
+                          <p>
+                            {hallSeats.length}{hall.total_capacity ? ` / ${hall.total_capacity}` : ""} seats
+                            {hall.has_ac != null ? ` · ${hall.has_ac ? "AC" : "Non-AC"}` : ""}
+                            {hall.has_wifi != null ? ` · ${hall.has_wifi ? "Wi-Fi" : "No Wi-Fi"}` : ""}
+                          </p>
+                        </div>
                       </div>
                     </div>
 
@@ -153,9 +160,20 @@ export default function SeatFloorMap({
                                       onClick={() => onSeatSelect(seat, state)}
                                       aria-label={`Seat ${seat.seat_number}, ${state}${seat.seat_type ? `, ${seat.seat_type.replaceAll("_", " ")}` : ""}`}
                                       title={`${seat.seat_number} · ${state}`}
-                                      className={`flex h-8 w-9 items-center justify-center rounded-md border text-[10px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed sm:h-9 sm:w-10 sm:text-[11px] ${SEAT_STYLES[state] ?? SEAT_STYLES.available}`}
+                                      aria-pressed={selectedSeatId === seat.id}
+                                      className={`relative flex h-7 w-8 items-center justify-center rounded-md border text-[10px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed sm:h-8 sm:w-9 sm:text-[11px] ${SEAT_STYLES[state] ?? SEAT_STYLES.available} ${selectedSeatId === seat.id ? "z-10 border-amber-400 ring-2 ring-amber-400 ring-offset-2" : ""}`}
                                     >
                                       {getSeatNumber(seat)}
+                                      {["occupied", "booked", "maintenance"].includes(state) && (
+                                        <span
+                                          aria-hidden="true"
+                                          className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ring-1 ring-white ${
+                                            state === "occupied" ? "bg-rose-900"
+                                                : state === "booked" ? "bg-amber-800"
+                                                  : "bg-slate-700"
+                                          }`}
+                                        />
+                                      )}
                                     </button>
                                   );
                                 })}

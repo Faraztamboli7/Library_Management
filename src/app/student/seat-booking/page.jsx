@@ -212,11 +212,11 @@ export default function StudentSeatBookingPage() {
               {selectedSeat ? (
                 <div className="space-y-4 p-4 text-xs sm:p-5">
                   <div className="grid grid-cols-2 gap-2.5 rounded-lg bg-slate-50 p-3">
-                    <div><span className="text-slate-500">Branch:</span><strong className="block">{selectedSeat.branches?.name ?? ctx?.branch?.name ?? "—"}</strong></div>
-                    <div><span className="text-slate-500">Floor:</span><strong className="block">{selectedSeat.study_halls?.floors?.name ?? "—"}</strong></div>
-                    <div><span className="text-slate-500">Study Hall:</span><strong className="block">{selectedSeat.study_halls?.name ?? "—"}</strong></div>
-                    <div><span className="text-slate-500">Seat Type:</span><strong className="block capitalize">{selectedSeat.seat_type?.replaceAll("_", " ") ?? "—"}</strong></div>
-                    <div className="col-span-2"><span className="text-slate-500">Status:</span><div className="mt-0.5"><StatusBadge status={selectedSeat.visualState}/></div></div>
+                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Branch:</span><strong className="truncate text-right">{selectedSeat.branches?.name ?? ctx?.branch?.name ?? "—"}</strong></div>
+                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Floor:</span><strong className="truncate text-right">{selectedSeat.study_halls?.floors?.name ?? "—"}</strong></div>
+                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Study Hall:</span><strong className="truncate text-right">{selectedSeat.study_halls?.name ?? "—"}</strong></div>
+                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Seat Type:</span><strong className="truncate text-right capitalize">{selectedSeat.seat_type?.replaceAll("_", " ") ?? "—"}</strong></div>
+                    <div className="col-span-2 flex items-center justify-between gap-2"><span className="text-slate-500">Status:</span><StatusBadge status={selectedSeat.visualState}/></div>
                   </div>
 
                   {activeAlloc ? (

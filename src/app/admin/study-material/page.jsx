@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, FileText, BookMarked, Search, Edit2, Trash2, Download, ExternalLink, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader, Modal, LoadingState, EmptyState, StatusBadge, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Modal, LoadingState, EmptyState, StatusBadge, ConfirmDialog, PillSelect } from "@/components/ui";
 import AdminMockTestsManagement from "@/components/AdminMockTestsManagement";
 const RESOURCE_TABS = [
     { id: "materials", label: "Study Materials" },
@@ -308,9 +308,9 @@ export default function StudyMaterialPage() {
       {tab === "mock-tests" ? <AdminMockTestsManagement /> : <>
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row">
           <div className="flex flex-1 items-center gap-2"><Search className="h-4 w-4 text-slate-400"/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${RESOURCE_TABS.find((item) => item.id === tab)?.label.toLowerCase()}...`} className="w-full text-sm outline-none"/></div>
-          <select aria-label="Filter by exam category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+          <PillSelect aria-label="Filter by exam category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
             <option value="all">All Exam Categories</option><option value="MPSC Rajyaseva">MPSC Rajyaseva</option><option value="MPSC Combine">MPSC Combine</option><option value="Both">Both</option>
-          </select>
+          </PillSelect>
         </div>
         {loading ? <LoadingState /> : tab === "materials" ? filteredMaterials.length === 0 ? <EmptyState title="No study materials found" description="Upload a resource or adjust your search and filters."/> : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -348,11 +348,11 @@ export default function StudyMaterialPage() {
       <Modal open={showSubModal} onClose={() => setShowSubModal(false)} title={editingSubject ? "Edit Subject" : "Add Subject"} maxWidth="max-w-sm">
         <form onSubmit={addSubject} className="space-y-3 text-sm">
           <input required placeholder="Subject Name (e.g. Economics)" value={subForm.name} onChange={(e) => setSubForm({ ...subForm, name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-          <select value={subForm.exam_category} onChange={(e) => setSubForm({ ...subForm, exam_category: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect value={subForm.exam_category} onChange={(e) => setSubForm({ ...subForm, exam_category: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="Both">Both (Rajyaseva & Combine)</option>
             <option value="MPSC Rajyaseva">MPSC Rajyaseva</option>
             <option value="MPSC Combine">MPSC Combine</option>
-          </select>
+          </PillSelect>
           <textarea rows={3} placeholder="Description (optional)" value={subForm.description} onChange={(e) => setSubForm({ ...subForm, description: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           {actionError && <p role="alert" className="text-sm text-rose-700">{actionError}</p>}
           <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : editingSubject ? "Update Subject" : "Save Subject"}</button>
@@ -361,20 +361,20 @@ export default function StudyMaterialPage() {
 
       <Modal open={showMatModal} onClose={() => setShowMatModal(false)} title={editingMaterial ? "Edit Study Material" : "Upload Study Material"} maxWidth="max-w-md">
         <form onSubmit={addMaterial} className="space-y-3 text-sm">
-          <select required value={matForm.subject_id} onChange={(e) => setMatForm({ ...matForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect required value={matForm.subject_id} onChange={(e) => setMatForm({ ...matForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <select value={matForm.topic_id} onChange={(e) => setMatForm({ ...matForm, topic_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          </PillSelect>
+          <PillSelect value={matForm.topic_id} onChange={(e) => setMatForm({ ...matForm, topic_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">No topic</option>
             {syllabusList.filter((syllabus) => syllabus.subject_id === matForm.subject_id).flatMap((syllabus) => syllabus.syllabus_topics ?? []).map((topic) => <option key={topic.id} value={topic.id}>{topic.title}</option>)}
-          </select>
+          </PillSelect>
           <input required placeholder="Material Title" value={matForm.title} onChange={(e) => setMatForm({ ...matForm, title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-          <select value={matForm.material_type} onChange={(e) => setMatForm({ ...matForm, material_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect value={matForm.material_type} onChange={(e) => setMatForm({ ...matForm, material_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="pdf">PDF Notes</option>
             <option value="notes">Text Notes</option>
             <option value="video_link">Video Lecture Link</option>
             <option value="mindmap">Mindmap</option>
-          </select>
+          </PillSelect>
           {matForm.material_type !== "video_link" && <label className="block text-xs font-medium text-slate-700">Upload document (PDF, DOC, DOCX, PPT, PPTX, TXT)
             <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" onChange={(event) => setMatFile(event.target.files?.[0] ?? null)} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs"/>
           </label>}
@@ -386,14 +386,14 @@ export default function StudyMaterialPage() {
 
       <Modal open={showSylModal} onClose={() => setShowSylModal(false)} title={editingSyllabus ? "Edit Syllabus" : "Add Syllabus & Topic"} maxWidth="max-w-md">
         <form onSubmit={addSyllabus} className="space-y-3 text-sm">
-          <select required value={sylForm.subject_id} onChange={(e) => setSylForm({ ...sylForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect required value={sylForm.subject_id} onChange={(e) => setSylForm({ ...sylForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <select value={sylForm.exam_stage} onChange={(e) => setSylForm({ ...sylForm, exam_stage: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          </PillSelect>
+          <PillSelect value={sylForm.exam_stage} onChange={(e) => setSylForm({ ...sylForm, exam_stage: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="Prelims">Prelims</option>
             <option value="Mains">Mains</option>
             <option value="Interview">Interview</option>
-          </select>
+          </PillSelect>
           <input required type="number" min="1900" max="2200" placeholder="Syllabus Year" value={sylForm.version_year} onChange={(e) => setSylForm({ ...sylForm, version_year: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           <input required placeholder="Syllabus Title" value={sylForm.title} onChange={(e) => setSylForm({ ...sylForm, title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           <input placeholder={editingSyllabus ? "Add another topic (optional)" : "Initial Topic Name"} value={sylForm.topic_title} onChange={(e) => setSylForm({ ...sylForm, topic_title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
@@ -408,7 +408,7 @@ export default function StudyMaterialPage() {
       <Modal open={showPypModal} onClose={() => setShowPypModal(false)} title={editingPaper ? "Edit Previous Year Paper" : "Upload Previous Year Paper"} maxWidth="max-w-md">
         <form onSubmit={addPyp} className="space-y-3 text-sm">
           <input required placeholder="Exam Name" value={pypForm.exam_name} onChange={(e) => setPypForm({ ...pypForm, exam_name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-          <select value={pypForm.subject_id} onChange={(e) => setPypForm({ ...pypForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">General / No subject</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name} · {subject.exam_category}</option>)}</select>
+          <PillSelect value={pypForm.subject_id} onChange={(e) => setPypForm({ ...pypForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">General / No subject</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name} · {subject.exam_category}</option>)}</PillSelect>
           <div className="grid grid-cols-2 gap-3">
             <input required type="number" min="1900" max="2200" placeholder="Year" value={pypForm.exam_year} onChange={(e) => setPypForm({ ...pypForm, exam_year: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
             <input placeholder="Paper #" value={pypForm.paper_number} onChange={(e) => setPypForm({ ...pypForm, paper_number: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Lock, KeyRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
 export default function LockersPage() {
     const [lockers, setLockers] = useState([]);
     const [allocations, setAllocations] = useState([]);
@@ -131,9 +131,9 @@ export default function LockersPage() {
         <form onSubmit={addLocker} className="space-y-3 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
-            <select required value={lockerForm.branch_id} onChange={(e) => setLockerForm({ ...lockerForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect required value={lockerForm.branch_id} onChange={(e) => setLockerForm({ ...lockerForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               {branches.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -147,11 +147,11 @@ export default function LockersPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Size</label>
-            <select value={lockerForm.size} onChange={(e) => setLockerForm({ ...lockerForm, size: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect value={lockerForm.size} onChange={(e) => setLockerForm({ ...lockerForm, size: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="small">Small</option>
               <option value="medium">Medium</option>
               <option value="large">Large</option>
-            </select>
+            </PillSelect>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowAddModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
@@ -164,17 +164,17 @@ export default function LockersPage() {
         <form onSubmit={allocateLocker} className="space-y-3 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Available Locker *</label>
-            <select required value={allocForm.locker_id} onChange={(e) => setAllocForm({ ...allocForm, locker_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect required value={allocForm.locker_id} onChange={(e) => setAllocForm({ ...allocForm, locker_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="">Select Locker...</option>
               {lockers.filter((l) => l.status === "available").map((l) => (<option key={l.id} value={l.id}>{l.branches?.code} — {l.locker_number} (₹{l.monthly_fee})</option>))}
-            </select>
+            </PillSelect>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Student *</label>
-            <select required value={allocForm.student_id} onChange={(e) => setAllocForm({ ...allocForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect required value={allocForm.student_id} onChange={(e) => setAllocForm({ ...allocForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="">Select Student...</option>
               {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

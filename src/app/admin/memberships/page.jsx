@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, CreditCard, RefreshCw, Power, Edit2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
 export default function MembershipsPage() {
     const [tab, setTab] = useState("subscriptions");
     const [plans, setPlans] = useState([]);
@@ -207,13 +207,13 @@ export default function MembershipsPage() {
               {t === "subscriptions" ? "Student Memberships" : t === "plans" ? "Membership Plans" : "Renewal History"}
             </button>))}
         </div>
-        {tab === "subscriptions" && (<select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium">
+        {tab === "subscriptions" && (<PillSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium">
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
             <option value="expired">Expired</option>
             <option value="frozen">Frozen</option>
             <option value="cancelled">Cancelled</option>
-          </select>)}
+          </PillSelect>)}
       </div>
 
       {loading ? (<LoadingState />) : tab === "plans" ? (<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -306,30 +306,30 @@ export default function MembershipsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Plan Type</label>
-              <select value={planForm.plan_type} onChange={(e) => setPlanForm({ ...planForm, plan_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={planForm.plan_type} onChange={(e) => setPlanForm({ ...planForm, plan_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="library_only">Library Only</option>
                 <option value="study_hall_only">Study Hall Only</option>
                 <option value="combined">Combined</option>
                 <option value="mpsc_premium">MPSC Premium</option>
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Branch Scope</label>
-              <select value={planForm.branch_id} onChange={(e) => setPlanForm({ ...planForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={planForm.branch_id} onChange={(e) => setPlanForm({ ...planForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="">All Branches</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}
-              </select>
+              </PillSelect>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Duration (Days)</label>
-              <select value={planForm.duration_days} onChange={(e) => setPlanForm({ ...planForm, duration_days: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={planForm.duration_days} onChange={(e) => setPlanForm({ ...planForm, duration_days: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="30">30 Days (Monthly)</option>
                 <option value="90">90 Days (Quarterly)</option>
                 <option value="180">180 Days (Half-Yearly)</option>
                 <option value="365">365 Days (Yearly)</option>
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Fee (₹) *</label>
@@ -366,17 +366,17 @@ export default function MembershipsPage() {
         <form onSubmit={assignMembership} className="space-y-3 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Approved Student *</label>
-            <select required value={assignForm.student_id} onChange={(e) => setAssignForm({ ...assignForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect required value={assignForm.student_id} onChange={(e) => setAssignForm({ ...assignForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="">Select Student...</option>
               {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Membership Plan *</label>
-            <select required value={assignForm.plan_id} onChange={(e) => setAssignForm({ ...assignForm, plan_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect required value={assignForm.plan_id} onChange={(e) => setAssignForm({ ...assignForm, plan_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="">Select Plan...</option>
               {plans.filter((p) => p.is_active).map((p) => <option key={p.id} value={p.id}>{p.name} — ₹{p.price}</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

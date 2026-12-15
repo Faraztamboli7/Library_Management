@@ -1,6 +1,164 @@
 "use client";
 import React from "react";
 import { X, Loader2, AlertTriangle } from "lucide-react";
+function getOptionText(value) {
+    if (typeof value === "string" || typeof value === "number")
+        return String(value);
+    if (Array.isArray(value))
+        return value.map(getOptionText).join("");
+    if (React.isValidElement(value))
+        return getOptionText(value.props.children);
+    return "";
+}
+function collectPillOptions(children) {
+    const options = [];
+    const visit = (nodes, groupLabel = "") => {
+        React.Children.forEach(nodes, (child) => {
+            if (!React.isValidElement(child))
+                return;
+            if (child.type === React.Fragment) {
+                visit(child.props.children, groupLabel);
+                return;
+            }
+            if (child.type === "optgroup") {
+                visit(child.props.children, child.props.label ?? groupLabel);
+                return;
+            }
+            if (child.type === "option") {
+                const label = child.props.label ?? child.props.children;
+                options.push({
+                    value: String(child.props.value ?? getOptionText(label)),
+                    label,
+                    searchText: `${groupLabel} ${getOptionText(label)}`.toLocaleLowerCase(),
+                    disabled: Boolean(child.props.disabled),
+                });
+            }
+        });
+    };
+    visit(children);
+    return options;
+}
+export function PillSelect({
+    children,
+    value,
+    onChange,
+    required = false,
+    disabled = false,
+    className = "",
+    name,
+    id,
+    "aria-label": ariaLabel,
+    "aria-labelledby": labelledBy,
+}) {
+    const groupId = React.useId();
+    const [query, setQuery] = React.useState("");
+    const allOptions = collectPillOptions(children);
+    const placeholderOption = required && allOptions[0]?.value === "" ? allOptions[0] : null;
+    const options = placeholderOption ? allOptions.slice(1) : allOptions;
+    const selectedValue = String(value ?? "");
+    const selectedOption = options.find((option) => option.value === selectedValue);
+    const searchable = options.length > 10;
+    const matchingOptions = query.trim()
+        ? options.filter((option) => option.searchText.includes(query.trim().toLocaleLowerCase()))
+        : options.slice(0, 8);
+    const visibleOptions = matchingOptions.slice(0, 12);
+    if (selectedOption && !visibleOptions.some((option) => option.value === selectedOption.value))
+        visibleOptions.unshift(selectedOption);
+    const layoutClasses = className.split(/\s+/).filter((className) =>
+        className === "w-full" || className.startsWith("max-w-") || className.startsWith("sm:max-w-") || className.startsWith("sm:min-w-")
+    );
+
+    return (
+        <div className={`min-w-0 ${layoutClasses.join(" ")}`}>
+            {searchable && (
+                <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    aria-label={`Search ${ariaLabel ?? "options"}`}
+                    placeholder={`Search ${ariaLabel ?? "options"}...`}
+                    disabled={disabled}
+                    className="mb-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15 disabled:bg-slate-50"
+                />
+            )}
+            <div className="sr-only" aria-hidden="true">
+                {options.map((option, index) => {
+                    const inputId = `${groupId}-${index}`;
+                    return (
+                        <input
+                            key={`${option.value}-${index}`}
+                            id={inputId}
+                            type="radio"
+                            name={name ?? groupId}
+                            value={option.value}
+                            checked={selectedValue === option.value}
+                            required={required}
+                            disabled={disabled || option.disabled}
+                            tabIndex={-1}
+                            onChange={(event) => onChange?.(event)}
+                        />
+                    );
+                })}
+            </div>
+            <div
+                id={id}
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label={labelledBy ? undefined : ariaLabel ?? "Select an option"}
+                aria-labelledby={labelledBy}
+            >
+                {visibleOptions.map((option) => {
+                    const optionIndex = options.indexOf(option);
+                    const isSelected = selectedValue === option.value;
+                    return (
+                        <button
+                            key={`${option.value}-${optionIndex}`}
+                            type="button"
+                            disabled={disabled || option.disabled}
+                            aria-pressed={isSelected}
+                            onClick={() => {
+                                document.getElementById(`${groupId}-${optionIndex}`)?.click();
+                                setQuery("");
+                            }}
+                            className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#01526D] disabled:cursor-not-allowed disabled:opacity-50 ${
+                                isSelected
+                                    ? "border-[#01526D] bg-[#E0F2FE] font-semibold text-[#01526D]"
+                                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+                            }`}
+                        >
+                            {option.label}
+                        </button>
+                    );
+                })}
+                {visibleOptions.length === 0 && (
+                    <span className="py-1.5 text-xs text-slate-500">No matching options.</span>
+                )}
+            </div>
+            {searchable && (
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                    {query.trim() && matchingOptions.length > visibleOptions.length
+                        ? `Showing ${visibleOptions.length} of ${matchingOptions.length} matches. Refine your search.`
+                        : !query.trim() && options.length > visibleOptions.length
+                            ? `Showing the first ${visibleOptions.length} options. Search to find more.`
+                            : null}
+                </p>
+            )}
+            {required && !options.length && (
+                <input
+                    type="text"
+                    required
+                    value=""
+                    readOnly
+                    aria-label={ariaLabel ?? "Required selection"}
+                    className="sr-only"
+                />
+            )}
+            {placeholderOption && !selectedOption && (
+                <p className="mt-1.5 text-[11px] text-slate-500">{getOptionText(placeholderOption.label)}</p>
+            )}
+        </div>
+    );
+}
 export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "blue", }) {
     const palette = {
         blue: "bg-[#E0F2FE] text-[#01526D] border-[#BAE6FD]",

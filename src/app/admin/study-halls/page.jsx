@@ -1,10 +1,11 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Layers, Wrench, RefreshCw } from "lucide-react";
+import { Plus, Layers, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
+import SeatMapFilters from "@/components/SeatMapFilters";
 export default function StudyHallsPage() {
     const [branches, setBranches] = useState([]);
     const [floors, setFloors] = useState([]);
@@ -267,29 +268,18 @@ export default function StudyHallsPage() {
             </button>
           </div>}/>
 
-      {/* Legend & Filters */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-emerald-500"/> Available</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-rose-500"/> Occupied (Checked-In)</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-amber-400"/> Booked / Allocated</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-slate-400"/> Maintenance</span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={branchFilter} onChange={(e) => { setBranchFilter(e.target.value); setHallFilter("all"); }} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">
-            <option value="all">All Branches</option>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
-          </select>
-          <select value={hallFilter} onChange={(e) => setHallFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">
-            <option value="all">All Study Halls</option>
-            {halls.filter((h) => branchFilter === "all" || h.branch_id === branchFilter).map((h) => (<option key={h.id} value={h.id}>{h.branches?.code} — {h.name}</option>))}
-          </select>
-          <button onClick={loadData} className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50" title="Refresh">
-            <RefreshCw className="h-3.5 w-3.5"/>
-          </button>
-        </div>
-      </div>
+      <SeatMapFilters
+        branches={branches}
+        branchFilter={branchFilter}
+        onBranchChange={(event) => {
+          setBranchFilter(event.target.value);
+          setHallFilter("all");
+        }}
+        halls={halls.filter((hall) => branchFilter === "all" || hall.branch_id === branchFilter)}
+        hallFilter={hallFilter}
+        onHallChange={(event) => setHallFilter(event.target.value)}
+        onRefresh={loadData}
+      />
 
       {loading ? (
         <LoadingState />
@@ -340,7 +330,7 @@ export default function StudyHallsPage() {
           {floorError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{floorError}</p>}
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
-            <select required value={floorForm.branch_id} onChange={async (e) => {
+            <PillSelect required value={floorForm.branch_id} onChange={async (e) => {
               const branchId = e.target.value;
               const { data, error } = await createClient().from("floors").select("branch_id, floor_number").eq("branch_id", branchId);
               if (error) {
@@ -352,7 +342,7 @@ export default function StudyHallsPage() {
               setFloorForm((current) => ({ ...current, branch_id: branchId, floor_number: String(nextFloorNumber(branchId, data ?? [])) }));
             }} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -398,10 +388,10 @@ export default function StudyHallsPage() {
         <form onSubmit={createSeats} className="space-y-3 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Study Hall *</label>
-            <select required value={seatForm.study_hall_id} onChange={(e) => setSeatForm({ ...seatForm, study_hall_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect required value={seatForm.study_hall_id} onChange={(e) => setSeatForm({ ...seatForm, study_hall_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="">Select Hall...</option>
               {halls.map((h) => <option key={h.id} value={h.id}>{h.branches?.code} — {h.name}</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
@@ -419,11 +409,11 @@ export default function StudyHallsPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Seat Type</label>
-            <select value={seatForm.seat_type} onChange={(e) => setSeatForm({ ...seatForm, seat_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect value={seatForm.seat_type} onChange={(e) => setSeatForm({ ...seatForm, seat_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="regular">Regular</option>
               <option value="power_outlet">Power Outlet</option>
               <option value="cabin">Cabin</option>
-            </select>
+            </PillSelect>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowSeatModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>

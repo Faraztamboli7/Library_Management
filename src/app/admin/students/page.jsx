@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Search, Eye, CheckCircle2, XCircle, Clock, GraduationCap, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
 export default function StudentsPage() {
     const [tab, setTab] = useState("all");
     const [students, setStudents] = useState([]);
@@ -200,20 +200,20 @@ export default function StudentsPage() {
               <Search className="h-4 w-4 text-slate-400"/>
               <input type="text" placeholder="Name, ID, or Mobile..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none"/>
             </div>
-            <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
+            <PillSelect value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
               <option value="all">All Branches</option>
               {branches.map((b) => (<option key={b.id} value={b.id}>{b.code} — {b.name}</option>))}
-            </select>
-            <select value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
+            </PillSelect>
+            <PillSelect value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
               <option value="all">All Batches</option>
               {batches.map((bt) => (<option key={bt.id} value={bt.id}>{bt.name}</option>))}
-            </select>
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
+            </PillSelect>
+            <PillSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
               <option value="all">All Statuses</option>
               <option value="approved">Approved</option>
               <option value="pending">Pending</option>
               <option value="rejected">Rejected</option>
-            </select>
+            </PillSelect>
           </div>
 
           {loading ? (<LoadingState />) : filteredStudents.length === 0 ? (<EmptyState title="No students match your filters"/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">

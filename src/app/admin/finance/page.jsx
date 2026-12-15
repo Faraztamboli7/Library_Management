@@ -4,7 +4,7 @@ import { Plus, IndianRupee, TrendingDown, TrendingUp, FileSpreadsheet, FileText 
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
 import { exportToExcel, exportToPDF } from "@/lib/export";
-import { PageHeader, StatCard, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatCard, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function FinancePage() {
     const [tab, setTab] = useState("payments");
     const [payments, setPayments] = useState([]);
@@ -154,10 +154,10 @@ export default function FinancePage() {
               {t === "pending" ? "Pending Fines" : t}
             </button>))}
         </div>
-        <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs">
+        <PillSelect value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs">
           <option value="all">All Branches</option>
           {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
-        </select>
+        </PillSelect>
       </div>
 
       {loading ? (<LoadingState />) : tab === "payments" ? (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
@@ -246,21 +246,21 @@ export default function FinancePage() {
         <form onSubmit={addPayment} className="space-y-3 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
-            <select required value={payForm.branch_id} onChange={(e) => setPayForm({ ...payForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect required value={payForm.branch_id} onChange={(e) => setPayForm({ ...payForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Student (Optional)</label>
-            <select value={payForm.student_id} onChange={(e) => setPayForm({ ...payForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect value={payForm.student_id} onChange={(e) => setPayForm({ ...payForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="">Select Student...</option>
               {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Purpose *</label>
-              <select value={payForm.payment_for} onChange={(e) => setPayForm({ ...payForm, payment_for: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={payForm.payment_for} onChange={(e) => setPayForm({ ...payForm, payment_for: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="membership">Membership Fee</option>
                 <option value="seat">Seat Charge</option>
                 <option value="locker">Locker Charge</option>
@@ -268,7 +268,7 @@ export default function FinancePage() {
                 <option value="book_rental">Book Rental</option>
                 <option value="book_fine">Late Fine</option>
                 <option value="other">Other Income</option>
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Amount (₹) *</label>
@@ -278,16 +278,16 @@ export default function FinancePage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Method</label>
-              <select value={payForm.payment_method_id} onChange={(e) => setPayForm({ ...payForm, payment_method_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={payForm.payment_method_id} onChange={(e) => setPayForm({ ...payForm, payment_method_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 {methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Mode</label>
-              <select value={payForm.payment_mode} onChange={(e) => setPayForm({ ...payForm, payment_mode: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={payForm.payment_mode} onChange={(e) => setPayForm({ ...payForm, payment_mode: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="online">Online</option>
                 <option value="offline">Offline</option>
-              </select>
+              </PillSelect>
             </div>
           </div>
           <div>
@@ -306,14 +306,14 @@ export default function FinancePage() {
         <form onSubmit={addExpense} className="space-y-3 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
-            <select required value={expForm.branch_id} onChange={(e) => setExpForm({ ...expForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect required value={expForm.branch_id} onChange={(e) => setExpForm({ ...expForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
-            </select>
+            </PillSelect>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Category</label>
-              <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+              <PillSelect value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="rent">Rent</option>
                 <option value="electricity">Electricity</option>
                 <option value="wifi">Wi-Fi</option>
@@ -321,7 +321,7 @@ export default function FinancePage() {
                 <option value="books">Book Purchases</option>
                 <option value="salary">Staff Salary</option>
                 <option value="misc">Other</option>
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Amount (₹) *</label>

@@ -4,8 +4,9 @@ import { Plus, CheckCircle2, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
+import SeatMapFilters from "@/components/SeatMapFilters";
 export default function StaffStudyHallsPage() {
     const { branchId, ctx } = useStaffContext();
     const [halls, setHalls] = useState([]);
@@ -16,6 +17,8 @@ export default function StaffStudyHallsPage() {
     const [loading, setLoading] = useState(true);
     const [selectedSeat, setSelectedSeat] = useState(null);
     const [showAlloc, setShowAlloc] = useState(false);
+    const [activeTab, setActiveTab] = useState("matrix");
+    const [hallFilter, setHallFilter] = useState("all");
     const [errorMsg, setErrorMsg] = useState("");
     const [allocForm, setAllocForm] = useState({
         seat_id: "",
@@ -95,13 +98,20 @@ export default function StaffStudyHallsPage() {
         }
         loadData();
     };
+    const filteredHalls = halls.filter((hall) => hallFilter === "all" || hall.id === hallFilter);
+    const activeBranch = ctx?.branches?.find((branch) => branch.id === branchId);
     const selectedAlloc = selectedSeat ? allocations.find((a) => a.seat_id === selectedSeat.id) : null;
     return (<div className="space-y-6">
-      <PageHeader title="Branch Study Halls & Seat Matrix" description="Allocate seats, manage seat change requests, and monitor live occupancy (double-booking protected)" actions={<button onClick={() => { setErrorMsg(""); setShowAlloc(true); }} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
+      <PageHeader title="Study Halls & Seats" actions={activeTab === "matrix" && <button onClick={() => { setErrorMsg(""); setShowAlloc(true); }} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
             <Plus className="h-4 w-4"/> Allocate Seat
           </button>}/>
 
-      {requests.length > 0 && (<div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+      <div role="tablist" aria-label="Study hall and seat management sections" className="flex w-full max-w-[360px] gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+        <button type="button" role="tab" aria-selected={activeTab === "matrix"} onClick={() => setActiveTab("matrix")} className={`inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "matrix" ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>Seat Matrix</button>
+        <button type="button" role="tab" aria-selected={activeTab === "requests"} onClick={() => setActiveTab("requests")} className={`inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "requests" ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>Seat Change Requests{requests.length > 0 ? ` (${requests.length})` : ""}</button>
+      </div>
+
+      {activeTab === "requests" && (loading ? <LoadingState /> : requests.length > 0 ? (<div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
           <h3 className="text-xs font-bold uppercase text-amber-900">Pending Seat Change Requests ({requests.length})</h3>
           {requests.map((r) => (<div key={r.id} className="flex items-center justify-between rounded-lg bg-white p-3 text-xs">
               <span><strong>{r.students?.users?.full_name}</strong> requests Seat <strong>{r.seats?.seat_number}</strong> — {r.reason}</span>
@@ -110,18 +120,27 @@ export default function StaffStudyHallsPage() {
                 <button onClick={() => handleSeatChange(r, false)} className="inline-flex items-center gap-1 rounded bg-rose-600 px-2.5 py-1 text-white"><XCircle className="h-3.5 w-3.5"/> Reject</button>
               </div>
             </div>))}
-        </div>)}
+        </div>) : <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">There are no pending seat change requests.</div>)}
 
-      {loading ? (
-        <LoadingState />
-      ) : (
-        <SeatFloorMap
+      {activeTab === "matrix" && <>
+        <SeatMapFilters
+          branchLabel={activeBranch ? `${activeBranch.code} — ${activeBranch.name}` : "Current Branch"}
           halls={halls}
-          seats={seats}
-          getVisualState={getVisualState}
-          onSeatSelect={(seat, visualState) => setSelectedSeat({ ...seat, visualState })}
+          hallFilter={hallFilter}
+          onHallChange={(event) => setHallFilter(event.target.value)}
+          onRefresh={loadData}
         />
-      )}
+        {loading ? (
+          <LoadingState />
+        ) : (
+          <SeatFloorMap
+            halls={filteredHalls}
+            seats={seats}
+            getVisualState={getVisualState}
+            onSeatSelect={(seat, visualState) => setSelectedSeat({ ...seat, visualState })}
+          />
+        )}
+      </>}
 
       <Modal open={!!selectedSeat} onClose={() => setSelectedSeat(null)} title={selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Seat"} maxWidth="max-w-md">
         {selectedSeat && (<div className="space-y-3 text-xs">
@@ -148,14 +167,14 @@ export default function StaffStudyHallsPage() {
       <Modal open={showAlloc} onClose={() => setShowAlloc(false)} title="Allocate Seat (Active Members Only)" maxWidth="max-w-md">
         <form onSubmit={allocateSeat} className="space-y-3 text-sm">
           {errorMsg && <div className="rounded bg-rose-50 p-2 text-xs text-rose-700">{errorMsg}</div>}
-          <select required value={allocForm.seat_id} onChange={(e) => setAllocForm({ ...allocForm, seat_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect required value={allocForm.seat_id} onChange={(e) => setAllocForm({ ...allocForm, seat_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Seat...</option>
             {seats.filter((s) => s.current_status !== "maintenance").map((s) => (<option key={s.id} value={s.id}>{s.seat_number} ({s.study_halls?.name})</option>))}
-          </select>
-          <select required value={allocForm.student_id} onChange={(e) => setAllocForm({ ...allocForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          </PillSelect>
+          <PillSelect required value={allocForm.student_id} onChange={(e) => setAllocForm({ ...allocForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Approved Student...</option>
             {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </select>
+          </PillSelect>
           <div className="grid grid-cols-2 gap-3">
             <input type="date" required value={allocForm.start_date} onChange={(e) => setAllocForm({ ...allocForm, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
             <input type="date" required value={allocForm.end_date} onChange={(e) => setAllocForm({ ...allocForm, end_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Building2, GraduationCap, Clock, Users, BookOpen, Armchair, CreditCard, TrendingUp, Bell, ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
-import { StatCard, PageHeader, LoadingState } from "@/components/ui";
+import { StatCard, PageHeader, LoadingState, PillSelect } from "@/components/ui";
 export default function AdminDashboardPage() {
     const [preset, setPreset] = useState("monthly");
     const [activeRange, setActiveRange] = useState({ preset: "monthly" });
@@ -207,14 +207,14 @@ export default function AdminDashboardPage() {
       <PageHeader title="Library overview" description="One clear view of branch activity, collections, and finances." actions={
         <div className="w-full space-y-2 sm:w-auto">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-            <label htmlFor="dashboard-date-range" className="text-xs font-medium text-slate-600">Select Date Range</label>
-            <select id="dashboard-date-range" value={preset} onChange={(event) => handlePresetChange(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15 sm:min-w-44">
+            <label id="dashboard-date-range-label" className="text-xs font-medium text-slate-600">Select Date Range</label>
+            <PillSelect id="dashboard-date-range" aria-labelledby="dashboard-date-range-label" value={preset} onChange={(event) => handlePresetChange(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15 sm:min-w-44">
               <option value="today">Today</option>
               <option value="weekly">This Week</option>
               <option value="monthly">This Month</option>
               <option value="all">All Time</option>
               <option value="custom">Custom Date Range</option>
-            </select>
+            </PillSelect>
           </div>
           {preset === "custom" && <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(130px,1fr)_minmax(130px,1fr)_auto] sm:items-end">
             <label className="block text-xs font-medium text-slate-600">Start Date

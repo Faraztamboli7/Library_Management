@@ -5,7 +5,7 @@ import { IndianRupee, Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { exportToPDF } from "@/lib/export";
-import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState, PillSelect } from "@/components/ui";
 
 export default function StudentPaymentsPage() {
   const { ctx } = useStudentContext();
@@ -77,9 +77,9 @@ export default function StudentPaymentsPage() {
         title="Payments & Receipts"
         description="Pay pending fines online and download invoices & payment receipts"
         actions={
-          <select value={selectedMethod} onChange={(e) => setSelectedMethod(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+          <PillSelect value={selectedMethod} onChange={(e) => setSelectedMethod(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
             {methods.map((m) => <option key={m.id} value={m.id}>Pay via {m.name}</option>)}
-          </select>
+          </PillSelect>
         }
       />
 

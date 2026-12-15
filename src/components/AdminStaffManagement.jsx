@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Search, Edit2, Eye, Power, Building2, IndianRupee, KeyRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
 const DESIGNATIONS = [
     { value: "Librarian", label: "Librarian" },
     { value: "Assistant Librarian", label: "Assistant Librarian" },
@@ -389,12 +389,12 @@ export default function AdminStaffManagement() {
           <Search className="h-4 w-4 text-slate-400"/>
           <input type="text" placeholder="Search by staff name, employee code, or phone..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none"/>
         </div>
-        <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700">
+        <PillSelect value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700">
           <option value="all">All Branches</option>
           {branches.filter((b) => b.is_active).map((b) => (<option key={b.id} value={b.id}>
               {b.code} — {b.name}
             </option>))}
-        </select>
+        </PillSelect>
       </div>
 
       {loading ? (<LoadingState />) : filtered.length === 0 ? (<EmptyState title="No staff found" description="Add staff members and assign them to branches."/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
@@ -499,15 +499,15 @@ export default function AdminStaffManagement() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Role / Designation *</label>
-              <select value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <PillSelect value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 {DESIGNATIONS.map((d) => (<option key={d.value} value={d.value}>{d.label}</option>))}
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Primary Branch *</label>
-              <select required value={form.primary_branch_id} onChange={(e) => setForm({ ...form, primary_branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <PillSelect required value={form.primary_branch_id} onChange={(e) => setForm({ ...form, primary_branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 {branches.filter((b) => b.is_active || (editing && (b.id === form.primary_branch_id || form.assigned_branch_ids.includes(b.id)))).map((b) => (<option key={b.id} value={b.id}>{b.code} — {b.name}{b.is_active ? "" : " (Inactive)"}</option>))}
-              </select>
+              </PillSelect>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -522,12 +522,12 @@ export default function AdminStaffManagement() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Employment Status *</label>
-            <select required value={form.employment_status} onChange={(e) => setForm({ ...form, employment_status: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <PillSelect required value={form.employment_status} onChange={(e) => setForm({ ...form, employment_status: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
               <option value="active">Active</option>
               <option value="on_leave">On leave</option>
               <option value="resigned">Resigned</option>
               <option value="terminated">Terminated</option>
-            </select>
+            </PillSelect>
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-700">Authorized Branches</label>

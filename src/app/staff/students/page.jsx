@@ -4,7 +4,7 @@ import { Plus, Search, Eye, Edit2, ImagePlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
 
 const getStudentSaveError = (error) => {
     const message = error?.message ?? "Could not save student.";
@@ -297,16 +297,16 @@ export default function StaffStudentsPage() {
           <Search className="h-4 w-4 text-slate-400"/>
           <input placeholder="Search Name, ID, or Mobile..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none"/>
         </div>
-        <select value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
+        <PillSelect value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
           <option value="all">All Batches</option>
           {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
+        </PillSelect>
+        <PillSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
           <option value="all">All Statuses</option>
           <option value="pending">Pending</option>
           <option value="approved">Approved</option>
           <option value="rejected">Rejected</option>
-        </select>
+        </PillSelect>
       </div>
 
       {loading ? (<LoadingState />) : filtered.length === 0 ? (<EmptyState title="No students in this branch"/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
@@ -385,17 +385,19 @@ export default function StaffStudentsPage() {
               <label className="space-y-1 text-xs font-medium text-slate-600">Enrollment ID *
                 <input required disabled={!!editing} placeholder="Enrollment ID" value={form.enrollment_no} onChange={(e) => setForm({ ...form, enrollment_no: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"/>
               </label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">Gender
-                <select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <div className="space-y-1 text-xs font-medium text-slate-600">
+                <p>Gender</p>
+                <PillSelect aria-label="Gender" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full">
                   <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
-                </select>
-              </label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">Batch
-                <select value={form.batch_id} onChange={(e) => setForm({ ...form, batch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </PillSelect>
+              </div>
+              <div className="space-y-1 text-xs font-medium text-slate-600">
+                <p>Batch</p>
+                <PillSelect aria-label="Batch" value={form.batch_id} onChange={(e) => setForm({ ...form, batch_id: e.target.value })} className="w-full">
                   <option value="">Select batch (optional)</option>
                   {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-              </label>
+                </PillSelect>
+              </div>
               <label className="space-y-1 text-xs font-medium text-slate-600">Exam category
                 <input required placeholder="Exam category" value={form.target_exam} onChange={(e) => setForm({ ...form, target_exam: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
               </label>
@@ -411,14 +413,14 @@ export default function StaffStudentsPage() {
             </div>
           </div>
           {!editing && (<div className="grid grid-cols-2 gap-3">
-              <select value={form.requested_plan_id} onChange={(e) => setForm({ ...form, requested_plan_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <PillSelect value={form.requested_plan_id} onChange={(e) => setForm({ ...form, requested_plan_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="">Requested membership plan (optional)</option>
                 {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              </PillSelect>
               <div className="grid grid-cols-[auto_1fr] gap-2">
-                <select value={form.doc_type} onChange={(e) => setForm({ ...form, doc_type: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-2 text-xs">
+                <PillSelect value={form.doc_type} onChange={(e) => setForm({ ...form, doc_type: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-2 text-xs">
                   <option value="aadhaar">Aadhaar</option><option value="id_card">ID card</option><option value="marksheet">Marksheet</option><option value="other">Other</option>
-                </select>
+                </PillSelect>
                 <input type="url" placeholder="Document URL (optional)" value={form.doc_url} onChange={(e) => setForm({ ...form, doc_url: e.target.value })} className="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
               </div>
             </div>)}

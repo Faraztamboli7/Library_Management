@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { exportToPDF } from "@/lib/export";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatCard, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatCard, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function StaffPaymentsPage() {
     const { branchId, ctx } = useStaffContext();
     const [payments, setPayments] = useState([]);
@@ -175,28 +175,28 @@ export default function StaffPaymentsPage() {
       <Modal open={showCollect} onClose={() => setShowCollect(false)} title="Collect Payment" maxWidth="max-w-md">
         <form onSubmit={collectPayment} className="space-y-3 text-sm">
           {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
-          <select required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Student...</option>
             {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </select>
+          </PillSelect>
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.payment_for} onChange={(e) => setForm({ ...form, payment_for: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect value={form.payment_for} onChange={(e) => setForm({ ...form, payment_for: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
               <option value="membership">Membership Fee</option>
               <option value="locker">Locker Charge</option>
               <option value="book_rental">Book Rental</option>
               <option value="book_fine">Late Fine</option>
               <option value="other">Other</option>
-            </select>
+            </PillSelect>
             <input type="number" required min="1" placeholder="Amount (₹)" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.payment_method_id} onChange={(e) => setForm({ ...form, payment_method_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect value={form.payment_method_id} onChange={(e) => setForm({ ...form, payment_method_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
               {methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-            <select value={form.payment_mode} onChange={(e) => setForm({ ...form, payment_mode: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
+            </PillSelect>
+            <PillSelect value={form.payment_mode} onChange={(e) => setForm({ ...form, payment_mode: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
               <option value="offline">Cash / Offline</option>
               <option value="online">UPI / Online</option>
-            </select>
+            </PillSelect>
           </div>
           <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Record & Generate Receipt</button>
         </form>

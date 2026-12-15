@@ -4,7 +4,7 @@ import { CreditCard, RefreshCw, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function StaffMembershipsPage() {
     const { branchId, ctx } = useStaffContext();
     const [plans, setPlans] = useState([]);
@@ -173,18 +173,18 @@ export default function StaffMembershipsPage() {
       <Modal open={showAssign} onClose={() => setShowAssign(false)} title="Activate Membership (Approved Students Only)" maxWidth="max-w-md">
         <form onSubmit={assignAndActivate} className="space-y-3 text-sm">
           {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
-          <select required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <PillSelect required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Approved Student...</option>
             {approvedStudents.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </select>
-          <select required value={form.plan_id} onChange={(e) => setForm({ ...form, plan_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+          </PillSelect>
+          <PillSelect required value={form.plan_id} onChange={(e) => setForm({ ...form, plan_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">Select Plan...</option>
             {plans.map((p) => <option key={p.id} value={p.id}>{p.name} — ₹{p.price}</option>)}
-          </select>
+          </PillSelect>
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.payment_method_id} onChange={(e) => setForm({ ...form, payment_method_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
+            <PillSelect value={form.payment_method_id} onChange={(e) => setForm({ ...form, payment_method_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
               {methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
+            </PillSelect>
             <input type="date" required value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
           <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">

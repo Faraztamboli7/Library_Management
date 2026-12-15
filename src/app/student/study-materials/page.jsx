@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Search, Bookmark, CheckCircle2, FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
-import { PageHeader, LoadingState, EmptyState } from "@/components/ui";
+import { PageHeader, LoadingState, EmptyState, PillSelect } from "@/components/ui";
 
 export default function StudentStudyMaterialsPage() {
   const { ctx } = useStudentContext();
@@ -62,10 +62,10 @@ export default function StudentStudyMaterialsPage() {
           <Search className="h-4 w-4 text-slate-400" />
           <input placeholder="Search materials..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none" />
         </div>
-        <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">
+        <PillSelect value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">
           <option value="all">All Subjects</option>
           {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+        </PillSelect>
       </div>
 
       {loading ? <LoadingState /> : filtered.length === 0 ? <EmptyState title="No study materials available yet" /> : (

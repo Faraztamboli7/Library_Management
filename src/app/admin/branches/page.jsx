@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Building2, Plus, Search, Edit2, Eye, Power, Clock, Calendar, MapPin, Phone, Users, BookOpen, Armchair, IndianRupee, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, ConfirmDialog } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, ConfirmDialog, PillSelect } from "@/components/ui";
 import AdminStaffManagement from "@/components/AdminStaffManagement";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const createDraftKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -356,11 +356,11 @@ export default function BranchesPage() {
           <Search className="h-4 w-4 shrink-0 text-slate-400"/>
           <input type="text" placeholder="Search by branch name, code, or city..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none"/>
         </div>
-        <select aria-label="Filter branches by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+        <PillSelect aria-label="Filter branches by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
           <option value="all">All statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </select>
+        </PillSelect>
       </div>
 
       {loading ? (<LoadingState />) : filtered.length === 0 ? (<EmptyState title="No branches found" description="Adjust your search or filters, or create a branch to get started."/>) : (<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -454,17 +454,17 @@ export default function BranchesPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Branch Manager</label>
-              <select value={form.manager_staff_id} onChange={(e) => setForm({ ...form, manager_staff_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <PillSelect value={form.manager_staff_id} onChange={(e) => setForm({ ...form, manager_staff_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="">Not assigned</option>
                 {branchStaff.map((staff) => <option key={staff.id} value={staff.id}>{staff.users?.full_name} · {staff.designation}</option>)}
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Branch Status</label>
-              <select value={form.is_active ? "active" : "inactive"} onChange={(e) => setForm({ ...form, is_active: e.target.value === "active" })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <PillSelect value={form.is_active ? "active" : "inactive"} onChange={(e) => setForm({ ...form, is_active: e.target.value === "active" })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
-              </select>
+              </PillSelect>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -554,13 +554,14 @@ export default function BranchesPage() {
                             <label className="block text-xs font-medium text-slate-700">Number of Seats to Generate
                               <input type="number" readOnly value={hall.seat_count} className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600"/>
                             </label>
-                            <label className="block text-xs font-medium text-slate-700">Seat Type
-                              <select value={hall.seat_type} onChange={(event) => updateHallDraft(floor.key, hall.key, { seat_type: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <div className="space-y-1 text-xs font-medium text-slate-700">
+                              <p>Seat Type</p>
+                              <PillSelect aria-label="Seat Type" value={hall.seat_type} onChange={(event) => updateHallDraft(floor.key, hall.key, { seat_type: event.target.value })} className="w-full">
                                 <option value="regular">Regular</option>
                                 <option value="power_outlet">Power Outlet</option>
                                 <option value="cabin">Cabin</option>
-                              </select>
-                            </label>
+                              </PillSelect>
+                            </div>
                           </div>
                           {preview.length > 0 && <div className="space-y-1">
                             <p className="text-[11px] font-medium text-slate-600">Seat preview</p>

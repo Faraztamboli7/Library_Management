@@ -1,11 +1,11 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, IndianRupee, Printer } from "lucide-react";
+import { Plus, IndianRupee, Printer, Check, Banknote, CreditCard, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { exportToPDF } from "@/lib/export";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatCard, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, StatCard, StatusBadge, Modal, LoadingState } from "@/components/ui";
 export default function StaffPaymentsPage() {
     const { branchId, ctx } = useStaffContext();
     const [payments, setPayments] = useState([]);
@@ -121,6 +121,17 @@ export default function StaffPaymentsPage() {
     const downloadReceipt = (p) => {
         exportToPDF(`Payment Receipt - ${p.gateway_transaction_id ?? p.id.slice(0, 8)}`, `receipt_${p.id.slice(0, 8)}`, ["Receipt ID", "Student", "Purpose", "Method", "Amount (INR)", "Date"], [[p.gateway_transaction_id ?? p.id.slice(0, 8), p.students?.users?.full_name ?? "Student", p.payment_for, p.payment_methods?.name ?? "", p.amount, p.paid_at?.slice(0, 10)]]);
     };
+    const paymentOptions = methods.filter((method) => method.is_online === (form.payment_mode === "online"));
+    const choosePaymentMode = (payment_mode) => {
+        const nextOptions = methods.filter((method) => method.is_online === (payment_mode === "online"));
+        setForm((current) => ({
+            ...current,
+            payment_mode,
+            payment_method_id: nextOptions.some((method) => String(method.id) === current.payment_method_id)
+                ? current.payment_method_id
+                : String(nextOptions[0]?.id ?? ""),
+        }));
+    };
     const today = new Date().toISOString().slice(0, 10);
     const todayTotal = payments.filter((p) => p.status === "completed" && p.paid_at?.slice(0, 10) === today).reduce((s, p) => s + Number(p.amount), 0);
     return (<div className="space-y-6">
@@ -172,33 +183,75 @@ export default function StaffPaymentsPage() {
           </table>
         </div>)}
 
-      <Modal open={showCollect} onClose={() => setShowCollect(false)} title="Collect Payment" maxWidth="max-w-md">
-        <form onSubmit={collectPayment} className="space-y-3 text-sm">
-          {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
-          <PillSelect required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">Select Student...</option>
-            {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </PillSelect>
-          <div className="grid grid-cols-2 gap-3">
-            <PillSelect value={form.payment_for} onChange={(e) => setForm({ ...form, payment_for: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
-              <option value="membership">Membership Fee</option>
-              <option value="locker">Locker Charge</option>
-              <option value="book_rental">Book Rental</option>
-              <option value="book_fine">Late Fine</option>
-              <option value="other">Other</option>
-            </PillSelect>
-            <input type="number" required min="1" placeholder="Amount (₹)" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
+      <Modal open={showCollect} onClose={() => setShowCollect(false)} title="Collect Payment" maxWidth="max-w-2xl">
+        <form onSubmit={collectPayment} className="space-y-5 text-sm">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Student</p>
+            <p className="mt-1 text-xs text-slate-500">Choose who this payment is for.</p>
+            <div className="mt-3 grid max-h-44 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+              {students.map((student) => {
+                const selected = form.student_id === student.id;
+                return <button key={student.id} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, student_id: student.id }))} className={`flex min-w-0 items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? "border-[#01526D] bg-sky-50 text-[#01445B] ring-1 ring-[#01526D]/15" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
+                  <span className="min-w-0"><span className="block truncate text-xs font-semibold">{student.users?.full_name ?? "Unnamed student"}</span><span className="mt-0.5 block truncate text-[11px] text-slate-500">{student.enrollment_no}</span></span>
+                  {selected && <Check className="h-4 w-4 shrink-0 text-[#01526D]" />}
+                </button>;
+              })}
+            </div>
+            {!students.length && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">No students are available for this branch.</p>}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <PillSelect value={form.payment_method_id} onChange={(e) => setForm({ ...form, payment_method_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
-              {methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </PillSelect>
-            <PillSelect value={form.payment_mode} onChange={(e) => setForm({ ...form, payment_mode: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
-              <option value="offline">Cash / Offline</option>
-              <option value="online">UPI / Online</option>
-            </PillSelect>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <fieldset>
+              <legend className="text-xs font-semibold uppercase tracking-wide text-slate-700">Payment category</legend>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {[["membership", "Membership fee"], ["locker", "Locker charge"], ["book_rental", "Book rental"], ["book_fine", "Late fine"], ["other", "Other"]].map(([value, label]) => {
+                  const selected = form.payment_for === value;
+                  return <button key={value} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, payment_for: value }))} className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${selected ? "border-[#01526D] bg-[#01526D] text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"}`}>{label}</button>;
+                })}
+              </div>
+            </fieldset>
+
+            <div>
+              <label htmlFor="payment-amount" className="text-xs font-semibold uppercase tracking-wide text-slate-700">Amount</label>
+              <div className="mt-3 flex min-h-[148px] items-center rounded-xl border border-slate-200 bg-slate-50 px-4 transition-colors focus-within:border-[#01526D] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#01526D]/10">
+                <IndianRupee className="mr-2 h-5 w-5 shrink-0 text-slate-400" />
+                <input id="payment-amount" type="number" required min="1" step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => setForm((current) => ({ ...current, amount: e.target.value }))} className="w-full border-0 bg-transparent text-2xl font-semibold text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0" />
+              </div>
+              <p className="mt-2 text-[11px] text-slate-500">Enter the amount received.</p>
+            </div>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white">Record & Generate Receipt</button>
+
+          <fieldset>
+            <legend className="text-xs font-semibold uppercase tracking-wide text-slate-700">Payment mode</legend>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {[["offline", "Cash / Offline", "Record cash or an offline payment", Banknote], ["online", "UPI / Online", "Record a digital payment", Smartphone]].map(([value, label, description, Icon]) => {
+                const selected = form.payment_mode === value;
+                return <button key={value} type="button" aria-pressed={selected} onClick={() => choosePaymentMode(value)} className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${selected ? "border-[#01526D] bg-sky-50 ring-1 ring-[#01526D]/15" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
+                  <span className={`rounded-lg p-2 ${selected ? "bg-[#01526D] text-white" : "bg-slate-100 text-slate-500"}`}><Icon className="h-4 w-4" /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800">{label}</span><span className="mt-0.5 block text-[11px] text-slate-500">{description}</span></span>
+                  {selected && <Check className="h-4 w-4 shrink-0 text-[#01526D]" />}
+                </button>;
+              })}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-xs font-semibold uppercase tracking-wide text-slate-700">Payment method</legend>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {paymentOptions.map((method) => {
+                const selected = form.payment_method_id === String(method.id);
+                return <button key={method.id} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, payment_method_id: String(method.id) }))} className={`flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${selected ? "border-[#01526D] bg-[#01526D] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"}`}><CreditCard className="h-3.5 w-3.5" />{method.name}</button>;
+              })}
+            </div>
+            {!paymentOptions.length && <p className="mt-2 text-xs text-rose-600">No payment methods are configured for this mode.</p>}
+          </fieldset>
+
+          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-700">Notes <span className="font-normal normal-case text-slate-400">(optional)</span>
+            <textarea rows={2} value={form.notes} onChange={(e) => setForm((current) => ({ ...current, notes: e.target.value }))} placeholder="Add a reference or short note" className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal normal-case text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/10" />
+          </label>
+
+          {formError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
+          <button type="submit" disabled={!students.length || !paymentOptions.length} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#01526D] py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#013F55] disabled:cursor-not-allowed disabled:opacity-50"><Check className="h-4 w-4" /> Record payment & generate receipt</button>
         </form>
       </Modal>
     </div>);

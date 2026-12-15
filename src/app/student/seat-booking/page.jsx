@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ArrowRightLeft, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
-import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState, PillSelect } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
 import SeatMapFilters from "@/components/SeatMapFilters";
 
@@ -26,7 +26,6 @@ export default function StudentSeatBookingPage() {
     allocation_type: "monthly_allocation",
   });
   const [changeReason, setChangeReason] = useState("");
-  const [showChangeModal, setShowChangeModal] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -37,8 +36,8 @@ export default function StudentSeatBookingPage() {
     const today = new Date().toISOString().slice(0, 10);
 
     const [hlRes, stRes, alRes, myAlRes, memRes] = await Promise.all([
-      supabase.from("study_halls").select("*, floors(floor_number, name)").eq("branch_id", ctx.branchId).is("deleted_at", null),
-      supabase.from("seats").select("*, study_halls(name, floors(name))").eq("branch_id", ctx.branchId).is("deleted_at", null).order("seat_number"),
+      supabase.from("study_halls").select("*, branches(code, name), floors(floor_number, name)").eq("branch_id", ctx.branchId).is("deleted_at", null),
+      supabase.from("seats").select("*, branches(code, name), study_halls(name, floors(floor_number, name))").eq("branch_id", ctx.branchId).is("deleted_at", null).order("seat_number"),
       supabase.from("seat_allocations").select("id, seat_id, status, start_date, end_date").eq("branch_id", ctx.branchId).in("status", ["booked", "active"]).gte("end_date", today),
       supabase.from("seat_allocations").select("*, seats(seat_number, study_halls(name))").eq("student_id", ctx.studentId).order("created_at", { ascending: false }),
       supabase.from("memberships").select("id").eq("student_id", ctx.studentId).eq("status", "active").gte("end_date", today).limit(1),
@@ -174,7 +173,10 @@ export default function StudentSeatBookingPage() {
           branchLabel={ctx?.branch?.code ? `${ctx.branch.code} — ${ctx.branch.name}` : ctx?.branch?.name ?? "Current Branch"}
           halls={halls}
           hallFilter={hallFilter}
-          onHallChange={(event) => setHallFilter(event.target.value)}
+          onHallChange={(event) => {
+            setHallFilter(event.target.value);
+            setSelectedSeat(null);
+          }}
           onRefresh={loadData}
         />
         {activeAlloc && (
@@ -189,13 +191,73 @@ export default function StudentSeatBookingPage() {
           </div>
         )}
         {loading ? <LoadingState /> : (
-          <SeatFloorMap
-            halls={filteredHalls}
-            seats={seats}
-            getVisualState={getVisualState}
-            unavailableDisabled
-            onSeatSelect={(seat) => { setErr(""); setSelectedSeat(seat); }}
-          />
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.9fr)]">
+            <div className="min-w-0">
+              <SeatFloorMap
+                halls={filteredHalls}
+                seats={seats}
+                getVisualState={getVisualState}
+                unavailableDisabled
+                selectedSeatId={selectedSeat?.id}
+                onSeatSelect={(seat, visualState) => { setErr(""); setSelectedSeat({ ...seat, visualState }); }}
+              />
+            </div>
+
+            <aside className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.06)] xl:sticky xl:top-4">
+              <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
+                <h2 className="text-sm font-semibold text-slate-800">
+                  {selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Seat Details"}
+                </h2>
+              </header>
+              {selectedSeat ? (
+                <div className="space-y-4 p-4 text-xs sm:p-5">
+                  <div className="grid grid-cols-2 gap-2.5 rounded-lg bg-slate-50 p-3">
+                    <div><span className="text-slate-500">Branch:</span><strong className="block">{selectedSeat.branches?.name ?? ctx?.branch?.name ?? "—"}</strong></div>
+                    <div><span className="text-slate-500">Floor:</span><strong className="block">{selectedSeat.study_halls?.floors?.name ?? "—"}</strong></div>
+                    <div><span className="text-slate-500">Study Hall:</span><strong className="block">{selectedSeat.study_halls?.name ?? "—"}</strong></div>
+                    <div><span className="text-slate-500">Seat Type:</span><strong className="block capitalize">{selectedSeat.seat_type?.replaceAll("_", " ") ?? "—"}</strong></div>
+                    <div className="col-span-2"><span className="text-slate-500">Status:</span><div className="mt-0.5"><StatusBadge status={selectedSeat.visualState}/></div></div>
+                  </div>
+
+                  {activeAlloc ? (
+                    <form onSubmit={requestSeatChange} className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                      <p className="text-xs text-amber-800">
+                        Your current seat is {activeAlloc.seats?.seat_number}. Request a change to Seat {selectedSeat.seat_number}.
+                      </p>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Reason for seat change
+                        <textarea required rows={3} value={changeReason} onChange={(event) => setChangeReason(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"/>
+                      </label>
+                      <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
+                        <ArrowRightLeft className="h-3.5 w-3.5"/> Request Seat Change
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={bookSeat} className="space-y-3">
+                      {!hasActiveMem && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">An active membership is required to book a seat.</p>}
+                      <PillSelect aria-label="Booking duration" value={bookDates.allocation_type} onChange={(event) => setBookDates({ ...bookDates, allocation_type: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
+                        <option value="monthly_allocation">Monthly Allocation</option>
+                        <option value="daily_booking">Daily Booking</option>
+                      </PillSelect>
+                      <div className="grid grid-cols-2 gap-3">
+                        <label className="space-y-1 text-[11px] font-medium text-slate-600">Start date
+                          <input type="date" required value={bookDates.start_date} onChange={(event) => setBookDates({ ...bookDates, start_date: event.target.value })} className="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs"/>
+                        </label>
+                        <label className="space-y-1 text-[11px] font-medium text-slate-600">End date
+                          <input type="date" required value={bookDates.end_date} onChange={(event) => setBookDates({ ...bookDates, end_date: event.target.value })} className="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs"/>
+                        </label>
+                      </div>
+                      <button type="submit" disabled={!hasActiveMem} className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white hover:bg-[#013F55] disabled:cursor-not-allowed disabled:opacity-50">
+                        Confirm Seat Booking
+                      </button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <p className="p-5 text-center text-xs text-slate-500">Select an available seat in the matrix to view details and continue.</p>
+              )}
+            </aside>
+          </div>
         )}
       </>}
 
@@ -215,39 +277,6 @@ export default function StudentSeatBookingPage() {
         </div>
       </div>}
 
-      {/* Book or Request Change Modal */}
-      <Modal open={!!selectedSeat} onClose={() => setSelectedSeat(null)} title={selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Book Seat"} maxWidth="max-w-md">
-        {selectedSeat && (
-          <div className="space-y-4 text-sm">
-            <p className="text-xs text-slate-600">
-              {selectedSeat.study_halls?.name} ({selectedSeat.study_halls?.floors?.name}) · Type: <strong className="capitalize">{selectedSeat.seat_type.replace("_", " ")}</strong>
-            </p>
-            {activeAlloc ? (
-              <div className="space-y-3">
-                <p className="text-xs text-amber-700">You already have Seat {activeAlloc.seats?.seat_number}. Would you like to request a seat change to {selectedSeat.seat_number}?</p>
-                <textarea rows={2} placeholder="Reason for seat change..." value={changeReason} onChange={(e) => setChangeReason(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                <button onClick={requestSeatChange} className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-xs font-semibold text-white">
-                  <ArrowRightLeft className="h-3.5 w-3.5" /> Request Seat Change
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={bookSeat} className="space-y-3">
-                <PillSelect value={bookDates.allocation_type} onChange={(e) => setBookDates({ ...bookDates, allocation_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
-                  <option value="monthly_allocation">Monthly Allocation</option>
-                  <option value="daily_booking">Daily Booking</option>
-                </PillSelect>
-                <div className="grid grid-cols-2 gap-3">
-                  <input type="date" required value={bookDates.start_date} onChange={(e) => setBookDates({ ...bookDates, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                  <input type="date" required value={bookDates.end_date} onChange={(e) => setBookDates({ ...bookDates, end_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                </div>
-                <button type="submit" className="w-full rounded-lg bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
-                  Confirm Seat Booking
-                </button>
-              </form>
-            )}
-          </div>
-        )}
-      </Modal>
     </div>
   );
 }

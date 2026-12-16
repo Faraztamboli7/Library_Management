@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 
 export default function StudentRegistrationPage() {
   const router = useRouter();
@@ -60,6 +61,13 @@ export default function StudentRegistrationPage() {
       } else if (!data.user) {
         setError("Registration could not be completed. Please try again.");
       } else {
+        await triggerNotificationEvent({
+          eventType: "registration_submitted",
+          title: `New student registration – ${form.fullName.trim()}`,
+          message: `${form.fullName.trim()} (${form.email.trim().toLowerCase()}) submitted a registration request for approval.`,
+          branchId: form.branchId || null,
+          targetRoleCode: "owner",
+        });
         setSubmitted(true);
       }
     } catch {

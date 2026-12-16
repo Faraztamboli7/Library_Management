@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, ClipboardCheck, Globe, EyeOff, Trophy, Edit2, Trash2, Search, Eye, Clock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { StatusBadge, Modal, LoadingState, EmptyState, ConfirmDialog, StyledDropdown } from "@/components/ui";
 export default function AdminMockTestsManagement() {
     const [tests, setTests] = useState([]);
@@ -111,6 +112,14 @@ export default function AdminMockTestsManagement() {
         else {
             setActionError("");
             setActionNotice(t.is_published ? "Test unpublished." : "Test published.");
+            if (!t.is_published) {
+                await triggerNotificationEvent({
+                    eventType: "mock_test_published",
+                    title: `New MPSC Mock Test published – ${t.title}`,
+                    message: `${t.title} (${t.duration_minutes} mins, ${t.total_marks} marks) is now available in Mock Tests.`,
+                    targetRoleCode: "student",
+                });
+            }
             await loadData();
         }
     };

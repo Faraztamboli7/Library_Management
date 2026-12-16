@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { exportToPDF } from "@/lib/export";
 import { logAudit } from "@/lib/audit";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
 import DashboardKpiCard from "@/components/DashboardKpiCard";
 export default function StaffPaymentsPage() {
@@ -89,6 +90,25 @@ export default function StaffPaymentsPage() {
                 return;
             }
             await logAudit({ branchId, action: "INSERT", tableName: "payments", recordId: created.id });
+            await Promise.allSettled([
+                form.student_id
+                    ? triggerNotificationEvent({
+                        eventType: "payment_received",
+                        title: `Payment received (₹${Number(form.amount).toLocaleString("en-IN")})`,
+                        message: `Payment for ${form.payment_for.replace(/_/g, " ")} (${txId}) recorded.`,
+                        branchId,
+                        studentId: form.student_id,
+                        targetRoleCode: "student",
+                    })
+                    : Promise.resolve(),
+                triggerNotificationEvent({
+                    eventType: "payment_received",
+                    title: `Branch payment collected – ₹${Number(form.amount).toLocaleString("en-IN")}`,
+                    message: `${form.payment_for.replace(/_/g, " ")} (${txId}) collected at branch.`,
+                    branchId,
+                    targetRoleCode: "owner",
+                }),
+            ]);
         }
         setShowCollect(false);
         loadData();
@@ -116,6 +136,14 @@ export default function StaffPaymentsPage() {
         if (paymentError || !p) return;
         if (p) {
             await supabase.from("book_fines").update({ status: "paid", payment_id: p.id }).eq("id", fine.id);
+            await triggerNotificationEvent({
+                eventType: "fine_paid",
+                title: `Book fine paid (₹${fine.amount})`,
+                message: "Your pending book fine has been settled. Thank you!",
+                branchId,
+                studentId: fine.student_id,
+                targetRoleCode: "student",
+            });
         }
         loadData();
     };

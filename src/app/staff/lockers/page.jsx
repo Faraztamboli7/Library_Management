@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Lock, KeyRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function StaffLockersPage() {
     const { branchId } = useStaffContext();
@@ -35,6 +36,14 @@ export default function StaffLockersPage() {
         const supabase = createClient();
         await supabase.from("locker_allocations").insert({ ...form, branch_id: branchId, status: "active" });
         await supabase.from("lockers").update({ status: "occupied" }).eq("id", form.locker_id);
+        await triggerNotificationEvent({
+            eventType: "locker_allocated",
+            title: "Locker allocated to your account",
+            message: `Your locker is active from ${form.start_date} to ${form.end_date}.`,
+            branchId,
+            studentId: form.student_id,
+            targetRoleCode: "student",
+        });
         setShowAlloc(false);
         loadData();
     };
@@ -42,6 +51,14 @@ export default function StaffLockersPage() {
         const supabase = createClient();
         await supabase.from("locker_allocations").update({ status: "vacated" }).eq("id", a.id);
         await supabase.from("lockers").update({ status: "available" }).eq("id", a.locker_id);
+        await triggerNotificationEvent({
+            eventType: "locker_vacated",
+            title: "Locker vacated",
+            message: `Your locker (${a.lockers?.locker_number ?? ""}) has been marked vacated.`,
+            branchId,
+            studentId: a.student_id,
+            targetRoleCode: "student",
+        });
         loadData();
     };
     return (<div className="space-y-6">

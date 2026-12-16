@@ -4,6 +4,7 @@ import { Plus, CheckCircle2, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
 import SeatMapFilters from "@/components/SeatMapFilters";
@@ -84,6 +85,14 @@ export default function StaffStudyHallsPage() {
         }
         await supabase.from("seats").update({ current_status: "reserved" }).eq("id", allocForm.seat_id);
         await logAudit({ branchId, action: "INSERT", tableName: "seat_allocations", newValues: allocForm });
+        await triggerNotificationEvent({
+            eventType: "seat_booked",
+            title: "Study hall seat allocated",
+            message: `Your seat allocation (${allocForm.start_date} to ${allocForm.end_date}) is now active.`,
+            branchId,
+            studentId: allocForm.student_id,
+            targetRoleCode: "student",
+        });
         setShowAlloc(false);
         loadData();
     };
@@ -96,6 +105,16 @@ export default function StaffStudyHallsPage() {
         if (approve) {
             await supabase.from("seat_allocations").update({ seat_id: req.requested_seat_id }).eq("id", req.current_allocation_id);
         }
+        await triggerNotificationEvent({
+            eventType: approve ? "seat_change_approved" : "seat_change_rejected",
+            title: approve ? "Seat change request approved" : "Seat change request declined",
+            message: approve
+                ? `Your request to move to Seat ${req.seats?.seat_number ?? ""} has been approved.`
+                : `Your request for Seat ${req.seats?.seat_number ?? ""} was declined by branch staff.`,
+            branchId,
+            studentId: req.student_id,
+            targetRoleCode: "student",
+        });
         loadData();
     };
     const filteredHalls = halls.filter((hall) => hallFilter === "all" || hall.id === hallFilter);

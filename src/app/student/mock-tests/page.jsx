@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Play, Clock, Flag, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { PageHeader, StatusBadge, LoadingState, EmptyState } from "@/components/ui";
 
 export default function StudentMockTestsPage() {
@@ -60,7 +61,15 @@ export default function StudentMockTestsPage() {
     setActionError("");
     setResult(data);
     setTimeLeft(0);
-  }, [activeTest, attemptId, answers, questions]);
+    await triggerNotificationEvent({
+      eventType: "mock_test_submitted",
+      title: `Mock test completed – ${activeTest.title}`,
+      message: `You scored ${data?.total_score ?? 0} (${data?.percentage ?? 0}%). View detailed performance analytics.`,
+      branchId: ctx?.branchId ?? null,
+      studentId: ctx?.studentId ?? null,
+      targetRoleCode: "student",
+    });
+  }, [activeTest, attemptId, answers, questions, ctx]);
 
   useEffect(() => {
     if (!activeTest || result || timeLeft <= 0) return;

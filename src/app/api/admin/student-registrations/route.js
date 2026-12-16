@@ -1,5 +1,6 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { sendStudentPasswordSetup } from "@/lib/auth/password-setup";
+import { dispatchNotificationEvent } from "@/lib/notifications/service";
 
 export async function POST(request) {
   let body;
@@ -48,18 +49,22 @@ export async function POST(request) {
   }
 
   let studentId;
-  if (body.status === "approved") {
-    const { data: registration, error: registrationError } = await supabase
-      .from("student_registration_requests")
-      .select("student_id")
-      .eq("id", body.requestId)
-      .maybeSingle();
+  let regBranchId = null;
+  let studentUserId = null;
+  let studentName = "Student";
+  const { data: registration, error: registrationError } = await supabase
+    .from("student_registration_requests")
+    .select("student_id, branch_id, students(user_id, users(full_name))")
+    .eq("id", body.requestId)
+    .maybeSingle();
 
-    if (registrationError || !registration) {
-      return Response.json({ error: "The registration request could not be found." }, { status: 404 });
-    }
-    studentId = registration.student_id;
+  if (body.status === "approved" && (registrationError || !registration)) {
+    return Response.json({ error: "The registration request could not be found." }, { status: 404 });
   }
+  studentId = registration?.student_id;
+  regBranchId = registration?.branch_id ?? null;
+  studentUserId = registration?.students?.user_id ?? null;
+  studentName = registration?.students?.users?.full_name ?? "Student";
 
   const { error: reviewError } = await supabase.rpc("review_student_registration", {
     p_request_id: body.requestId,
@@ -75,6 +80,30 @@ export async function POST(request) {
   }
 
   if (body.status === "approved") {
+    await Promise.allSettled([
+      dispatchNotificationEvent({
+        eventType: "registration_approved",
+        title: `Registration approved – ${studentName}`,
+        message: `${studentName}'s registration was approved by the Owner and is ready for onboarding.`,
+        branchId: regBranchId,
+        targetRoleCode: "staff",
+        senderId: userRow.id,
+        dedupeKey: `reg-approved-staff:${body.requestId}`,
+      }),
+      studentUserId
+        ? dispatchNotificationEvent({
+            eventType: "registration_approved",
+            title: "Your library registration is approved!",
+            message: "Welcome to Sahyadri Library. Check your email for password setup to access the student portal.",
+            branchId: regBranchId,
+            targetRoleCode: "student",
+            targetUserIds: [studentUserId],
+            senderId: userRow.id,
+            dedupeKey: `reg-approved-student:${body.requestId}`,
+          })
+        : Promise.resolve(),
+    ]);
+
     const inviteResult = await sendStudentPasswordSetup(studentId, redirectTo);
     if (inviteResult.error) {
       console.error("Student was approved but password setup email failed:", inviteResult.error);
@@ -90,6 +119,32 @@ export async function POST(request) {
       inviteSent: !inviteResult.alreadyHasLogin,
     });
   }
+
+  await Promise.allSettled([
+    dispatchNotificationEvent({
+      eventType: "registration_rejected",
+      title: `Registration declined – ${studentName}`,
+      message: `${studentName}'s registration request was declined by the Owner.`,
+      branchId: regBranchId,
+      targetRoleCode: "staff",
+      senderId: userRow.id,
+      dedupeKey: `reg-rejected-staff:${body.requestId}`,
+    }),
+    studentUserId
+      ? dispatchNotificationEvent({
+          eventType: "registration_rejected",
+          title: "Registration update",
+          message: body.rejectionReason
+            ? `Your registration was declined: ${body.rejectionReason}`
+            : "Your registration request was declined. Please contact branch staff.",
+          branchId: regBranchId,
+          targetRoleCode: "student",
+          targetUserIds: [studentUserId],
+          senderId: userRow.id,
+          dedupeKey: `reg-rejected-student:${body.requestId}`,
+        })
+      : Promise.resolve(),
+  ]);
 
   return Response.json({ message: "Student registration rejected." });
 }

@@ -1,24 +1,48 @@
 import React from "react";
 
 const TONES = {
-  teal: "bg-[#E4F2EE] text-[#0F5144]",
-  mint: "bg-[#E9F5EF] text-[#287A5D]",
-  blue: "bg-[#EAF1FA] text-[#416A9D]",
-  amber: "bg-[#FBF2DF] text-[#A8751D]",
-  rose: "bg-[#FBE9E8] text-[#B8574D]",
-  violet: "bg-[#F0ECF8] text-[#705B9B]",
+  teal: "bg-[#E6F4F2] text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]",
+  mint: "bg-[#E6F4F2] text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]",
+  blue: "bg-[#E6F4F2] text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]",
+  amber: "bg-[#FBF2DF] text-[#A8751D] dark:bg-[#342A16] dark:text-amber-300",
+  rose: "bg-[#FBE9E8] text-[#B8574D] dark:bg-[#341A18] dark:text-rose-300",
+  violet: "bg-[#E6F4F2] text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]",
 };
 
 export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, tone = "teal" }) {
   return (
-    <article className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
-      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${TONES[tone] ?? TONES.teal}`}>
-        <Icon className="h-[21px] w-[21px]" strokeWidth={1.9} />
+    <article className="relative flex min-w-0 items-center gap-4 overflow-hidden rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-6px_rgba(0,63,61,0.12)] dark:border-[#1E3534] dark:bg-[#112222]">
+      {/* Subtle decorative teal wave in bottom-right corner */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 120 60"
+        className="pointer-events-none absolute -bottom-1 -right-1 h-16 w-28 opacity-85 dark:opacity-15"
+        preserveAspectRatio="none"
+      >
+        <path d="M15,60 C45,45 62,15 120,10 L120,60 Z" fill="#E5F4F2" />
+        <path d="M45,60 C72,48 88,28 120,25 L120,60 Z" fill="#D3ECE8" />
+      </svg>
+
+      <span
+        className={`relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
+          TONES[tone] ?? TONES.teal
+        }`}
+      >
+        <Icon className="h-6 w-6" strokeWidth={2} />
       </span>
-      <div className="min-w-0">
-        <p className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">{title}</p>
-        <p className="mt-1 truncate text-[22px] font-bold leading-tight tracking-tight text-slate-900">{value}</p>
-        {subtitle && <p className="mt-1 truncate text-[11px] text-slate-500">{subtitle}</p>}
+
+      <div className="relative z-10 min-w-0">
+        <p className="truncate text-[13px] font-medium text-slate-500 dark:text-slate-400">
+          {title}
+        </p>
+        <p className="mt-0.5 truncate text-[26px] font-bold leading-tight tracking-tight text-[#101828] dark:text-white">
+          {value}
+        </p>
+        {subtitle && (
+          <p className="mt-1 truncate text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+            {subtitle}
+          </p>
+        )}
       </div>
     </article>
   );

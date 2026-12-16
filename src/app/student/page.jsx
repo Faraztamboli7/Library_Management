@@ -124,13 +124,12 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-5">
       <DashboardWelcome
-        greeting={`Good morning, ${ctx?.fullName ?? "student"}!`}
-        title="Your library, at a glance"
-        subtitle="Keep your study routine on track and stay up to date with your library account."
+        title="Student Dashboard"
+        subtitle={`Welcome back, ${ctx?.fullName ?? "student"}! Keep your study routine on track.`}
         detail={`${ctx?.enrollmentNo ?? "Student account"} · ${ctx?.branch?.name ?? "Sahyadri Library"} · ${ctx?.batch?.name ?? "General batch"}`}
         actions={<>
-          <Link href="/student/attendance" className="rounded-xl bg-[#0B3D32] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0F5144]">Check in / out</Link>
-          <Link href="/student/seat-booking" className="rounded-xl border border-[#CFE2D9] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0B3D32] transition hover:bg-emerald-50">Book a seat</Link>
+          <Link href="/student/attendance" className="rounded-xl bg-[#005F5B] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#004A47]">Check in / out</Link>
+          <Link href="/student/seat-booking" className="rounded-xl border border-[#E5EEEE] bg-white px-3.5 py-2 text-xs font-semibold text-[#005F5B] transition hover:bg-[#E6F4F2]">Book a seat</Link>
           <StatusBadge status={ctx?.status ?? "pending"} />
         </>}
       />
@@ -146,18 +145,18 @@ export default function StudentDashboardPage() {
         </section>
 
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-          <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5 xl:col-span-3">
-            <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-sm font-bold text-slate-900">Study Hours Trend</h2><p className="mt-1 text-xs text-slate-500">Your most recent attendance sessions</p></div><span className="rounded-full bg-[#E5F2ED] px-3 py-1 text-xs font-semibold text-[#0B3D32]">{totalHours} hrs total</span></div>
+          <article className="rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] dark:border-[#1E3534] dark:bg-[#112222] xl:col-span-3">
+            <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-[16px] font-bold text-[#101828] dark:text-white">Study Hours Trend</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Your most recent attendance sessions</p></div><span className="rounded-full bg-[#E6F4F2] px-3 py-1 text-xs font-semibold text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]">{totalHours} hrs total</span></div>
             <div className="h-56 sm:h-64">{studyChart.length === 0 ? <div className="flex h-full items-center justify-center text-xs text-slate-400">No attendance sessions logged yet.</div> : <ResponsiveContainer width="100%" height="100%"><LineChart data={studyChart}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E7EEEB" /><XAxis dataKey="date" tick={{ fontSize: 11, fill: "#71817B" }} axisLine={false} tickLine={false} /><YAxis tick={{ fontSize: 11, fill: "#71817B" }} axisLine={false} tickLine={false} /><Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E2ECE7", boxShadow: "0 8px 24px rgba(12,54,42,0.08)" }} /><Line type="monotone" dataKey="hours" name="Study hours" stroke="#0B3D32" strokeWidth={2.5} dot={{ r: 4, fill: "#6FB69A" }} activeDot={{ r: 6, fill: "#0B3D32" }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#EDF4F4" /><XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} /><YAxis tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} /><Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E5EEEE", boxShadow: "0 8px 24px rgba(0,63,61,0.08)" }} /><Line type="monotone" dataKey="hours" name="Study hours" stroke="#005F5B" strokeWidth={2.5} dot={{ r: 4, fill: "#A8DCD5" }} activeDot={{ r: 6, fill: "#005F5B" }} />
             </LineChart></ResponsiveContainer>}</div>
           </article>
 
-          <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5 xl:col-span-2">
-            <div className="mb-2"><h2 className="text-sm font-bold text-slate-900">Activity Summary</h2><p className="mt-1 text-xs text-slate-500">A quick look at your library activity</p></div>
+          <article className="rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] dark:border-[#1E3534] dark:bg-[#112222] xl:col-span-2">
+            <div className="mb-2"><h2 className="text-[16px] font-bold text-[#101828] dark:text-white">Activity Summary</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">A quick look at your library activity</p></div>
             <div className="grid min-h-[230px] grid-cols-[1fr_1fr] items-center gap-1">
-              <div className="h-[220px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{ name: "Study hours", value: Math.max(1, Math.round(totalHours)) }, { name: "Books on loan", value: issuedBooks.length }, { name: "Notifications", value: notifications.length }].filter((entry) => entry.value > 0)} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={48} outerRadius={76} paddingAngle={3}><Cell fill="#0B3D32" /><Cell fill="#6FB69A" /><Cell fill="#D5B36C" /></Pie><Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2ECE7" }} /></PieChart></ResponsiveContainer></div>
-              <div className="space-y-3 text-[11px]">{[["Study hours", `${totalHours} hrs`, "bg-[#0B3D32]"], ["Books on loan", issuedBooks.length, "bg-[#6FB69A]"], ["Notifications", notifications.length, "bg-[#D5B36C]"]].map(([label, value, color]) => <div key={label} className="flex items-center gap-2"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${color}`} /><span className="min-w-0 flex-1 text-slate-500">{label}</span><strong className="text-slate-800">{value}</strong></div>)}</div>
+              <div className="h-[220px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{ name: "Study hours", value: Math.max(1, Math.round(totalHours)) }, { name: "Books on loan", value: issuedBooks.length }, { name: "Notifications", value: notifications.length }].filter((entry) => entry.value > 0)} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={48} outerRadius={76} paddingAngle={3}><Cell fill="#003F3D" /><Cell fill="#005F5B" /><Cell fill="#A8DCD5" /></Pie><Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E5EEEE" }} /></PieChart></ResponsiveContainer></div>
+              <div className="space-y-3 text-[11px]">{[["Study hours", `${totalHours} hrs`, "bg-[#003F3D]"], ["Books on loan", issuedBooks.length, "bg-[#005F5B]"], ["Notifications", notifications.length, "bg-[#A8DCD5]"]].map(([label, value, color]) => <div key={label} className="flex items-center gap-2"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${color}`} /><span className="min-w-0 flex-1 text-slate-500 dark:text-slate-400">{label}</span><strong className="text-[#101828] dark:text-white">{value}</strong></div>)}</div>
             </div>
           </article>
         </section>

@@ -19,12 +19,14 @@ import {
   ClipboardCheck,
   TrendingUp,
   MessageSquare,
+  Bell,
   LogOut,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getStudentContext } from "@/lib/student-context";
 import WorkspaceToolbar from "@/components/WorkspaceToolbar";
+import RoleSidebar from "@/components/dashboard/RoleSidebar";
 
 const StudentCtx = createContext({ ctx: null, refreshCtx: () => {} });
 export const useStudentContext = () => useContext(StudentCtx);
@@ -125,103 +127,23 @@ export default function StudentShell({ children }) {
 
   return (
     <StudentCtx.Provider value={{ ctx, refreshCtx: loadCtx }}>
-      <div className="min-h-screen bg-[#F4F7FE] lg:flex">
-        {mobileOpen && (
-          <button
-            aria-label="Close navigation"
-            className="fixed inset-0 z-40 bg-slate-950/35 backdrop-blur-[2px] lg:hidden"
-            onClick={() => setMobileOpen(false)}
-          />
-        )}
+      <div className="min-h-screen bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
+        <RoleSidebar
+          brandName="Sahyadri Library"
+          brandSubtitle="Library Management System"
+          homeHref="/student"
+          navGroups={NAV_GROUPS}
+          collapsed={collapsed}
+          mobileOpen={mobileOpen}
+          onCloseMobile={() => setMobileOpen(false)}
+          onSignOut={handleLogout}
+        />
 
-        <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col border-r border-slate-200 bg-white text-slate-700 transition-all duration-200 ${
-            collapsed ? "lg:w-[80px]" : "lg:w-[240px]"
-          } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+        <div
+          className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
+            collapsed ? "lg:pl-[80px]" : "lg:pl-[248px]"
+          }`}
         >
-          <div className="shrink-0 px-3 pb-2 pt-3">
-            {!collapsed && (
-              <Link href="/student" className="flex min-h-[82px] items-center gap-3 rounded-2xl bg-[#0B3D32] px-3.5 py-3 text-white shadow-sm">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white"><BookOpen className="h-6 w-6" /></span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold tracking-tight">Sahyadri Library</span>
-                  <span className="mt-0.5 block text-[10px] font-medium text-emerald-50/75">Library Management System</span>
-                </span>
-              </Link>
-            )}
-            {collapsed && (
-              <Link href="/student" aria-label="Sahyadri Library home" className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3D32] text-white">
-                <BookOpen className="h-5 w-5" />
-              </Link>
-            )}
-            <button
-              onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3 rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
-              aria-label="Close navigation"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <nav className="hide-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
-            {NAV_GROUPS.map((group) => (
-              <div key={group.label}>
-                <div className="space-y-0.5">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = item.href === "/student"
-                      ? pathname === item.href
-                      : pathname.startsWith(item.href);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobileOpen(false)}
-                        title={collapsed ? item.label : undefined}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                          active
-                            ? "bg-[#0B3D32] font-semibold text-white shadow-sm"
-                            : "font-medium text-slate-500 hover:bg-emerald-50 hover:text-[#0B3D32]"
-                        } ${collapsed ? "justify-center" : ""}`}
-                      >
-                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-white" : "text-slate-400"}`} />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-
-          <div className="border-t border-slate-200 p-3">
-            {!collapsed && (
-              <div className="mb-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D8EEE8] text-xs font-bold text-[#0B3D32]">
-                  {ctx?.fullName?.slice(0, 2).toUpperCase() ?? "ST"}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-slate-800">{ctx?.fullName ?? "Library student"}</p>
-                  <p className="truncate text-[10px] text-slate-500">{ctx?.enrollmentNo ?? "Student account"}</p>
-                </div>
-              </div>
-            )}
-            <button
-              onClick={handleLogout}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 ${
-                collapsed ? "justify-center" : ""
-              }`}
-            >
-              <LogOut className="h-[18px] w-[18px] shrink-0" />
-              {!collapsed && <span>Sign out</span>}
-            </button>
-          </div>
-        </aside>
-
-        <div className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
-          collapsed ? "lg:pl-[80px]" : "lg:pl-[240px]"
-        }`}>
           <WorkspaceToolbar
             title={activeItem?.label ?? "Dashboard"}
             modules={NAV_GROUPS.flatMap((group) => group.items)}
@@ -230,9 +152,15 @@ export default function StudentShell({ children }) {
             profileHref="/student/profile"
             userName={ctx?.fullName ?? "Library Student"}
             userRole={ctx?.enrollmentNo ?? "Student"}
-            onMenuClick={() => window.matchMedia("(min-width: 1024px)").matches ? setCollapsed((value) => !value) : setMobileOpen(true)}
+            onMenuClick={() =>
+              window.matchMedia("(min-width: 1024px)").matches
+                ? setCollapsed((value) => !value)
+                : setMobileOpen(true)
+            }
           />
-          <main className="flex-1 bg-[#F4F7FE] p-3 sm:p-5 lg:p-6">{children}</main>
+          <main className="flex-1 bg-[#F0F8F8] p-4 transition-colors dark:bg-[#0B1616] sm:p-6">
+            {children}
+          </main>
         </div>
       </div>
     </StudentCtx.Provider>

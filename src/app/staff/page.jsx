@@ -88,20 +88,20 @@ export default function StaffDashboardPage() {
     }, [loadDashboard]);
 
     const seatBreakdown = [
-        { name: "Available Seats", value: stats.availableSeats, color: "#0B3D32" },
-        { name: "Occupied Seats", value: stats.occupiedSeats, color: "#6FB69A" },
+        { name: "Available Seats", value: stats.availableSeats, color: "#003F3D" },
+        { name: "Occupied Seats", value: stats.occupiedSeats, color: "#A8DCD5" },
         { name: "Booked / Reserved", value: Math.max(0, stats.totalSeats - stats.availableSeats - stats.occupiedSeats), color: "#CBD5E1" },
     ].filter((entry) => entry.value > 0);
     const inventoryData = [
-        { status: "Available", count: stats.availableBooks, color: "#0B3D32" },
-        { status: "Issued", count: stats.booksIssued, color: "#6FB69A" },
+        { status: "Available", count: stats.availableBooks, color: "#003F3D" },
+        { status: "Issued", count: stats.booksIssued, color: "#005F5B" },
         { status: "Overdue", count: stats.overdueBooks, color: "#B8574D" },
     ];
     const operationsData = [
-        { metric: "Active Students", value: stats.activeStudents, color: "#0B3D32" },
-        { metric: "Today Issues", value: stats.todayIssues, color: "#6FB69A" },
-        { metric: "Attendance", value: stats.todayAttendance, color: "#0F5144" },
-        { metric: "Pending Req", value: stats.pendingRequests, color: "#A8D7C8" },
+        { metric: "Active Students", value: stats.activeStudents, color: "#003F3D" },
+        { metric: "Today Issues", value: stats.todayIssues, color: "#005F5B" },
+        { metric: "Attendance", value: stats.todayAttendance, color: "#6FB69A" },
+        { metric: "Pending Req", value: stats.pendingRequests, color: "#A8DCD5" },
     ];
     const capacityData = [
         { stage: "Students", students: stats.activeStudents, seats: null, attendance: null },
@@ -115,7 +115,7 @@ export default function StaffDashboardPage() {
         : 0;
 
     return (<div className="space-y-6">
-      <DashboardWelcome greeting="Good morning" title={ctx?.branches?.find((branch) => branch.id === branchId)?.name ?? "Your Branch Dashboard"} subtitle="Welcome back! Here’s what’s happening at your branch today." detail={`${stats.todayAttendance} students checked in · ${stats.pendingRequests} requests awaiting review`} actions={<><Link href="/staff/students" className="rounded-xl bg-[#0B3D32] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0F5144]">Register Student</Link><Link href="/staff/books" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#0F5144]/30 hover:text-[#0B3D32]">Issue / Return</Link></>} />
+      <DashboardWelcome title={ctx?.branches?.find((branch) => branch.id === branchId)?.name ?? "Branch Dashboard"} subtitle="Welcome back! Here’s what’s happening at your branch today." detail={`${stats.todayAttendance} students checked in · ${stats.pendingRequests} requests awaiting review`} actions={<><Link href="/staff/students" className="rounded-xl bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#004A47]">Register Student</Link><Link href="/staff/books" className="rounded-xl border border-[#E5EEEE] bg-white px-4 py-2 text-xs font-semibold text-[#101828] transition hover:border-[#A8DCD5] hover:text-[#005F5B]">Issue / Return</Link></>} />
 
       {loading ? (<LoadingState label="Loading branch metrics..."/>) : (<>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -126,12 +126,12 @@ export default function StaffDashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)] xl:col-span-3">
-              <div className="mb-3 flex items-center justify-between"><div><h2 className="text-base font-semibold text-slate-900">Branch Operations</h2><p className="mt-1 text-xs text-slate-500">Today’s activity and requests</p></div><Link href="/staff/reports" className="text-xs font-semibold text-[#0F5144] hover:underline">View Details →</Link></div>
-              <div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={operationsData} barSize={34}><CartesianGrid strokeDasharray="3 3" stroke="#E7EEEB" vertical={false}/><XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/><Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0" }}/><Bar dataKey="value" name="Count" radius={[7, 7, 0, 0]}>{operationsData.map((entry) => <Cell key={entry.metric} fill={entry.color}/>)}</Bar></BarChart></ResponsiveContainer></div>
+            <div className="rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] dark:border-[#1E3534] dark:bg-[#112222] xl:col-span-3">
+              <div className="mb-3 flex items-center justify-between"><div><h2 className="text-[16px] font-bold text-[#101828] dark:text-white">Branch Operations</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Today’s activity and requests</p></div><Link href="/staff/reports" className="text-xs font-semibold text-[#005F5B] hover:underline dark:text-[#A8DCD5]">View Details →</Link></div>
+              <div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={operationsData} barSize={34}><CartesianGrid strokeDasharray="3 3" stroke="#EDF4F4" vertical={false}/><XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/><Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E5EEEE" }}/><Bar dataKey="value" name="Count" radius={[7, 7, 0, 0]}>{operationsData.map((entry) => <Cell key={entry.metric} fill={entry.color}/>)}</Bar></BarChart></ResponsiveContainer></div>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)] xl:col-span-2">
-              <div className="mb-3"><h2 className="text-base font-semibold text-slate-900">Seat Occupancy</h2><p className="mt-1 text-xs text-slate-500">Live study hall distribution</p></div>
+            <div className="rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] dark:border-[#1E3534] dark:bg-[#112222] xl:col-span-2">
+              <div className="mb-3"><h2 className="text-[16px] font-bold text-[#101828] dark:text-white">Seat Occupancy</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Live study hall distribution</p></div>
               <div className="relative h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>

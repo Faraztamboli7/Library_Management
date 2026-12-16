@@ -78,7 +78,7 @@ export function PillSelect({
                     aria-label={`Search ${ariaLabel ?? "options"}`}
                     placeholder={`Search ${ariaLabel ?? "options"}...`}
                     disabled={disabled}
-                    className="mb-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15 disabled:bg-slate-50"
+                    className="mb-2 w-full rounded-xl border border-[#E5EEEE] bg-white px-3 py-2 text-xs text-[#101828] outline-none transition focus:border-[#005F5B] focus:ring-2 focus:ring-[#005F5B]/15 disabled:bg-[#F0F8F8]"
                 />
             )}
             <div className="sr-only" aria-hidden="true">
@@ -161,23 +161,23 @@ export function PillSelect({
 }
 export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "blue", }) {
     const palette = {
-        blue: "bg-[#E0F2FE] text-[#01526D] border-[#BAE6FD]",
-        emerald: "bg-emerald-100 text-emerald-800 border-emerald-200",
-        amber: "bg-amber-50 text-amber-700 border-amber-100",
-        rose: "bg-rose-50 text-rose-700 border-rose-100",
-        indigo: "bg-sky-50 text-sky-700 border-sky-100",
+        blue: "bg-[#E6F4F2] text-[#005F5B] border-[#CBE6E2]",
+        emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        amber: "bg-amber-50 text-amber-700 border-amber-200",
+        rose: "bg-rose-50 text-rose-700 border-rose-200",
+        indigo: "bg-[#E6F4F2] text-[#005F5B] border-[#CBE6E2]",
         slate: "bg-slate-100 text-slate-700 border-slate-200",
-        violet: "bg-violet-50 text-violet-700 border-violet-100",
+        violet: "bg-[#E6F4F2] text-[#005F5B] border-[#CBE6E2]",
     };
-    return (<div className="rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-[0_2px_6px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
+    return (<div className="rounded-[16px] border border-[#E5EEEE] bg-white p-4 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-6px_rgba(0,63,61,0.12)] dark:border-[#1E3534] dark:bg-[#112222]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#64748B]">{title}</p>
-          <p className="mt-1.5 text-2xl font-bold text-[#0F172A]">{value}</p>
-          {subtitle && <p className="mt-1 text-xs text-[#64748B]">{subtitle}</p>}
-          {trend && <p className="mt-1 text-xs font-medium text-emerald-700">{trend}</p>}
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{title}</p>
+          <p className="mt-1.5 text-2xl font-bold text-[#101828] dark:text-white">{value}</p>
+          {subtitle && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
+          {trend && <p className="mt-1 text-xs font-medium text-emerald-600">{trend}</p>}
         </div>
-        <div className={`rounded-xl border p-2.5 ${palette[color]}`}>
+        <div className={`rounded-full border p-3 ${palette[color] ?? palette.blue}`}>
           <Icon className="h-5 w-5"/>
         </div>
       </div>
@@ -204,8 +204,9 @@ export function StatusBadge({ status }) {
 }
 export function PageHeader({ title, actions, }) {
     return (<div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
+      <div className="flex items-center gap-3">
+        <div className="h-7 w-1 rounded-full bg-[#005F5B] dark:bg-[#A8DCD5]" />
+        <h1 className="text-xl font-bold tracking-tight text-[#101828] dark:text-white sm:text-2xl">{title}</h1>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>);
@@ -214,10 +215,10 @@ export function Modal({ open, onClose, title, children, maxWidth = "max-w-lg", }
     if (!open)
         return null;
     return (<div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl`}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+      <div className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E5EEEE] bg-white shadow-xl dark:border-[#1E3534] dark:bg-[#112222]`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E5EEEE] bg-white px-5 py-4 dark:border-[#1E3534] dark:bg-[#112222]">
+          <h3 className="text-base font-semibold text-[#101828] dark:text-white">{title}</h3>
+          <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-lg p-1 text-slate-400 hover:bg-[#F0F8F8] hover:text-slate-600 dark:hover:bg-[#182E2D]">
             <X className="h-5 w-5"/>
           </button>
         </div>
@@ -247,15 +248,15 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
     </Modal>);
 }
 export function LoadingState({ label = "Loading data..." }) {
-    return (<div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-16 text-slate-500">
-      <Loader2 className="h-7 w-7 animate-spin text-blue-600"/>
+    return (<div className="flex flex-col items-center justify-center rounded-[16px] border border-[#E5EEEE] bg-white py-16 text-slate-500 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] dark:border-[#1E3534] dark:bg-[#112222] dark:text-slate-400">
+      <Loader2 className="h-7 w-7 animate-spin text-[#005F5B] dark:text-[#A8DCD5]"/>
       <p className="mt-2 text-sm font-medium">{label}</p>
     </div>);
 }
 export function EmptyState({ title, description, action, }) {
-    return (<div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <p className="text-sm font-semibold text-slate-800">{title}</p>
-      {description && <p className="mt-1 max-w-md text-xs text-slate-500">{description}</p>}
+    return (<div className="flex flex-col items-center justify-center rounded-[16px] border border-dashed border-[#CBE6E2] bg-white px-6 py-12 text-center dark:border-[#244240] dark:bg-[#112222]">
+      <p className="text-sm font-semibold text-[#101828] dark:text-white">{title}</p>
+      {description && <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>);
 }

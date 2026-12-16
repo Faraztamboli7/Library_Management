@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, LogOut, X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 
 export default function RoleSidebar({
   brandName = "Sahyadri Library",
@@ -59,8 +59,8 @@ export default function RoleSidebar({
               onClick={onCloseMobile}
               className="flex min-w-0 items-center gap-3"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-xs">
-                <BookOpen className="h-5 w-5" strokeWidth={2.1} />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 ring-1 ring-white/25">
+                <img src="/images/sahyadri-logo.jpg" alt={brandName} className="h-full w-full rounded-lg object-contain" />
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-[16px] font-bold tracking-tight text-white">
@@ -76,9 +76,9 @@ export default function RoleSidebar({
               href={homeHref}
               onClick={onCloseMobile}
               aria-label={`${brandName} home`}
-              className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25"
+              className="mx-auto flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 ring-1 ring-white/25"
             >
-              <BookOpen className="h-5 w-5" strokeWidth={2.1} />
+              <img src="/images/sahyadri-logo.jpg" alt={brandName} className="h-full w-full rounded-lg object-contain" />
             </Link>
           )}
 

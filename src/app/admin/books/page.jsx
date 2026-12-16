@@ -1,8 +1,9 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { BookOpen, BookCopy, BookCheck, TriangleAlert, Search, Eye } from "lucide-react";
+import { BookOpen, BookCopy, BookCheck, TriangleAlert, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader, StatusBadge, LoadingState, EmptyState, StatCard, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState, EmptyState, StyledDropdown, PillSelect } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
 
 const TABS = [
   { id: "catalog", label: "Book catalog" },
@@ -11,7 +12,7 @@ const TABS = [
   { id: "purchases", label: "Purchase history" },
 ];
 
-const TABLE_HEAD = "bg-[#f6faf9] text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500";
+const TABLE_HEAD = "bg-[#e2f1ec] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0B3D33]";
 const TABLE_CELL = "px-4 py-3.5";
 
 export default function BooksMonitoringPage() {
@@ -63,23 +64,18 @@ export default function BooksMonitoringPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="book-inventory-page space-y-5">
       <PageHeader
         title="Book collection"
-        description="A clear view of the catalog, branch stock, and circulation across your library."
-        actions={
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#C6DCD7] bg-white px-3 py-1.5 text-xs font-medium text-[#124F48]">
-            <Eye className="h-3.5 w-3.5" />
-            Owner view · Read only
-          </span>
-        }
+        subtitle="A clear view of the catalog, branch stock, and circulation across your library."
+        dashboardStyle
       />
 
       <section aria-label="Inventory summary" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard title="Available copies" value={availCount.toLocaleString("en-IN")} subtitle="Ready to borrow" icon={BookOpen} color="emerald" />
-        <StatCard title="Currently issued" value={issuedCount.toLocaleString("en-IN")} subtitle="With library members" icon={BookCheck} color="blue" />
-        <StatCard title="Reserved copies" value={reservedCount.toLocaleString("en-IN")} subtitle="Awaiting collection" icon={BookCopy} color="amber" />
-        <StatCard title="Needs attention" value={damagedLostCount.toLocaleString("en-IN")} subtitle="Damaged or lost" icon={TriangleAlert} color="rose" />
+        <DashboardKpiCard title="Available copies" value={availCount.toLocaleString("en-IN")} subtitle="Ready to borrow" icon={BookOpen} tone="teal" />
+        <DashboardKpiCard title="Currently issued" value={issuedCount.toLocaleString("en-IN")} subtitle="With library members" icon={BookCheck} tone="mint" />
+        <DashboardKpiCard title="Reserved copies" value={reservedCount.toLocaleString("en-IN")} subtitle="Awaiting collection" icon={BookCopy} tone="blue" />
+        <DashboardKpiCard title="Needs attention" value={damagedLostCount.toLocaleString("en-IN")} subtitle="Damaged or lost" icon={TriangleAlert} tone="amber" />
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
@@ -128,7 +124,9 @@ export default function BooksMonitoringPage() {
             </div>
           </div>
         </div>
+      </section>
 
+      <section className="overflow-hidden rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
         {loading ? (
           <div className="p-4"><LoadingState /></div>
         ) : tab === "catalog" ? (
@@ -146,9 +144,9 @@ export default function BooksMonitoringPage() {
                     <th className={TABLE_CELL}>Copies</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-[#e9f0ed] text-xs">
                   {filteredBooks.map((book) => (
-                    <tr key={book.id} className="transition-colors hover:bg-[#fbfdfc]">
+                    <tr key={book.id} className="transition-colors hover:bg-[#f5faf8]">
                       <td className={TABLE_CELL}>
                         <p className="font-semibold text-slate-800">{book.title}</p>
                         <p className="mt-1 text-[11px] text-slate-400">ISBN {book.isbn ?? "—"}{book.edition ? ` · ${book.edition}` : ""}</p>
@@ -187,9 +185,9 @@ export default function BooksMonitoringPage() {
                     <th className={TABLE_CELL}>Availability</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-[#e9f0ed] text-xs">
                   {filteredCopies.map((copy) => (
-                    <tr key={copy.id} className="transition-colors hover:bg-[#fbfdfc]">
+                    <tr key={copy.id} className="transition-colors hover:bg-[#f5faf8]">
                       <td className={`${TABLE_CELL} font-mono font-semibold text-slate-700`}>{copy.barcode}</td>
                       <td className={`${TABLE_CELL} font-medium text-slate-700`}>{copy.books?.title ?? "Untitled book"}</td>
                       <td className={TABLE_CELL}>{copy.branches?.code ?? "—"} <span className="text-slate-400">· {copy.rack_location ?? "Shelf not set"}</span></td>
@@ -216,9 +214,9 @@ export default function BooksMonitoringPage() {
                     <th className={TABLE_CELL}>Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-[#e9f0ed] text-xs">
                   {circulations.map((circulation) => (
-                    <tr key={circulation.id} className="transition-colors hover:bg-[#fbfdfc]">
+                    <tr key={circulation.id} className="transition-colors hover:bg-[#f5faf8]">
                       <td className={`${TABLE_CELL} font-semibold text-slate-700`}>
                         {circulation.students?.users?.full_name ?? "Member"}
                         <span className="mt-1 block font-normal text-slate-400">{circulation.students?.enrollment_no ?? "—"}</span>
@@ -251,9 +249,9 @@ export default function BooksMonitoringPage() {
                   <th className={TABLE_CELL}>Total cost</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-[#e9f0ed] text-xs">
                 {purchases.map((purchase) => (
-                  <tr key={purchase.id} className="transition-colors hover:bg-[#fbfdfc]">
+                  <tr key={purchase.id} className="transition-colors hover:bg-[#f5faf8]">
                     <td className={TABLE_CELL}>{purchase.purchase_date ?? "—"}</td>
                     <td className={TABLE_CELL}>{purchase.branches?.code ?? "—"}</td>
                     <td className={`${TABLE_CELL} font-semibold text-slate-700`}>{purchase.books?.title ?? "—"}</td>

@@ -1,9 +1,10 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Wrench } from "lucide-react";
+import { RefreshCw, Wrench, Armchair, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { PageHeader, StatusBadge, LoadingState, EmptyState } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
 export default function StudyHallsPage() {
     const [branches, setBranches] = useState([]);
     const [halls, setHalls] = useState([]);
@@ -87,26 +88,37 @@ export default function StudyHallsPage() {
     const activeHalls = halls.filter((hall) => branches.some((branch) => branch.id === hall.branch_id));
     const relevantHalls = activeHalls.filter((hall) => branchFilter === "all" || hall.branch_id === branchFilter);
     const filteredHalls = relevantHalls.filter((hall) => hallFilter === "all" || hall.id === hallFilter);
+    const filteredHallIds = new Set(filteredHalls.map((hall) => hall.id));
+    const filteredSeats = seats.filter((seat) => filteredHallIds.has(seat.study_hall_id));
+    const availableSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "available").length;
+    const occupiedSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "occupied").length;
+    const maintenanceSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "maintenance").length;
     const selectedAlloc = selectedSeat ? allocations.find((a) => a.seat_id === selectedSeat.id) : null;
     const selectedCheckIn = selectedSeat ? attendance.find((a) => a.seat_id === selectedSeat.id) : null;
-    const pillClass = (selected) => `shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#01526D] ${
+    const pillClass = (selected) => `shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6b57] ${
         selected
-            ? "border-[#01526D] bg-[#01526D] text-white shadow-sm"
-            : "border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50"
+            ? "border-[#0b3d33] bg-[#0b3d33] text-white shadow-sm"
+            : "border-[#dce8e4] bg-white text-[#526b65] hover:border-[#a9c9bc] hover:bg-[#f3f8f6] hover:text-[#0b3d33]"
     }`;
 
-    return (<div className="space-y-5">
-      <PageHeader title="Study Hall & Visual Seat Matrix" description="Real-time multi-branch seat occupancy monitoring with automatic check-in/check-out status updates" />
+    return (<div className="study-halls-page space-y-5">
+      <PageHeader title="Study Hall & Visual Seat Matrix" description="Real-time multi-branch seat occupancy monitoring with automatic check-in/check-out status updates" dashboardStyle />
 
-      <section aria-label="Branch selection" className="rounded-xl border border-slate-200 bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
+      <section aria-label="Seat availability summary" className="grid max-w-[1040px] grid-cols-1 gap-3 sm:grid-cols-3">
+        <DashboardKpiCard title="Available Seats" value={loading ? "—" : availableSeatCount} subtitle="Open for use" icon={Armchair} tone="teal" />
+        <DashboardKpiCard title="Occupied Seats" value={loading ? "—" : occupiedSeatCount} subtitle="Currently assigned" icon={Users} tone="mint" />
+        <DashboardKpiCard title="Maintenance Seats" value={loading ? "—" : maintenanceSeatCount} subtitle="Unavailable" icon={Wrench} tone="amber" />
+      </section>
+
+      <section aria-label="Branch selection" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Branches</h2>
-          <button onClick={loadData} disabled={loading} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50" title="Refresh branch, hall, and seat data" aria-label="Refresh branch, hall, and seat data">
+          <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Branches</h2>
+          <button onClick={loadData} disabled={loading} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#dce8e4] px-3 py-2 text-xs font-semibold text-[#405e55] transition hover:bg-[#f3f8f6] disabled:opacity-50" title="Refresh branch, hall, and seat data" aria-label="Refresh branch, hall, and seat data">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}/>
             Refresh
           </button>
         </div>
-        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pt-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button type="button" aria-pressed={branchFilter === "all"} onClick={() => { setBranchFilter("all"); setHallFilter("all"); }} className={pillClass(branchFilter === "all")}>
             All Branches <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${branchFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{branches.length}</span>
           </button>
@@ -118,9 +130,9 @@ export default function StudyHallsPage() {
         </div>
       </section>
 
-      <section aria-label="Study hall selection" className="rounded-xl border border-slate-200 bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
-        <h2 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Study Halls</h2>
-        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+      <section aria-label="Study hall selection" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">
+        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Study Halls</h2>
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pt-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button type="button" aria-pressed={hallFilter === "all"} onClick={() => setHallFilter("all")} className={pillClass(hallFilter === "all")}>
             All Halls <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${hallFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{relevantHalls.length}</span>
           </button>
@@ -148,15 +160,15 @@ export default function StudyHallsPage() {
             />
           </div>
 
-          <aside className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.06)] xl:sticky xl:top-4 xl:mt-[54px]">
-            <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
-              <h2 className="text-sm font-semibold text-slate-800">
+          <aside className="overflow-hidden rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.06)] xl:sticky xl:top-4 xl:mt-[54px]">
+            <header className="border-b border-[#e8efec] bg-[#fbfdfc] px-4 py-4 sm:px-5">
+              <h2 className="text-sm font-semibold text-[#102a43]">
                 {selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Seat Details"}
               </h2>
             </header>
-            {selectedSeat && (
+            {selectedSeat ? (
               <div className="space-y-4 p-4 text-xs sm:p-5">
-                <div className="grid grid-cols-2 gap-2.5 rounded-lg bg-slate-50 p-3">
+                <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[#f3f8f6] p-3">
                   <div><span className="text-slate-500">Branch:</span> <strong className="block">{selectedSeat.branches?.name}</strong></div>
                   <div><span className="text-slate-500">Floor:</span> <strong className="block">{selectedSeat.study_halls?.floors?.name}</strong></div>
                   <div><span className="text-slate-500">Study Hall:</span> <strong className="block">{selectedSeat.study_halls?.name}</strong></div>
@@ -181,7 +193,7 @@ export default function StudyHallsPage() {
                   </button>
                 </div>
               </div>
-            )}
+            ) : <div className="flex flex-col items-center px-5 py-8 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e9f4ef] text-[#0b6b57]"><Armchair className="h-5 w-5" /></span><p className="mt-3 text-sm font-semibold text-[#102a43]">Choose a seat</p><p className="mt-1 max-w-[220px] text-xs leading-5 text-slate-500">Select any seat in the map to view its status and allocation details.</p></div>}
           </aside>
         </div>
       )}

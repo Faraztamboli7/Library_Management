@@ -64,7 +64,7 @@ export default function StudentLockerPage() {
                   </div>
                   <p className="mt-1 text-slate-500">{l.size} · ₹{l.monthly_fee}/mo</p>
                   {l.status === "available" && (
-                    <button onClick={() => requestLocker(l)} className="mt-2 w-full rounded bg-indigo-600 py-1 font-semibold text-white hover:bg-indigo-700">
+                    <button onClick={() => requestLocker(l)} className="mt-2 w-full rounded bg-[#005F5B] py-1 font-semibold text-white hover:bg-[#004A47]">
                       Request
                     </button>
                   )}

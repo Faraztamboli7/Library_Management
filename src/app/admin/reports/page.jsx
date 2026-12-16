@@ -19,7 +19,7 @@ import {
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { exportToCSV, exportToExcel, exportToPDF } from "@/lib/export";
-import { PageHeader, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, LoadingState, StyledDropdown } from "@/components/ui";
 
 const REPORT_OPTIONS = [
   { id: "students", label: "Students & Batches" },
@@ -178,28 +178,26 @@ export default function ReportsPage() {
   const activeTitle = REPORT_OPTIONS.find((r) => r.id === reportType)?.label ?? "Report";
 
   return (
-    <div className="space-y-6">
+    <div className="reports-management-page space-y-5">
       <PageHeader
         title="Reports & Analytics"
-        description="Visual insights and clean exportable reports"
+        dashboardStyle
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <PillSelect
+            <StyledDropdown
+              label="Select report"
               value={reportType}
-              onChange={(e) => setReportType(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-            >
-              {REPORT_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>{opt.label}</option>
-              ))}
-            </PillSelect>
-            <button onClick={() => exportToCSV(reportType, headers, rows)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              onChange={setReportType}
+              className="w-full sm:w-[230px]"
+              options={REPORT_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+            />
+            <button onClick={() => exportToCSV(reportType, headers, rows)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
               <Download className="h-3.5 w-3.5" /> CSV
             </button>
-            <button onClick={() => exportToExcel(reportType, activeTitle.slice(0, 28), headers, rows)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" /> Excel
+            <button onClick={() => exportToExcel(reportType, activeTitle.slice(0, 28), headers, rows)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#0b6b57]" /> Excel
             </button>
-            <button onClick={() => exportToPDF(activeTitle, reportType, headers, rows)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#01526D] px-3 py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
+            <button onClick={() => exportToPDF(activeTitle, reportType, headers, rows)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b3d33] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#125548]">
               <FileText className="h-3.5 w-3.5" /> PDF
             </button>
           </div>
@@ -208,53 +206,53 @@ export default function ReportsPage() {
 
       {/* 3 Clean Analytics Charts */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">Branch Revenue vs Expenses</h2>
+        <div className="report-chart-card rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+          <h2 className="mb-3 text-sm font-semibold text-[#0b3d33]">Branch Revenue vs Expenses</h2>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={branchFinance} barSize={22}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e7efeb" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                <Bar dataKey="income" name="Income" fill="#01526D" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="expenses" name="Expenses" fill="#01526D" radius={[4, 4, 0, 0]} />
+                <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #dce8e4" }} />
+                <Bar dataKey="income" name="Income" fill="#0b6b57" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="expenses" name="Expenses" fill="#d29b4a" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">Seats & Books Share</h2>
+        <div className="report-chart-card rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+          <h2 className="mb-3 text-sm font-semibold text-[#0b3d33]">Seats & Books Share</h2>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={resourcePie} dataKey="value" nameKey="name" cx="50%" cy="46%" innerRadius={42} outerRadius={68} paddingAngle={3}>
-                  <Cell fill="#01526D" stroke="#fff" strokeWidth={2} />
-                  <Cell fill="#334155" stroke="#fff" strokeWidth={2} />
-                  <Cell fill="#0EA5E9" stroke="#fff" strokeWidth={2} />
-                  <Cell fill="#D6A84F" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#0b6b57" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#d16b65" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#48a996" stroke="#fff" strokeWidth={2} />
+                  <Cell fill="#d29b4a" stroke="#fff" strokeWidth={2} />
                 </Pie>
-                <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
+                <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #dce8e4" }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">Collections Trend (₹)</h2>
+        <div className="report-chart-card rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+          <h2 className="mb-3 text-sm font-semibold text-[#0b3d33]">Collections Trend (₹)</h2>
           <div className="h-52">
             {trendLine.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-slate-400">No collections data yet.</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={trendLine}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e7efeb" />
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                  <Line type="monotone" dataKey="amount" name="Collected (₹)" stroke="#01526D" strokeWidth={2.5} dot={{ r: 3.5 }} />
+                  <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #dce8e4" }} />
+                  <Line type="monotone" dataKey="amount" name="Collected (₹)" stroke="#0b6b57" strokeWidth={2.5} dot={{ r: 3.5, fill: "#0b6b57" }} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -266,7 +264,7 @@ export default function ReportsPage() {
       {loading ? (
         <LoadingState />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="report-table overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>

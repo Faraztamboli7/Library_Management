@@ -138,10 +138,10 @@ export default function StudentDashboardPage() {
         {pendingFines > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"><span><strong>Pending fines:</strong> ₹{pendingFines.toLocaleString("en-IN")} · Contact branch staff to pay.</span><Link href="/student/payments" className="font-semibold underline underline-offset-2">View payments</Link></div>}
 
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <DashboardKpiCard title="Membership" value={membership?.membership_plans?.name ?? "No plan"} subtitle={membership ? `Expires ${membership.end_date} · ${membership.status}` : "View available plans"} icon={CreditCard} tone="teal" />
-          <DashboardKpiCard title="Assigned Seat" value={seatAlloc?.seats?.seat_number ?? "Unassigned"} subtitle={seatAlloc?.seats?.study_halls?.name ?? "Browse study halls"} icon={Armchair} tone="mint" />
-          <DashboardKpiCard title="Today's Attendance" value={todayAtt ? (todayAtt.status === "checked_in" ? "Checked in" : "Checked out") : "Not checked in"} subtitle={`${totalHours} study hours recorded`} icon={UserCheck} tone="blue" />
-          <DashboardKpiCard title="Books on Loan" value={issuedBooks.length} subtitle="Currently issued to you" icon={BookOpen} tone="amber" />
+          <DashboardKpiCard title="Membership" value={membership?.membership_plans?.name ?? "No plan"} subtitle={membership ? `Expires ${membership.end_date} · ${membership.status}` : "View available plans"} icon={CreditCard} tone="teal" valueClassName="line-clamp-2 break-words text-[18px] leading-6" valueWeightClassName="font-medium" />
+          <DashboardKpiCard title="Assigned Seat" value={seatAlloc?.seats?.seat_number ?? "Unassigned"} subtitle={seatAlloc?.seats?.study_halls?.name ?? "Browse study halls"} icon={Armchair} tone="mint" valueWeightClassName="font-medium" />
+          <DashboardKpiCard title="Today's Attendance" value={todayAtt ? (todayAtt.status === "checked_in" ? "Checked in" : "Checked out") : "Not checked in"} subtitle={`${totalHours} study hours recorded`} icon={UserCheck} tone="blue" valueClassName="line-clamp-2 break-words text-[18px] leading-6" valueWeightClassName="font-medium" />
+          <DashboardKpiCard title="Books on Loan" value={issuedBooks.length} subtitle="Currently issued to you" icon={BookOpen} tone="amber" valueWeightClassName="font-medium" />
         </section>
 
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-5">

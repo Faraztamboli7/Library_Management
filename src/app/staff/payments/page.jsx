@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { exportToPDF } from "@/lib/export";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatCard, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
 export default function StaffPaymentsPage() {
     const { branchId, ctx } = useStaffContext();
     const [payments, setPayments] = useState([]);
@@ -135,20 +136,22 @@ export default function StaffPaymentsPage() {
     const today = new Date().toISOString().slice(0, 10);
     const todayTotal = payments.filter((p) => p.status === "completed" && p.paid_at?.slice(0, 10) === today).reduce((s, p) => s + Number(p.amount), 0);
     return (<div className="space-y-6">
-      <PageHeader title="Branch Payment Collection" description="Collect cash & online fees, settle book fines, and print PDF receipts" actions={<button onClick={() => setShowCollect(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
+      <PageHeader title="Branch Payment Collection" description="Collect cash & online fees, settle book fines, and print PDF receipts" actions={<button onClick={() => setShowCollect(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
             <Plus className="h-4 w-4"/> Collect Payment
           </button>}/>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <StatCard title="Today's Collection" value={`₹${todayTotal.toLocaleString("en-IN")}`} icon={IndianRupee} color="emerald"/>
-        <StatCard title="Unpaid Book Fines" value={fines.length} icon={IndianRupee} color="rose"/>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <DashboardKpiCard title="Today's Collection" value={`₹${todayTotal.toLocaleString("en-IN")}`} subtitle="Completed payments today" icon={IndianRupee} tone="teal" />
+        </div>
+        <DashboardKpiCard title="Unpaid Book Fines" value={fines.length} subtitle="Pending collection" icon={IndianRupee} tone="rose" />
       </div>
 
       {fines.length > 0 && (<div className="rounded-xl border border-rose-200 bg-rose-50 p-4 space-y-2">
           <h3 className="text-xs font-bold uppercase text-rose-800">Pending Late Fines</h3>
           {fines.map((f) => (<div key={f.id} className="flex items-center justify-between rounded bg-white p-2.5 text-xs">
               <span>{f.students?.users?.full_name} ({f.students?.enrollment_no}) — ₹{f.amount}</span>
-              <button onClick={() => payFine(f)} className="rounded bg-[#01526D] px-3 py-1 font-semibold text-white">Collect Fine</button>
+              <button onClick={() => payFine(f)} className="rounded bg-[#005F5B] px-3 py-1 font-semibold text-white">Collect Fine</button>
             </div>))}
         </div>)}
 
@@ -191,9 +194,9 @@ export default function StaffPaymentsPage() {
             <div className="mt-3 grid max-h-44 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {students.map((student) => {
                 const selected = form.student_id === student.id;
-                return <button key={student.id} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, student_id: student.id }))} className={`flex min-w-0 items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? "border-[#01526D] bg-sky-50 text-[#01445B] ring-1 ring-[#01526D]/15" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
+                return <button key={student.id} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, student_id: student.id }))} className={`flex min-w-0 items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? "border-[#005F5B] bg-sky-50 text-[#004A47] ring-1 ring-[#005F5B]/15" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
                   <span className="min-w-0"><span className="block truncate text-xs font-semibold">{student.users?.full_name ?? "Unnamed student"}</span><span className="mt-0.5 block truncate text-[11px] text-slate-500">{student.enrollment_no}</span></span>
-                  {selected && <Check className="h-4 w-4 shrink-0 text-[#01526D]" />}
+                  {selected && <Check className="h-4 w-4 shrink-0 text-[#005F5B]" />}
                 </button>;
               })}
             </div>
@@ -206,14 +209,14 @@ export default function StaffPaymentsPage() {
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {[["membership", "Membership fee"], ["locker", "Locker charge"], ["book_rental", "Book rental"], ["book_fine", "Late fine"], ["other", "Other"]].map(([value, label]) => {
                   const selected = form.payment_for === value;
-                  return <button key={value} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, payment_for: value }))} className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${selected ? "border-[#01526D] bg-[#01526D] text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"}`}>{label}</button>;
+                  return <button key={value} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, payment_for: value }))} className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${selected ? "border-[#005F5B] bg-[#005F5B] text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"}`}>{label}</button>;
                 })}
               </div>
             </fieldset>
 
             <div>
               <label htmlFor="payment-amount" className="text-xs font-semibold uppercase tracking-wide text-slate-700">Amount</label>
-              <div className="mt-3 flex min-h-[148px] items-center rounded-xl border border-slate-200 bg-slate-50 px-4 transition-colors focus-within:border-[#01526D] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#01526D]/10">
+              <div className="mt-3 flex min-h-[148px] items-center rounded-xl border border-slate-200 bg-slate-50 px-4 transition-colors focus-within:border-[#005F5B] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#005F5B]/10">
                 <IndianRupee className="mr-2 h-5 w-5 shrink-0 text-slate-400" />
                 <input id="payment-amount" type="number" required min="1" step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => setForm((current) => ({ ...current, amount: e.target.value }))} className="w-full border-0 bg-transparent text-2xl font-semibold text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0" />
               </div>
@@ -226,10 +229,10 @@ export default function StaffPaymentsPage() {
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[["offline", "Cash / Offline", "Record cash or an offline payment", Banknote], ["online", "UPI / Online", "Record a digital payment", Smartphone]].map(([value, label, description, Icon]) => {
                 const selected = form.payment_mode === value;
-                return <button key={value} type="button" aria-pressed={selected} onClick={() => choosePaymentMode(value)} className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${selected ? "border-[#01526D] bg-sky-50 ring-1 ring-[#01526D]/15" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
-                  <span className={`rounded-lg p-2 ${selected ? "bg-[#01526D] text-white" : "bg-slate-100 text-slate-500"}`}><Icon className="h-4 w-4" /></span>
+                return <button key={value} type="button" aria-pressed={selected} onClick={() => choosePaymentMode(value)} className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${selected ? "border-[#005F5B] bg-sky-50 ring-1 ring-[#005F5B]/15" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
+                  <span className={`rounded-lg p-2 ${selected ? "bg-[#005F5B] text-white" : "bg-slate-100 text-slate-500"}`}><Icon className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800">{label}</span><span className="mt-0.5 block text-[11px] text-slate-500">{description}</span></span>
-                  {selected && <Check className="h-4 w-4 shrink-0 text-[#01526D]" />}
+                  {selected && <Check className="h-4 w-4 shrink-0 text-[#005F5B]" />}
                 </button>;
               })}
             </div>
@@ -240,18 +243,18 @@ export default function StaffPaymentsPage() {
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {paymentOptions.map((method) => {
                 const selected = form.payment_method_id === String(method.id);
-                return <button key={method.id} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, payment_method_id: String(method.id) }))} className={`flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${selected ? "border-[#01526D] bg-[#01526D] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"}`}><CreditCard className="h-3.5 w-3.5" />{method.name}</button>;
+                return <button key={method.id} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, payment_method_id: String(method.id) }))} className={`flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${selected ? "border-[#005F5B] bg-[#005F5B] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"}`}><CreditCard className="h-3.5 w-3.5" />{method.name}</button>;
               })}
             </div>
             {!paymentOptions.length && <p className="mt-2 text-xs text-rose-600">No payment methods are configured for this mode.</p>}
           </fieldset>
 
           <label className="block text-xs font-semibold uppercase tracking-wide text-slate-700">Notes <span className="font-normal normal-case text-slate-400">(optional)</span>
-            <textarea rows={2} value={form.notes} onChange={(e) => setForm((current) => ({ ...current, notes: e.target.value }))} placeholder="Add a reference or short note" className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal normal-case text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/10" />
+            <textarea rows={2} value={form.notes} onChange={(e) => setForm((current) => ({ ...current, notes: e.target.value }))} placeholder="Add a reference or short note" className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal normal-case text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#005F5B] focus:ring-2 focus:ring-[#005F5B]/10" />
           </label>
 
           {formError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
-          <button type="submit" disabled={!students.length || !paymentOptions.length} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#01526D] py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#013F55] disabled:cursor-not-allowed disabled:opacity-50"><Check className="h-4 w-4" /> Record payment & generate receipt</button>
+          <button type="submit" disabled={!students.length || !paymentOptions.length} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#005F5B] py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#004A47] disabled:cursor-not-allowed disabled:opacity-50"><Check className="h-4 w-4" /> Record payment & generate receipt</button>
         </form>
       </Modal>
     </div>);

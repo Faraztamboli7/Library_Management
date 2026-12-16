@@ -287,26 +287,32 @@ export default function StaffStudentsPage() {
         return matchQ && matchB && matchS;
     });
     return (<div className="space-y-6">
-      <PageHeader title="Branch Student Management" description="Register students (sent to Owner for approval), manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
+      <PageHeader title="Branch Student Management" description="Register students (sent to Owner for approval), manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
             <Plus className="h-4 w-4"/> Register Student
           </button>}/>
       {registrationNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{registrationNotice}</p>}
 
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-3">
-        <div className="flex items-center gap-2">
-          <Search className="h-4 w-4 text-slate-400"/>
-          <input placeholder="Search Name, ID, or Mobile..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none"/>
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <PillSelect value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)}>
+              <option value="all">All Batches</option>
+              {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </PillSelect>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <PillSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </PillSelect>
+          </div>
         </div>
-        <PillSelect value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
-          <option value="all">All Batches</option>
-          {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </PillSelect>
-        <PillSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
-          <option value="all">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-        </PillSelect>
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FBFB] px-3 py-2.5 focus-within:border-[#005F5B] focus-within:ring-2 focus-within:ring-[#005F5B]/10">
+          <Search className="h-4 w-4 shrink-0 text-slate-400"/>
+          <input placeholder="Search Name, ID, or Mobile..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full bg-transparent text-sm focus:outline-none"/>
+        </div>
       </div>
 
       {loading ? (<LoadingState />) : filtered.length === 0 ? (<EmptyState title="No students in this branch"/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
@@ -326,7 +332,7 @@ export default function StaffStudentsPage() {
                 return (<tr key={s.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E0F2FE] text-[10px] font-semibold text-[#01526D]">{s.users?.full_name?.slice(0, 1)}</div>}
+                        {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E6F4F2] text-[10px] font-semibold text-[#005F5B]">{s.users?.full_name?.slice(0, 1)}</div>}
                         <div>
                           <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
                           <p className="text-slate-500">{s.enrollment_no} · Age {s.age ?? "—"} · {s.users?.phone}</p>
@@ -352,8 +358,8 @@ export default function StaffStudentsPage() {
         <form onSubmit={handleSubmit} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1 text-sm">
           {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
           <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-[#01526D]">
-              {photoPreview ? <img src={photoPreview} alt="Student profile preview" className="h-20 w-20 rounded-full object-cover"/> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#E0F2FE] text-[#01526D]"><ImagePlus className="h-7 w-7"/></div>}
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-[#005F5B]">
+              {photoPreview ? <img src={photoPreview} alt="Student profile preview" className="h-20 w-20 rounded-full object-cover"/> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#E6F4F2] text-[#005F5B]"><ImagePlus className="h-7 w-7"/></div>}
               <span className="text-xs font-semibold text-slate-700">{photoPreview ? "Change profile photo" : "Add profile photo"}</span>
               <span className="text-[11px] text-slate-500">JPG, PNG, or WebP · up to 2 MB</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => {
@@ -426,7 +432,7 @@ export default function StaffStudentsPage() {
             </div>)}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-[#01526D] px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Submit for Approval"}</button>
+            <button type="submit" className="rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Submit for Approval"}</button>
           </div>
         </form>
       </Modal>

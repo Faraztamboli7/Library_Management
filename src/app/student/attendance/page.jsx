@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { LogIn, LogOut, Clock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
-import { PageHeader, StatCard, StatusBadge, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
 
 export default function StudentAttendancePage() {
   const { ctx } = useStudentContext();
@@ -96,7 +97,7 @@ export default function StudentAttendancePage() {
         description="Check in/out of the study hall and track your daily, weekly, and monthly study hours"
         actions={
           activeSession ? (
-            <button onClick={handleCheckOut} className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700">
+            <button onClick={handleCheckOut} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
               <LogOut className="h-4 w-4" /> Check Out Now
             </button>
           ) : (
@@ -110,10 +111,10 @@ export default function StudentAttendancePage() {
       {msg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">{msg}</div>}
       {err && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">{err}</div>}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard title="Current Status" value={activeSession ? "Checked In" : "Checked Out"} icon={Clock} color={activeSession ? "emerald" : "slate"} />
-        <StatCard title="Total Sessions" value={records.length} icon={Clock} color="indigo" />
-        <StatCard title="Total Study Hours" value={`${totalHours.toFixed(1)} hrs`} icon={Clock} color="blue" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <DashboardKpiCard title="Current Status" value={activeSession ? "Checked In" : "Checked Out"} subtitle="Study hall session" icon={Clock} tone={activeSession ? "teal" : "mint"} valueClassName="truncate text-[20px] leading-tight" />
+        <DashboardKpiCard title="Total Sessions" value={records.length} subtitle="Attendance records" icon={Clock} tone="teal" />
+        <DashboardKpiCard title="Total Study Hours" value={`${totalHours.toFixed(1)} hrs`} subtitle="Recorded study time" icon={Clock} tone="blue" />
       </div>
 
       {loading ? <LoadingState /> : (

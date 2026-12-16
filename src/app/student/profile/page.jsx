@@ -64,12 +64,12 @@ export default function StudentProfilePage() {
       {msg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">{msg}</div>}
       {err && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">{err}</div>}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {/* Read-only Approval-Controlled Info */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3 text-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-              <ShieldCheck className="h-4 w-4 text-indigo-600" /> Official Registration Details
+              <ShieldCheck className="h-4 w-4 text-[#005F5B]" /> Official Registration Details
             </h2>
             <StatusBadge status={ctx?.status ?? "pending"} />
           </div>
@@ -101,14 +101,14 @@ export default function StudentProfilePage() {
               <label className="mb-1 block text-xs font-medium text-slate-700">Profile Photo URL</label>
               <input value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
-            <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
               <Save className="h-3.5 w-3.5" /> Save Changes
             </button>
           </form>
 
           <form onSubmit={changePassword} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3 text-sm">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-              <KeyRound className="h-4 w-4 text-indigo-600" /> Change Password
+              <KeyRound className="h-4 w-4 text-[#005F5B]" /> Change Password
             </h2>
             <input
               type="password"
@@ -119,7 +119,7 @@ export default function StudentProfilePage() {
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
-            <button type="submit" className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+            <button type="submit" className="rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
               Update Password
             </button>
           </form>

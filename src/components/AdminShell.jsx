@@ -70,7 +70,6 @@ export default function AdminShell({ children }) {
           .replace(/[._-]+/g, " ")
           .trim()
           .replace(/\b\w/g, (letter) => letter.toUpperCase());
-
   useEffect(() => {
     const supabase = createClient();
     let cancelled = false;
@@ -160,7 +159,7 @@ export default function AdminShell({ children }) {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
+    <div className={`${pathname === "/admin" ? "" : "admin-workspace"} min-h-screen overflow-x-hidden bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex`}>
       <RoleSidebar
         brandName="Sahyadri Library"
         brandSubtitle="Library Management System"

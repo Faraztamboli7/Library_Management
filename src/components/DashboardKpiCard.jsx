@@ -9,9 +9,9 @@ const TONES = {
   violet: "bg-[#E6F4F2] text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]",
 };
 
-export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, tone = "teal" }) {
+export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, tone = "teal", valueClassName = "", valueWeightClassName = "font-bold" }) {
   return (
-    <article className="relative flex min-w-0 items-center gap-4 overflow-hidden rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-6px_rgba(0,63,61,0.12)] dark:border-[#1E3534] dark:bg-[#112222]">
+    <article className="dashboard-kpi-card relative flex min-w-0 items-center gap-4 overflow-hidden rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-6px_rgba(0,63,61,0.12)] dark:border-[#1E3534] dark:bg-[#112222]">
       {/* Subtle decorative teal wave in bottom-right corner */}
       <svg
         aria-hidden="true"
@@ -35,7 +35,7 @@ export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, t
         <p className="truncate text-[13px] font-medium text-slate-500 dark:text-slate-400">
           {title}
         </p>
-        <p className="mt-0.5 truncate text-[26px] font-bold leading-tight tracking-tight text-[#101828] dark:text-white">
+        <p className={`mt-0.5 ${valueClassName || "truncate text-[26px] leading-tight"} ${valueWeightClassName} tracking-tight text-[#101828] dark:text-white`}>
           {value}
         </p>
         {subtitle && (

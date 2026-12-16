@@ -3,7 +3,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, CreditCard, RefreshCw, Power, Edit2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, StyledDropdown } from "@/components/ui";
+const TABLE_HEAD = "bg-[#e2f1ec] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0B3D33]";
+const TABLE_CELL = "px-4 py-3.5";
+
 export default function MembershipsPage() {
     const [tab, setTab] = useState("subscriptions");
     const [plans, setPlans] = useState([]);
@@ -191,103 +194,109 @@ export default function MembershipsPage() {
         loadData();
     };
     const filteredMemberships = memberships.filter((m) => statusFilter === "all" || m.status === statusFilter);
-    return (<div className="space-y-6">
-      <PageHeader title="Membership Management" description="Configure Monthly, Quarterly, Half-Yearly, Yearly & Custom plans and track student renewals" actions={<div className="flex flex-wrap gap-2">
-            <button onClick={() => setShowAssignModal(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+    return (<div className="membership-management-page space-y-5">
+      <PageHeader title="Membership Management" dashboardStyle actions={<div className="flex flex-wrap gap-2">
+            <button onClick={() => setShowAssignModal(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
               <CreditCard className="h-4 w-4"/> Assign Membership
             </button>
-            <button onClick={openCreatePlan} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+            <button onClick={openCreatePlan} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b3d33] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#125548]">
               <Plus className="h-4 w-4"/> Create Plan
             </button>
           </div>}/>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-lg border border-slate-200 bg-white p-1">
-          {["subscriptions", "plans", "history"].map((t) => (<button key={t} onClick={() => setTab(t)} className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize ${tab === t ? "bg-blue-600 text-white" : "text-slate-600"}`}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-[#dce8e4] bg-white p-1 shadow-[0_3px_14px_rgba(27,65,58,0.045)]" role="tablist" aria-label="Membership sections">
+          {["subscriptions", "plans", "history"].map((t) => (<button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`shrink-0 rounded-lg px-3.5 py-2.5 text-xs font-semibold capitalize transition-colors ${tab === t ? "bg-[#0b3d33] text-white shadow-sm" : "text-[#526b65] hover:bg-[#f3f8f6] hover:text-[#0b3d33]"}`}>
               {t === "subscriptions" ? "Student Memberships" : t === "plans" ? "Membership Plans" : "Renewal History"}
             </button>))}
         </div>
-        {tab === "subscriptions" && (<PillSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium">
-            <option value="all">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="expired">Expired</option>
-            <option value="frozen">Frozen</option>
-            <option value="cancelled">Cancelled</option>
-          </PillSelect>)}
+        {tab === "subscriptions" && (<StyledDropdown
+          label="Filter memberships by status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          className="w-full sm:w-44"
+          options={[
+            { value: "all", label: "All Statuses" },
+            { value: "active", label: "Active" },
+            { value: "expired", label: "Expired" },
+            { value: "frozen", label: "Frozen" },
+            { value: "cancelled", label: "Cancelled" },
+          ]}
+        />)}
       </div>
 
       {loading ? (<LoadingState />) : tab === "plans" ? (<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {plans.map((p) => (<div key={p.id} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          {plans.map((p) => (<div key={p.id} className="flex flex-col justify-between rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)] transition-shadow hover:shadow-[0_8px_20px_rgba(27,65,58,0.09)]">
               <div>
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[11px] font-semibold uppercase text-blue-600">
+                    <span className="text-[11px] font-semibold uppercase text-[#0b6b57]">
                       {p.branches?.code ?? "ALL BRANCHES"} · {p.plan_type.replace(/_/g, " ")}
                     </span>
-                    <h3 className="mt-0.5 text-base font-bold text-slate-900">{p.name}</h3>
+                    <h3 className="mt-0.5 text-base font-bold text-[#102a43]">{p.name}</h3>
                   </div>
                   <StatusBadge status={p.is_active ? "active" : "inactive"}/>
                 </div>
-                <p className="mt-3 text-2xl font-bold text-slate-900">
+                <p className="mt-3 text-2xl font-bold text-[#102a43]">
                   ₹{Number(p.price).toLocaleString("en-IN")} <span className="text-xs font-normal text-slate-500">/ {p.duration_days} days</span>
                 </p>
-                <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                <div className="mt-3 space-y-1 border-t border-[#e4ede9] pt-3 text-xs text-slate-600">
                   {(p.membership_features ?? []).map((f) => (<div key={f.id} className="flex justify-between">
                       <span>{f.feature_label}</span>
-                      <strong className="text-slate-800">{f.feature_value}</strong>
+                      <strong className="text-[#244b43]">{f.feature_value}</strong>
                     </div>))}
                 </div>
               </div>
-              <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3">
-                <button onClick={() => openEditPlan(p)} className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"><Edit2 className="h-3.5 w-3.5"/></button>
-                <button onClick={() => togglePlanActive(p)} className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"><Power className="h-3.5 w-3.5"/></button>
+              <div className="mt-4 flex justify-end gap-2 border-t border-[#e4ede9] pt-3">
+                <button onClick={() => openEditPlan(p)} className="rounded-lg border border-[#d5e2dd] p-1.5 text-[#0b3d33] transition hover:bg-[#f3f8f6]"><Edit2 className="h-3.5 w-3.5"/></button>
+                <button onClick={() => togglePlanActive(p)} className="rounded-lg border border-[#d5e2dd] p-1.5 text-[#0b3d33] transition hover:bg-[#f3f8f6]"><Power className="h-3.5 w-3.5"/></button>
               </div>
             </div>))}
-        </div>) : tab === "history" ? (history.length === 0 ? (<EmptyState title="No membership history yet"/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+        </div>) : tab === "history" ? (history.length === 0 ? (<EmptyState title="No membership history yet"/>) : (<div className="overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+            <table className="min-w-full divide-y divide-[#e9f0ed] text-left text-sm">
+              <thead className={TABLE_HEAD}>
                 <tr>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Action</th>
-                  <th className="px-4 py-3">End Date Change</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Notes</th>
+                  <th className={TABLE_CELL}>Student</th>
+                  <th className={TABLE_CELL}>Action</th>
+                  <th className={TABLE_CELL}>End Date Change</th>
+                  <th className={TABLE_CELL}>Amount</th>
+                  <th className={TABLE_CELL}>Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {history.map((h) => (<tr key={h.id}>
-                    <td className="px-4 py-3 font-semibold">{h.memberships?.students?.users?.full_name} ({h.branches?.code})</td>
-                    <td className="px-4 py-3"><StatusBadge status={h.action_type}/></td>
-                    <td className="px-4 py-3">{h.previous_end_date ?? "—"} → {h.new_end_date ?? "—"}</td>
-                    <td className="px-4 py-3 font-semibold">₹{Number(h.renewal_amount ?? 0).toLocaleString("en-IN")}</td>
-                    <td className="px-4 py-3 text-slate-500">{h.notes}</td>
+              <tbody className="divide-y divide-[#e9f0ed] text-xs">
+                {history.map((h) => (<tr key={h.id} className="transition-colors hover:bg-[#f5faf8]">
+                    <td className={`${TABLE_CELL} font-semibold text-slate-800`}>{h.memberships?.students?.users?.full_name} ({h.branches?.code})</td>
+                    <td className={TABLE_CELL}><StatusBadge status={h.action_type}/></td>
+                    <td className={TABLE_CELL}>{h.previous_end_date ?? "—"} → {h.new_end_date ?? "—"}</td>
+                    <td className={`${TABLE_CELL} font-semibold`}>₹{Number(h.renewal_amount ?? 0).toLocaleString("en-IN")}</td>
+                    <td className={`${TABLE_CELL} text-slate-500`}>{h.notes}</td>
                   </tr>))}
               </tbody>
             </table>
-          </div>)) : filteredMemberships.length === 0 ? (<EmptyState title="No memberships found"/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+          </div>)) : filteredMemberships.length === 0 ? (<EmptyState title="No memberships found"/>) : (<div className="overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+          <table className="min-w-full divide-y divide-[#e9f0ed] text-left text-sm">
+            <thead className={TABLE_HEAD}>
               <tr>
-                <th className="px-4 py-3">Student</th>
-                <th className="px-4 py-3">Branch</th>
-                <th className="px-4 py-3">Plan</th>
-                <th className="px-4 py-3">Validity</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className={TABLE_CELL}>Student</th>
+                <th className={TABLE_CELL}>Branch</th>
+                <th className={TABLE_CELL}>Plan</th>
+                <th className={TABLE_CELL}>Validity</th>
+                <th className={TABLE_CELL}>Status</th>
+                <th className={`${TABLE_CELL} text-right`}>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredMemberships.map((m) => (<tr key={m.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3">
+            <tbody className="divide-y divide-[#e9f0ed]">
+              {filteredMemberships.map((m) => (<tr key={m.id} className="transition-colors hover:bg-[#f5faf8]">
+                  <td className={TABLE_CELL}>
                     <p className="font-semibold text-slate-900">{m.students?.users?.full_name}</p>
                     <p className="text-xs text-slate-500">{m.students?.enrollment_no}</p>
                   </td>
-                  <td className="px-4 py-3 text-xs font-medium">{m.branches?.code}</td>
-                  <td className="px-4 py-3 text-xs">{m.membership_plans?.name}</td>
-                  <td className="px-4 py-3 text-xs">{m.start_date} → <strong>{m.end_date}</strong></td>
-                  <td className="px-4 py-3"><StatusBadge status={m.status}/></td>
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => renewMembership(m)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+                  <td className={`${TABLE_CELL} text-xs font-medium`}>{m.branches?.code}</td>
+                  <td className={`${TABLE_CELL} text-xs`}>{m.membership_plans?.name}</td>
+                  <td className={`${TABLE_CELL} text-xs`}>{m.start_date} → <strong>{m.end_date}</strong></td>
+                  <td className={TABLE_CELL}><StatusBadge status={m.status}/></td>
+                  <td className={`${TABLE_CELL} text-right`}>
+                    <button onClick={() => renewMembership(m)} className="inline-flex items-center gap-1 rounded-lg bg-[#0b3d33] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#125548]">
                       <RefreshCw className="h-3.5 w-3.5"/> Renew
                     </button>
                   </td>
@@ -297,46 +306,64 @@ export default function MembershipsPage() {
         </div>)}
 
       {/* Plan Modal */}
-      <Modal open={showPlanModal} onClose={() => setShowPlanModal(false)} title={editingPlan ? "Edit Membership Plan" : "Create Membership Plan"}>
-        <form onSubmit={savePlan} className="space-y-3 text-sm">
+      <Modal open={showPlanModal} onClose={() => setShowPlanModal(false)} title={editingPlan ? "Edit Membership Plan" : "Create Membership Plan"} className="membership-modal">
+        <form onSubmit={savePlan} className="membership-plan-form space-y-4 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Plan Name *</label>
             <input required value={planForm.name} onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Plan Type</label>
-              <PillSelect value={planForm.plan_type} onChange={(e) => setPlanForm({ ...planForm, plan_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="library_only">Library Only</option>
-                <option value="study_hall_only">Study Hall Only</option>
-                <option value="combined">Combined</option>
-                <option value="mpsc_premium">MPSC Premium</option>
-              </PillSelect>
+              <StyledDropdown
+                label="Plan Type"
+                value={planForm.plan_type}
+                onChange={(value) => setPlanForm({ ...planForm, plan_type: value })}
+                className="w-full"
+                options={[
+                  { value: "library_only", label: "Library Only" },
+                  { value: "study_hall_only", label: "Study Hall Only" },
+                  { value: "combined", label: "Combined" },
+                  { value: "mpsc_premium", label: "MPSC Premium" },
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Branch Scope</label>
-              <PillSelect value={planForm.branch_id} onChange={(e) => setPlanForm({ ...planForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="">All Branches</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}
-              </PillSelect>
+              <StyledDropdown
+                label="Branch Scope"
+                value={planForm.branch_id}
+                onChange={(value) => setPlanForm({ ...planForm, branch_id: value })}
+                className="w-full"
+                options={[
+                  { value: "", label: "All Branches" },
+                  ...branches.map((branch) => ({ value: branch.id, label: branch.code })),
+                ]}
+              />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Duration (Days)</label>
-              <PillSelect value={planForm.duration_days} onChange={(e) => setPlanForm({ ...planForm, duration_days: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="30">30 Days (Monthly)</option>
-                <option value="90">90 Days (Quarterly)</option>
-                <option value="180">180 Days (Half-Yearly)</option>
-                <option value="365">365 Days (Yearly)</option>
-              </PillSelect>
+              <StyledDropdown
+                label="Duration (Days)"
+                value={planForm.duration_days}
+                onChange={(value) => setPlanForm({ ...planForm, duration_days: value })}
+                className="w-full"
+                options={[
+                  { value: "30", label: "30 Days (Monthly)" },
+                  { value: "90", label: "90 Days (Quarterly)" },
+                  { value: "180", label: "180 Days (Half-Yearly)" },
+                  { value: "365", label: "365 Days (Yearly)" },
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Fee (₹) *</label>
               <input type="number" required value={planForm.price} onChange={(e) => setPlanForm({ ...planForm, price: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Book Limit</label>
               <input value={planForm.book_limit} onChange={(e) => setPlanForm({ ...planForm, book_limit: e.target.value })} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"/>
@@ -356,27 +383,27 @@ export default function MembershipsPage() {
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowPlanModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Save Plan</button>
+            <button type="submit" className="rounded-lg bg-[#0b3d33] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#125548]">Save Plan</button>
           </div>
         </form>
       </Modal>
 
       {/* Assign Membership Modal */}
-      <Modal open={showAssignModal} onClose={() => setShowAssignModal(false)} title="Assign Membership to Student" maxWidth="max-w-md">
+      <Modal open={showAssignModal} onClose={() => setShowAssignModal(false)} title="Assign Membership to Student" maxWidth="max-w-md" className="membership-modal">
         <form onSubmit={assignMembership} className="space-y-3 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Approved Student *</label>
-            <PillSelect required value={assignForm.student_id} onChange={(e) => setAssignForm({ ...assignForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <select required value={assignForm.student_id} onChange={(e) => setAssignForm({ ...assignForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="">Select Student...</option>
               {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-            </PillSelect>
+            </select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Membership Plan *</label>
-            <PillSelect required value={assignForm.plan_id} onChange={(e) => setAssignForm({ ...assignForm, plan_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <select required value={assignForm.plan_id} onChange={(e) => setAssignForm({ ...assignForm, plan_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               <option value="">Select Plan...</option>
               {plans.filter((p) => p.is_active).map((p) => <option key={p.id} value={p.id}>{p.name} — ₹{p.price}</option>)}
-            </PillSelect>
+            </select>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -390,7 +417,7 @@ export default function MembershipsPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowAssignModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Assign Membership</button>
+            <button type="submit" className="rounded-lg bg-[#0b3d33] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#125548]">Assign Membership</button>
           </div>
         </form>
       </Modal>

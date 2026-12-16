@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Search, Eye, CheckCircle2, XCircle, Clock, GraduationCap, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, StyledDropdown } from "@/components/ui";
 export default function StudentsPage() {
     const [tab, setTab] = useState("all");
     const [students, setStudents] = useState([]);
@@ -151,12 +151,12 @@ export default function StudentsPage() {
         const matchesStatus = statusFilter === "all" || s.status === statusFilter;
         return matchesSearch && matchesBranch && matchesBatch && matchesStatus;
     });
-    return (<div className="space-y-6">
-      <PageHeader title="Student Management" description="View students across all branches and approve or reject registration requests" actions={<div className="flex rounded-lg border border-slate-200 bg-white p-1">
-            <button onClick={() => setTab("all")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${tab === "all" ? "bg-blue-600 text-white" : "text-slate-600"}`}>
+    return (<div className="student-management-page space-y-5">
+      <PageHeader title="Student Management" subtitle="View students across all branches and approve or reject registration requests" dashboardStyle actions={<div className="flex rounded-2xl border border-[#dce8e4] bg-white p-1 shadow-[0_3px_12px_rgba(15,61,51,0.06)]">
+            <button onClick={() => setTab("all")} className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${tab === "all" ? "bg-[#0B3D33] text-white shadow-sm" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}>
               All Students ({students.length})
             </button>
-            <button onClick={() => setTab("pending")} className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${tab === "pending" ? "bg-amber-500 text-white" : "text-slate-600"}`}>
+            <button onClick={() => setTab("pending")} className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${tab === "pending" ? "bg-[#0B3D33] text-white shadow-sm" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}>
               <Clock className="h-3.5 w-3.5"/>
               Pending Approvals ({pendingOnly.length})
             </button>
@@ -165,7 +165,7 @@ export default function StudentsPage() {
       {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 
       {tab === "pending" ? (loading ? (<LoadingState />) : pendingOnly.length === 0 ? (<EmptyState title="No pending registration requests" description="New student and librarian-submitted registrations appear here."/>) : (<div className="space-y-3">
-            {pendingOnly.map((req) => (<div key={req.id} className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
+            {pendingOnly.map((req) => (<div key={req.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.045)] sm:flex-row sm:items-center">
                 <div className="flex items-start gap-3">
                   {req.students?.users?.avatar_url ? <img src={req.students.users.avatar_url} alt="" className="h-11 w-11 rounded-full object-cover"/> : <div className="rounded-lg bg-amber-50 p-2.5 text-amber-700">
                     <GraduationCap className="h-5 w-5"/>
@@ -186,7 +186,7 @@ export default function StudentsPage() {
                 </div>
 
                 {req.status === "pending" && (<div className="flex items-center gap-2">
-                    <button onClick={() => handleApprove(req)} disabled={processingId === req.id} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                    <button onClick={() => handleApprove(req)} disabled={processingId === req.id} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3D33] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#082f28] disabled:opacity-50">
                       <CheckCircle2 className="h-4 w-4"/> Approve
                     </button>
                     <button onClick={() => setRejectModal(req)} disabled={processingId === req.id} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">
@@ -195,30 +195,45 @@ export default function StudentsPage() {
                   </div>)}
               </div>))}
           </div>)) : (<>
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-4">
-            <div className="flex items-center gap-2 sm:col-span-1">
-              <Search className="h-4 w-4 text-slate-400"/>
-              <input type="text" placeholder="Name, ID, or Mobile..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none"/>
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#dce8e4] bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+            <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-[#fbfdfc] px-3">
+              <Search className="h-4 w-4 shrink-0 text-[#0B3D33]"/>
+              <input type="text" placeholder="Name, ID, or Mobile..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"/>
             </div>
-            <PillSelect value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
-              <option value="all">All Branches</option>
-              {branches.map((b) => (<option key={b.id} value={b.id}>{b.code} — {b.name}</option>))}
-            </PillSelect>
-            <PillSelect value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
-              <option value="all">All Batches</option>
-              {batches.map((bt) => (<option key={bt.id} value={bt.id}>{bt.name}</option>))}
-            </PillSelect>
-            <PillSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
-              <option value="all">All Statuses</option>
-              <option value="approved">Approved</option>
-              <option value="pending">Pending</option>
-              <option value="rejected">Rejected</option>
-            </PillSelect>
+            <StyledDropdown
+              label="Filter students by branch"
+              value={branchFilter}
+              onChange={setBranchFilter}
+              options={[
+                { value: "all", label: "All Branches" },
+                ...branches.map((branch) => ({ value: branch.id, label: `${branch.code} — ${branch.name}` })),
+              ]}
+            />
+            <StyledDropdown
+              label="Filter students by batch"
+              value={batchFilter}
+              onChange={setBatchFilter}
+              options={[
+                { value: "all", label: "All Batches" },
+                ...batches.map((batch) => ({ value: batch.id, label: batch.name })),
+              ]}
+            />
+            <StyledDropdown
+              label="Filter students by status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "all", label: "All Statuses" },
+                { value: "approved", label: "Approved" },
+                { value: "pending", label: "Pending" },
+                { value: "rejected", label: "Rejected" },
+              ]}
+            />
           </div>
 
-          {loading ? (<LoadingState />) : filteredStudents.length === 0 ? (<EmptyState title="No students match your filters"/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+          {loading ? (<LoadingState />) : filteredStudents.length === 0 ? (<EmptyState title="No students match your filters"/>) : (<div className="overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
               <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+                <thead className="bg-[#e2f1ec] text-xs font-semibold uppercase text-[#0B3D33]">
                   <tr>
                     <th className="px-4 py-3">Student</th>
                     <th className="px-4 py-3">Branch & Batch</th>
@@ -228,13 +243,13 @@ export default function StudentsPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#e9f0ed]">
                   {filteredStudents.map((s) => {
                     const activeMem = (s.memberships ?? []).find((m) => m.status === "active");
-                    return (<tr key={s.id} className="hover:bg-slate-50">
+                    return (<tr key={s.id} className="transition-colors hover:bg-[#f5faf8]">
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E0F2FE] text-[10px] font-semibold text-[#01526D]">{s.users?.full_name?.slice(0, 1)}</div>}
+                            {s.users?.avatar_url ? <img src={s.users.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover"/> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e2f1ec] text-[10px] font-semibold text-[#0B3D33]">{s.users?.full_name?.slice(0, 1)}</div>}
                             <div>
                               <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
                               <p className="text-xs text-slate-500">{s.enrollment_no} · Age {s.age ?? "—"} · {s.users?.phone}</p>
@@ -255,7 +270,7 @@ export default function StudentsPage() {
                         <td className="px-4 py-3"><StatusBadge status={s.status}/></td>
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-2">
-                          {s.status === "approved" && <button onClick={() => sendLoginLink(s)} disabled={processingId === s.id} className="inline-flex items-center gap-1 rounded-lg bg-[#01526D] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#013F55] disabled:opacity-50">
+                          {s.status === "approved" && <button onClick={() => sendLoginLink(s)} disabled={processingId === s.id} className="inline-flex items-center gap-1 rounded-lg bg-[#0B3D33] px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#082f28] disabled:opacity-50">
                             <Mail className="h-3.5 w-3.5"/> {s.users?.auth_user_id ? "Resend login link" : "Send login link"}
                           </button>}
                           <button onClick={() => openProfile(s)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">

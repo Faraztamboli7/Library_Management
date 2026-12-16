@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Bell, Megaphone, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, StyledDropdown } from "@/components/ui";
 export default function NotificationsPage() {
     const [notifications, setNotifications] = useState([]);
     const [branches, setBranches] = useState([]);
@@ -69,8 +69,8 @@ export default function NotificationsPage() {
         setForm({ title: "", message: "", branch_id: "", target_role_code: "student", is_announcement: true });
         loadData();
     };
-    return (<div className="space-y-6">
-      <PageHeader title="Notifications & Announcements" description="Automated system alerts and targeted announcements for Students, Staff, and Branches" actions={<button onClick={() => setShowModal(true)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+    return (<div className="notifications-management-page space-y-5">
+      <PageHeader title="Notifications & Announcements" dashboardStyle actions={<button onClick={() => setShowModal(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#0b3d33] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#125548]">
             <Plus className="h-4 w-4"/> Create Announcement
           </button>}/>
 
@@ -85,12 +85,12 @@ export default function NotificationsPage() {
         </div>)}
 
       {loading ? (<LoadingState />) : (<div className="space-y-3">
-          {notifications.length === 0 ? (<div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
+          {notifications.length === 0 ? (<div className="rounded-2xl border border-dashed border-[#cbded7] bg-white p-10 text-center text-xs text-slate-500 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <Bell className="mx-auto mb-2 h-6 w-6 text-slate-400"/>
               No announcements published yet.
-            </div>) : (notifications.map((n) => (<div key={n.id} className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            </div>) : (notifications.map((n) => (<div key={n.id} className="notification-card flex items-start justify-between gap-4 rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
                 <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-blue-50 p-2 text-blue-700">
+                  <div className="rounded-xl bg-[#e2f1ec] p-2.5 text-[#0b6b57]">
                     <Megaphone className="h-4 w-4"/>
                   </div>
                   <div>
@@ -107,8 +107,8 @@ export default function NotificationsPage() {
               </div>)))}
         </div>)}
 
-      <Modal open={showModal} onClose={() => setShowModal(false)} title="Create Announcement" maxWidth="max-w-md">
-        <form onSubmit={sendAnnouncement} className="space-y-3 text-sm">
+      <Modal open={showModal} onClose={() => setShowModal(false)} title="Create Announcement" maxWidth="max-w-md" className="notification-modal">
+        <form onSubmit={sendAnnouncement} className="notification-form space-y-4 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Title *</label>
             <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
@@ -120,23 +120,35 @@ export default function NotificationsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Branch Scope</label>
-              <PillSelect value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="">All Branches</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}
-              </PillSelect>
+              <StyledDropdown
+                label="Branch Scope"
+                value={form.branch_id}
+                onChange={(value) => setForm({ ...form, branch_id: value })}
+                className="w-full"
+                options={[
+                  { value: "", label: "All Branches" },
+                  ...branches.map((branch) => ({ value: branch.id, label: branch.code })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Target Audience</label>
-              <PillSelect value={form.target_role_code} onChange={(e) => setForm({ ...form, target_role_code: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="student">All Students</option>
-                <option value="staff">Staff</option>
-                <option value="">Everyone</option>
-              </PillSelect>
+              <StyledDropdown
+                label="Target Audience"
+                value={form.target_role_code}
+                onChange={(value) => setForm({ ...form, target_role_code: value })}
+                className="w-full"
+                options={[
+                  { value: "student", label: "All Students" },
+                  { value: "staff", label: "Staff" },
+                  { value: "", label: "Everyone" },
+                ]}
+              />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Publish</button>
+            <button type="submit" className="rounded-lg bg-[#0b3d33] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#125548]">Publish</button>
           </div>
         </form>
       </Modal>

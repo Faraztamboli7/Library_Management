@@ -66,8 +66,8 @@ export default function SeatFloorMap({
 
   return (
     <div className="space-y-4">
-      <div className="flex w-fit max-w-full flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3">
-        <p className="text-xs font-semibold text-slate-600">Seat availability</p>
+      <div className="flex w-fit max-w-full flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-[#dce8e4] bg-white px-4 py-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
+        <p className="text-xs font-semibold text-[#405e55]">Seat availability</p>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {LEGEND.map((item) => (
             <span key={item.label} className="inline-flex items-center gap-2 text-[11px] font-medium text-slate-500">
@@ -84,14 +84,14 @@ export default function SeatFloorMap({
           0
         );
         return (
-          <section key={floor.key} className="overflow-hidden rounded-2xl border border-[#d8c6a5] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.05)]">
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-[#fbf8f1] px-3 py-2.5 sm:px-4">
+          <section key={floor.key} className="overflow-hidden rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.05)]">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8efec] bg-[#f7fbf9] px-4 py-3 sm:px-5">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E0F2FE] text-brand">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e6f4f2] text-[#005f5b]">
                   <Layers className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-800">
+                  <p className="truncate text-sm font-semibold text-[#102a43]">
                     {floor.floorNumber != null ? `Floor ${floor.floorNumber} · ` : ""}{floor.floorName}
                   </p>
                   {(floor.branchName || floor.branchCode) && (
@@ -101,7 +101,7 @@ export default function SeatFloorMap({
                   )}
                 </div>
               </div>
-              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-medium text-slate-500">
+              <span className="rounded-full border border-[#dce8e4] bg-white px-2.5 py-1 text-[10px] font-medium text-[#526b65]">
                 {floor.halls.length} {floor.halls.length === 1 ? "hall" : "halls"} · {floorSeatCount} seats
               </span>
             </header>
@@ -119,10 +119,10 @@ export default function SeatFloorMap({
                 }
 
                 return (
-                  <article key={hall.id} className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-3">
+                  <article key={hall.id} className="min-w-0 rounded-xl border border-[#e5ede9] bg-white p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="truncate text-xs font-semibold text-slate-800">{hall.name}</h3>
+                        <h3 className="truncate text-xs font-semibold text-[#102a43]">{hall.name}</h3>
                         <div className="mt-1 space-y-0.5 text-[10px] text-slate-500">
                           <p>{hall.branches?.name ?? "Branch"}{hall.branches?.code ? ` · ${hall.branches.code}` : ""}</p>
                           <p>{getFloor(hall)?.name ?? "Floor not assigned"}{getFloor(hall)?.floor_number != null ? ` · Floor ${getFloor(hall).floor_number}` : ""}</p>
@@ -136,7 +136,7 @@ export default function SeatFloorMap({
                     </div>
 
                     <div className="mx-auto mt-4 w-full max-w-[440px]">
-                      <div className="mb-4 rounded-b-xl border border-slate-200 bg-[#f6faf9] px-3 py-1.5 text-center text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                      <div className="mb-4 rounded-b-xl border border-[#dce8e4] bg-[#f7fbfb] px-3 py-1.5 text-center text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                         Front of hall
                       </div>
                       {hallSeats.length === 0 ? (
@@ -161,7 +161,7 @@ export default function SeatFloorMap({
                                       aria-label={`Seat ${seat.seat_number}, ${state}${seat.seat_type ? `, ${seat.seat_type.replaceAll("_", " ")}` : ""}`}
                                       title={`${seat.seat_number} · ${state}`}
                                       aria-pressed={selectedSeatId === seat.id}
-                                      className={`relative flex h-7 w-8 items-center justify-center rounded-md border text-[10px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed sm:h-8 sm:w-9 sm:text-[11px] ${SEAT_STYLES[state] ?? SEAT_STYLES.available} ${selectedSeatId === seat.id ? "z-10 border-amber-400 ring-2 ring-amber-400 ring-offset-2" : ""}`}
+                                      className={`relative flex h-7 w-8 items-center justify-center rounded-lg border text-[10px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6b57] disabled:cursor-not-allowed sm:h-8 sm:w-9 sm:text-[11px] ${SEAT_STYLES[state] ?? SEAT_STYLES.available} ${selectedSeatId === seat.id ? "z-10 border-white ring-2 ring-[#0b6b57] ring-offset-2" : ""}`}
                                     >
                                       {getSeatNumber(seat)}
                                       {["occupied", "booked", "maintenance"].includes(state) && (

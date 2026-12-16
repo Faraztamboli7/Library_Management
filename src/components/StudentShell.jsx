@@ -109,25 +109,25 @@ export default function StudentShell({ children }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F1F5F9]">
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-xs">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-          <span className="text-sm font-medium text-slate-700">Loading student portal...</span>
+      <div className="flex min-h-screen items-center justify-center bg-[#F0F8F8]">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#E5EEEE] bg-white px-6 py-4 shadow-sm">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#005F5B] border-t-transparent" />
+          <span className="text-sm font-medium text-[#101828]">Loading student portal...</span>
         </div>
       </div>
     );
   }
 
   if (loadError) {
-    return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F1F5F9] p-6 text-sm text-slate-700">
+    return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F0F8F8] p-6 text-sm text-[#101828]">
       <p>{loadError}</p>
-      <button onClick={loadCtx} className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">Retry</button>
+      <button onClick={loadCtx} className="rounded-xl bg-[#005F5B] px-4 py-2 font-semibold text-white hover:bg-[#004A47]">Retry</button>
     </div>;
   }
 
   return (
     <StudentCtx.Provider value={{ ctx, refreshCtx: loadCtx }}>
-      <div className="min-h-screen overflow-x-hidden bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
+      <div className="student-workspace min-h-screen overflow-x-hidden bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
         <RoleSidebar
           brandName="Sahyadri Library"
           brandSubtitle="Library Management System"

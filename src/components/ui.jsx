@@ -1,6 +1,6 @@
 "use client";
-import React from "react";
-import { X, Loader2, AlertTriangle } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { X, Loader2, AlertTriangle, Check, ChevronDown } from "lucide-react";
 function getOptionText(value) {
     if (typeof value === "string" || typeof value === "number")
         return String(value);
@@ -159,25 +159,33 @@ export function PillSelect({
         </div>
     );
 }
-export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "blue", }) {
+export function StatCard({ title, value, subtitle, icon: Icon, trend, color = "blue", dashboardStyle = false, }) {
     const palette = {
-        blue: "bg-[#E6F4F2] text-[#005F5B] border-[#CBE6E2]",
-        emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        amber: "bg-amber-50 text-amber-700 border-amber-200",
-        rose: "bg-rose-50 text-rose-700 border-rose-200",
-        indigo: "bg-[#E6F4F2] text-[#005F5B] border-[#CBE6E2]",
+        blue: "bg-[#E0F2FE] text-[#01526D] border-[#BAE6FD]",
+        emerald: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        amber: "bg-amber-50 text-amber-700 border-amber-100",
+        rose: "bg-rose-50 text-rose-700 border-rose-100",
+        indigo: "bg-sky-50 text-sky-700 border-sky-100",
         slate: "bg-slate-100 text-slate-700 border-slate-200",
-        violet: "bg-[#E6F4F2] text-[#005F5B] border-[#CBE6E2]",
+        violet: "bg-violet-50 text-violet-700 border-violet-100",
     };
-    return (<div className="rounded-[16px] border border-[#E5EEEE] bg-white p-4 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-6px_rgba(0,63,61,0.12)] dark:border-[#1E3534] dark:bg-[#112222]">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{title}</p>
-          <p className="mt-1.5 text-2xl font-bold text-[#101828] dark:text-white">{value}</p>
-          {subtitle && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
-          {trend && <p className="mt-1 text-xs font-medium text-emerald-600">{trend}</p>}
+    return (<div className={`rounded-2xl border bg-white p-4 transition-all hover:-translate-y-0.5 ${
+      dashboardStyle
+        ? "admin-dashboard-stat border-[#dcefed] shadow-[0_5px_18px_rgba(15,118,110,0.07)] hover:shadow-[0_10px_24px_rgba(15,118,110,0.12)]"
+        : "border-[#E2E8F0] shadow-[0_2px_6px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)]"
+    }`}>
+      <div className={`flex gap-3 ${dashboardStyle ? "items-center" : "items-start justify-between"}`}>
+        <div className={dashboardStyle ? "order-2 min-w-0 flex-1" : ""}>
+          <p className={`text-xs font-medium ${dashboardStyle ? "text-[#102A43]" : "uppercase tracking-wider text-[#64748B]"}`}>{title}</p>
+          <p className={`mt-1.5 text-2xl font-bold ${dashboardStyle ? "text-[#102A43]" : "text-[#0F172A]"}`}>{value}</p>
+          {subtitle && <p className={`mt-1 text-xs ${dashboardStyle ? "text-[#64748B]" : "text-[#64748B]"}`}>{subtitle}</p>}
+          {trend && <p className="mt-1 text-xs font-medium text-emerald-700">{trend}</p>}
         </div>
-        <div className={`rounded-full border p-3 ${palette[color] ?? palette.blue}`}>
+        <div className={`shrink-0 border ${
+          dashboardStyle
+            ? "order-1 rounded-full border-[#d5efeb] bg-[#DDF4F1] p-3 text-[#0F766E]"
+            : `rounded-xl p-2.5 ${palette[color]}`
+        }`}>
           <Icon className="h-5 w-5"/>
         </div>
       </div>
@@ -202,23 +210,148 @@ export function StatusBadge({ status }) {
       {s.replace(/_/g, " ")}
     </span>);
 }
-export function PageHeader({ title, actions, }) {
-    return (<div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3">
-        <div className="h-7 w-1 rounded-full bg-[#005F5B] dark:bg-[#A8DCD5]" />
-        <h1 className="text-xl font-bold tracking-tight text-[#101828] dark:text-white sm:text-2xl">{title}</h1>
+export function PageHeader({ title, subtitle, description, actions, dashboardStyle = false, }) {
+    const supportingText = subtitle ?? description;
+    return (<div className={`mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${dashboardStyle ? "dashboard-page-header" : ""}`}>
+      <div>
+        <h1 className={`text-xl font-bold tracking-tight sm:text-2xl ${
+          dashboardStyle ? "border-l-4 border-[#0D9488] pl-4 text-[#102A43]" : "text-slate-900"
+        }`}>{title}</h1>
+        {supportingText && <p className={`mt-1 text-sm ${dashboardStyle ? "pl-4 text-[#526B78]" : "text-slate-600"}`}>{supportingText}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>);
 }
-export function Modal({ open, onClose, title, children, maxWidth = "max-w-lg", }) {
+export function StyledDropdown({ value, options, onChange, label, className = "", triggerClassName = "", required = false }) {
+    const [open, setOpen] = useState(false);
+    const [invalid, setInvalid] = useState(false);
+    const containerRef = useRef(null);
+    const triggerRef = useRef(null);
+    const selectedOption = options.find((option) => option.value === value) ?? options[0];
+
+    useEffect(() => {
+        if (!open) return undefined;
+        const selectedElement = containerRef.current?.querySelector('[role="option"][aria-selected="true"]');
+        (selectedElement ?? containerRef.current?.querySelector('[role="option"]'))?.focus();
+        const handlePointerDown = (event) => {
+            if (!containerRef.current?.contains(event.target)) setOpen(false);
+        };
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                setOpen(false);
+                triggerRef.current?.focus();
+            }
+        };
+        document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [open]);
+
+    return (
+      <div ref={containerRef} className={`relative ${className}`}>
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label={label}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-required={required || undefined}
+          aria-invalid={invalid || undefined}
+          onClick={() => setOpen((current) => !current)}
+          onKeyDown={(event) => {
+              if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setOpen(true);
+              }
+          }}
+          className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white px-3 py-2 text-left text-sm text-[#0B3D33] transition ${triggerClassName} ${
+            invalid
+              ? "border-rose-500 ring-2 ring-rose-100"
+              : open
+              ? "border-[#0B3D33] ring-2 ring-[#0B3D33]/15"
+              : "border-[#d5e2dd] hover:border-[#9bbdb1]"
+          }`}
+        >
+          <span className="truncate">{selectedOption?.label ?? ""}</span>
+          <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-[#0B3D33] transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        {required && (
+          <select
+            aria-hidden="true"
+            className="sr-only"
+            tabIndex={-1}
+            required
+            value={value}
+            onChange={(event) => {
+                onChange(event.target.value);
+                setInvalid(false);
+            }}
+            onInvalid={(event) => {
+                event.preventDefault();
+                setInvalid(true);
+                triggerRef.current?.focus();
+            }}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        )}
+        {open && (
+          <div
+            role="listbox"
+            aria-label={label}
+            className="absolute right-0 top-full z-40 mt-2 max-h-64 min-w-full w-max max-w-[min(22rem,85vw)] overflow-y-auto rounded-xl border border-[#d5e2dd] bg-white p-1.5 shadow-[0_12px_30px_rgba(11,61,51,0.16)]"
+          >
+            {options.map((option) => {
+                const selected = option.value === value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onKeyDown={(event) => {
+                        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                        event.preventDefault();
+                        const optionElements = Array.from(containerRef.current?.querySelectorAll('[role="option"]') ?? []);
+                        const currentIndex = optionElements.indexOf(event.currentTarget);
+                        const direction = event.key === "ArrowDown" ? 1 : -1;
+                        const nextIndex = (currentIndex + direction + optionElements.length) % optionElements.length;
+                        optionElements[nextIndex]?.focus();
+                    }}
+                    onClick={() => {
+                        onChange(option.value);
+                        setInvalid(false);
+                        setOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition ${
+                      selected
+                        ? "bg-[#e4f2ed] font-semibold text-[#0B3D33]"
+                        : "text-slate-700 hover:bg-[#f1f8f5] hover:text-[#0B3D33]"
+                    }`}
+                  >
+                    <span className="truncate">{option.label}</span>
+                    {selected && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-[#0B3D33]" />}
+                  </button>
+                );
+            })}
+          </div>
+        )}
+      </div>
+    );
+}
+export function Modal({ open, onClose, title, children, maxWidth = "max-w-lg", className = "" }) {
     if (!open)
         return null;
     return (<div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E5EEEE] bg-white shadow-xl dark:border-[#1E3534] dark:bg-[#112222]`}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E5EEEE] bg-white px-5 py-4 dark:border-[#1E3534] dark:bg-[#112222]">
-          <h3 className="text-base font-semibold text-[#101828] dark:text-white">{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-lg p-1 text-slate-400 hover:bg-[#F0F8F8] hover:text-slate-600 dark:hover:bg-[#182E2D]">
+      <div className={`w-full ${maxWidth} ${className} max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
+          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+          <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
             <X className="h-5 w-5"/>
           </button>
         </div>
@@ -226,10 +359,10 @@ export function Modal({ open, onClose, title, children, maxWidth = "max-w-lg", }
       </div>
     </div>);
 }
-export function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel = "Confirm", loading = false, }) {
+export function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel = "Confirm", loading = false, className = "" }) {
     if (!open)
         return null;
-    return (<Modal open={open} onClose={onClose} title={title} maxWidth="max-w-md">
+    return (<Modal open={open} onClose={onClose} title={title} maxWidth="max-w-md" className={className}>
       <div className="flex items-start gap-3">
         <div className="rounded-full bg-amber-100 p-2 text-amber-700">
           <AlertTriangle className="h-5 w-5"/>
@@ -248,15 +381,15 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
     </Modal>);
 }
 export function LoadingState({ label = "Loading data..." }) {
-    return (<div className="flex flex-col items-center justify-center rounded-[16px] border border-[#E5EEEE] bg-white py-16 text-slate-500 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] dark:border-[#1E3534] dark:bg-[#112222] dark:text-slate-400">
-      <Loader2 className="h-7 w-7 animate-spin text-[#005F5B] dark:text-[#A8DCD5]"/>
+    return (<div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-16 text-slate-500">
+      <Loader2 className="h-7 w-7 animate-spin text-blue-600"/>
       <p className="mt-2 text-sm font-medium">{label}</p>
     </div>);
 }
 export function EmptyState({ title, description, action, }) {
-    return (<div className="flex flex-col items-center justify-center rounded-[16px] border border-dashed border-[#CBE6E2] bg-white px-6 py-12 text-center dark:border-[#244240] dark:bg-[#112222]">
-      <p className="text-sm font-semibold text-[#101828] dark:text-white">{title}</p>
-      {description && <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">{description}</p>}
+    return (<div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+      <p className="text-sm font-semibold text-slate-800">{title}</p>
+      {description && <p className="mt-1 max-w-md text-xs text-slate-500">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>);
 }

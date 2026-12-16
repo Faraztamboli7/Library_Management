@@ -68,27 +68,27 @@ export default function StudentFeedbackPage() {
       {msg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">{msg}</div>}
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">{error}</div>}
 
-      <form onSubmit={submitFeedback} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3 max-w-2xl">
-        <h2 className="text-sm font-bold text-slate-900">Raise a Support Request / Feedback</h2>
-        <input required placeholder="Subject (e.g. Wi-Fi speed in Hall A)" value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <textarea required rows={3} placeholder="Describe your feedback or issue..." value={message} onChange={(e) => setMessage(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
-          <Send className="h-3.5 w-3.5" /> Submit Request
-        </button>
-      </form>
+      <div className="grid max-w-6xl grid-cols-1 gap-4 xl:grid-cols-2">
+        <form onSubmit={submitFeedback} className="max-w-xl space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <h2 className="text-sm font-bold text-slate-900">Raise a Support Request / Feedback</h2>
+          <input required placeholder="Subject (e.g. Wi-Fi speed in Hall A)" value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <textarea required rows={3} placeholder="Describe your feedback or issue..." value={message} onChange={(e) => setMessage(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
+            <Send className="h-3.5 w-3.5" /> Submit Request
+          </button>
+        </form>
 
-      {loading ? <LoadingState /> : (
-        <div className="space-y-2 max-w-2xl">
+        <section className="max-w-xl space-y-3">
           <h3 className="text-sm font-bold text-slate-900">My Submitted Requests</h3>
-          {tickets.length === 0 ? <p className="text-xs text-slate-400">No requests submitted yet.</p> : tickets.map((t) => (
-            <div key={t.id} className="rounded-xl border border-slate-200 bg-white p-4 text-xs">
+          {loading ? <LoadingState /> : tickets.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-xs text-slate-500">No requests submitted yet.</div> : tickets.map((t) => (
+            <div key={t.id} className="rounded-2xl border border-slate-200 bg-white p-4 text-xs">
               <p className="font-bold text-slate-900">{t.title}</p>
               <p className="mt-1 text-slate-600">{t.message}</p>
               <p className="mt-1 text-[11px] text-slate-400">Submitted: {new Date(t.created_at).toLocaleString()}</p>
             </div>
           ))}
-        </div>
-      )}
+        </section>
+      </div>
     </div>
   );
 }

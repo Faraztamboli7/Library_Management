@@ -5,7 +5,8 @@ import { TrendingUp, Award, Target } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
-import { PageHeader, StatCard, StatusBadge, LoadingState } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
 
 export default function StudentPerformancePage() {
   const { ctx } = useStudentContext();
@@ -39,10 +40,10 @@ export default function StudentPerformancePage() {
     <div className="space-y-6">
       <PageHeader title="My Exam Performance" description="Track mock test scores, accuracy, and subject-wise progress" />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard title="Tests Attempted" value={attempts.length} icon={Target} color="indigo" />
-        <StatCard title="Average Accuracy" value={`${avgPct}%`} icon={TrendingUp} color="emerald" />
-        <StatCard title="Best Score" value={bestScore} icon={Award} color="amber" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <DashboardKpiCard title="Tests Attempted" value={attempts.length} subtitle="Mock tests started" icon={Target} tone="teal" />
+        <DashboardKpiCard title="Average Accuracy" value={`${avgPct}%`} subtitle="Across evaluated tests" icon={TrendingUp} tone="mint" />
+        <DashboardKpiCard title="Best Score" value={bestScore} subtitle="Highest score recorded" icon={Award} tone="amber" />
       </div>
 
       {loading ? <LoadingState /> : (
@@ -59,7 +60,7 @@ export default function StudentPerformancePage() {
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} domain={[0, 100]} />
                     <Tooltip />
-                    <Bar dataKey="pct" name="Score %" fill="#01526D" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="pct" name="Score %" fill="#005F5B" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}

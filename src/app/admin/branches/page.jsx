@@ -3,8 +3,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Building2, Plus, Search, Edit2, Eye, Power, Clock, Calendar, MapPin, Phone, Users, BookOpen, Armchair, IndianRupee, Trash2, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, ConfirmDialog, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, ConfirmDialog, StyledDropdown, PillSelect } from "@/components/ui";
 import AdminStaffManagement from "@/components/AdminStaffManagement";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const createDraftKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const createHallDraft = () => ({
@@ -172,6 +173,8 @@ export default function BranchesPage() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
+    const [cityFilter, setCityFilter] = useState("all");
+    const [branchPillFilter, setBranchPillFilter] = useState("all");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [activeTab, setActiveTab] = useState("branches");
@@ -732,53 +735,88 @@ export default function BranchesPage() {
         setHolidayForm({ holiday_date: "", name: "" });
         openDetails(selectedBranch);
     };
-    const filtered = branches.filter((b) => (statusFilter === "all" || (statusFilter === "active" ? b.is_active : !b.is_active)) &&
+    const filtered = branches.filter((b) => (branchPillFilter === "all" || b.id === branchPillFilter) &&
+        (statusFilter === "all" || (statusFilter === "active" ? b.is_active : !b.is_active)) &&
+        (cityFilter === "all" || b.city === cityFilter) &&
         ([b.name, b.code, b.city].some((value) => String(value ?? "").toLowerCase().includes(search.trim().toLowerCase()))));
+    const cities = Array.from(new Set(branches.map((branch) => branch.city).filter(Boolean))).sort((a, b) => a.localeCompare(b));
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
     const safeCurrentPage = Math.min(currentPage, totalPages);
     const visibleBranches = filtered.slice((safeCurrentPage - 1) * pageSize, safeCurrentPage * pageSize);
     const activeBranches = branches.filter((branch) => branch.is_active).length;
-    return (<div className="space-y-6">
-      <PageHeader title="Branch & Staff Management" />
+    return (<div className="branch-management-page space-y-5">
+      <PageHeader
+        title="Branch & Staff Management"
+        subtitle="Manage library branches and staff members efficiently."
+        dashboardStyle
+        actions={activeTab === "branches" && <button onClick={openCreate} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B3D33] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#082f28]">
+          <Plus className="h-4 w-4"/> Add New Branch
+        </button>}
+      />
 
-      <div className="flex justify-end">
-        <div role="tablist" aria-label="Branch and staff management sections" className="grid w-full max-w-[288px] grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-          <button type="button" role="tab" aria-selected={activeTab === "branches"} onClick={() => setActiveTab("branches")} className={`inline-flex h-10 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "branches" ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>Branches</button>
-          <button type="button" role="tab" aria-selected={activeTab === "staff"} onClick={() => setActiveTab("staff")} className={`inline-flex h-10 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "staff" ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>Staff</button>
+      <div role="tablist" aria-label="Branch and staff management sections" className="grid w-full max-w-[320px] grid-cols-2 gap-1 rounded-2xl border border-[#dcefed] bg-white p-1 shadow-[0_3px_12px_rgba(15,118,110,0.06)]">
+          <button type="button" role="tab" aria-selected={activeTab === "branches"} onClick={() => setActiveTab("branches")} className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeTab === "branches" ? "bg-[#0B3D33] text-white shadow-[0_3px_8px_rgba(11,61,51,0.2)]" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}><Building2 className="h-4 w-4"/>Branches</button>
+          <button type="button" role="tab" aria-selected={activeTab === "staff"} onClick={() => setActiveTab("staff")} className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeTab === "staff" ? "bg-[#0B3D33] text-white shadow-[0_3px_8px_rgba(11,61,51,0.2)]" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}><Users className="h-4 w-4"/>Staff</button>
         </div>
-      </div>
 
       {saveError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{saveError}</p>}
       {saveNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{saveNotice}</p>}
 
       {activeTab === "staff" ? <AdminStaffManagement /> : <>
-      <PageHeader title="Branches" actions={<button onClick={openCreate} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#01526D] px-4 text-sm font-semibold text-white hover:bg-[#013F55]">
-            <Plus className="h-4 w-4"/> Add New Branch
-          </button>}/>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total Branches</p><p className="mt-1 text-2xl font-bold text-slate-900">{branches.length}</p></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Active Branches</p><p className="mt-1 text-2xl font-bold text-emerald-700">{activeBranches}</p></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Inactive Branches</p><p className="mt-1 text-2xl font-bold text-slate-600">{branches.length - activeBranches}</p></div>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <div aria-label="Filter branches" className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <button type="button" aria-pressed={branchPillFilter === "all"} onClick={() => { setBranchPillFilter("all"); setCurrentPage(1); }} className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition ${branchPillFilter === "all" ? "border-[#0B3D33] bg-[#0B3D33] text-white" : "border-[#cfe3dd] bg-white text-[#0B3D33] hover:bg-[#eff7f4]"}`}>
+              All Branches
+            </button>
+            {branches.map((branch) => (
+              <button key={branch.id} type="button" aria-pressed={branchPillFilter === branch.id} onClick={() => { setBranchPillFilter(branch.id); setCurrentPage(1); }} title={branch.name} className={`inline-flex max-w-full items-center whitespace-normal break-words rounded-full border px-3 py-1.5 text-left text-xs leading-4 font-medium transition ${branchPillFilter === branch.id ? "border-[#0B3D33] bg-[#0B3D33] text-white" : "border-[#cfe3dd] bg-white text-[#0B3D33] hover:bg-[#eff7f4]"}`}>
+                {branch.name}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row">
-        <div className="flex flex-1 items-center gap-3">
-          <Search className="h-4 w-4 shrink-0 text-slate-400"/>
-          <input type="text" placeholder="Search by branch name, code, or city..." value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} className="w-full text-sm focus:outline-none"/>
+      <div className="grid max-w-[1040px] grid-cols-1 gap-3 sm:grid-cols-3">
+        <DashboardKpiCard title="Total Branches" value={branches.length} subtitle="Library locations" icon={Building2} tone="teal" />
+        <DashboardKpiCard title="Active Branches" value={activeBranches} subtitle="Currently operational" icon={Building2} tone="mint" />
+        <DashboardKpiCard title="Inactive Branches" value={branches.length - activeBranches} subtitle="Currently inactive" icon={Power} tone="rose" />
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#dce3e0] bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:flex-row sm:items-center">
+        <div className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-[#fbfdfc] px-3">
+          <Search className="h-4 w-4 shrink-0 text-[#0B3D33]"/>
+          <input type="text" placeholder="Search by branch name, code, or city..." value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} className="w-full bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"/>
         </div>
-        <PillSelect aria-label="Filter branches by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
-          <option value="all">All statuses</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </PillSelect>
+        <StyledDropdown
+          label="Filter branches by status"
+          value={statusFilter}
+          onChange={(value) => { setStatusFilter(value); setCurrentPage(1); }}
+          className="w-full sm:w-[150px]"
+          options={[
+            { value: "all", label: "All statuses" },
+            { value: "active", label: "Active" },
+            { value: "inactive", label: "Inactive" },
+          ]}
+        />
+        <StyledDropdown
+          label="Filter branches by city"
+          value={cityFilter}
+          onChange={(value) => { setCityFilter(value); setCurrentPage(1); }}
+          className="w-full sm:w-[170px]"
+          options={[
+            { value: "all", label: "All Cities" },
+            ...cities.map((city) => ({ value: city, label: city })),
+          ]}
+        />
       </div>
 
       {loading ? <LoadingState /> : filtered.length === 0 ? <EmptyState title="No branches found" description="Adjust your search or filters, or create a branch to get started."/> : <>
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
           <div className="overflow-x-auto">
             <table className="min-w-[1500px] w-full border-collapse text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+              <thead className="bg-[#dff2ed] text-[11px] uppercase tracking-wide text-[#0B3D33]">
                 <tr>
                   <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Sr. No.</th>
                   <th scope="col" className="min-w-[290px] px-4 py-3 font-semibold">Branch</th>
@@ -800,7 +838,7 @@ export default function BranchesPage() {
                   const managerName = branchStaffRecords.find((staff) => staff.id === branch.manager_staff_id)?.users?.full_name;
                   const address = [branch.address, branch.city, branch.state, branch.pincode].filter(Boolean).join(", ");
                   const formatTime = (time) => time ? time.slice(0, 5) : "—";
-                  return <tr key={branch.id} className="align-top transition-colors hover:bg-slate-50/70">
+                  return <tr key={branch.id} className="align-top transition-colors hover:bg-[#fbfdfc]">
                     <td className="whitespace-nowrap px-3 py-4 text-slate-500">{(safeCurrentPage - 1) * pageSize + index + 1}</td>
                     <td className="px-4 py-4">
                       <div className="space-y-1.5">
@@ -853,20 +891,20 @@ export default function BranchesPage() {
       </>}
 
       {/* Add/Edit Branch Modal */}
-      <Modal open={showForm} onClose={() => setShowForm(false)} title={editing ? "Edit Branch" : "Add New Branch"} maxWidth={editing ? "max-w-5xl" : "max-w-3xl"}>
+      <Modal open={showForm} onClose={() => setShowForm(false)} title={editing ? "Edit Branch" : "Add New Branch"} maxWidth={editing ? "max-w-5xl" : "max-w-4xl"} className="branch-form-modal">
         <form id="branch-create-form" onSubmit={handleSave} className="space-y-3">
           {saveError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{saveError}</p>}
           {saveNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saveNotice}</p>}
-          {!editing && <ol aria-label="Branch creation steps" className="grid grid-cols-5 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2">
+          {!editing && <ol aria-label="Branch creation steps" className="branch-form-steps grid grid-cols-5 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2">
             {CREATE_STEPS.map((step, index) => <li key={step} aria-current={createStep === index ? "step" : undefined} className={`rounded-lg px-1.5 py-2 text-center text-[10px] font-semibold sm:px-2 sm:text-xs ${createStep === index ? "bg-[#DCEBE8] text-[#05483F]" : index < createStep ? "text-[#08645B]" : "text-slate-400"}`}>
               <span className="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px]">{index + 1}</span>
               <span className="hidden sm:inline">{step}</span>
             </li>)}
           </ol>}
 
-          {(editing || createStep === 0) && <div className="space-y-3">
+          {(editing || createStep === 0) && <div className="branch-form-fields space-y-3">
           {!editing && <h4 className="text-sm font-semibold text-slate-800">Branch Details</h4>}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Branch Code *</label>
               <input required placeholder="e.g. PUN-KP" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
@@ -884,7 +922,7 @@ export default function BranchesPage() {
             <label className="mb-1 block text-xs font-medium text-slate-700">Address *</label>
             <textarea required rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">State</label>
               <input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
@@ -918,7 +956,7 @@ export default function BranchesPage() {
               </PillSelect>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Opening Time *</label>
               <input type="time" required value={form.open_time} onChange={(e) => setForm({ ...form, open_time: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
@@ -1204,7 +1242,7 @@ export default function BranchesPage() {
                 <h3 className="text-sm font-semibold text-slate-900">Add Floors</h3>
                 <p className="mt-0.5 text-xs text-slate-500">Add one or more floors. Study halls and seats are configured in the following steps.</p>
               </div>
-              <button type="button" onClick={addFloorDraft} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#01526D] bg-white px-3 py-2 text-xs font-semibold text-[#01526D] hover:bg-[#eef7f5]">
+              <button type="button" onClick={addFloorDraft} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#08645B] bg-white px-3 py-2 text-xs font-semibold text-[#08645B] hover:bg-[#eef7f5]">
                 <Plus className="h-3.5 w-3.5"/> Add Floor
               </button>
             </div>
@@ -1356,31 +1394,31 @@ export default function BranchesPage() {
             </div>
           </section>}
 
-          <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex justify-end gap-2 border-t border-slate-100 bg-white px-5 py-4">
+          <div className="branch-form-footer sticky bottom-0 z-10 -mx-5 -mb-5 flex justify-end gap-2 border-t border-slate-100 bg-white px-5 py-4">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
             {!editing && createStep > 0 && <button type="button" disabled={saving} onClick={() => goToCreateStep(createStep - 1)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">Back</button>}
             {!editing && createStep < CREATE_STEPS.length - 1
-              ? <button type="button" disabled={saving} onClick={() => goToCreateStep(createStep + 1)} className="rounded-lg bg-[#08645B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064e49] disabled:opacity-50">Continue</button>
-              : <button type="submit" disabled={saving} className="rounded-lg bg-[#08645B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064e49] disabled:opacity-50">{saving ? "Saving..." : editing ? "Update Branch" : "Create Branch"}</button>}
+              ? <button type="button" disabled={saving} onClick={() => goToCreateStep(createStep + 1)} className="branch-form-primary-action rounded-lg bg-[#08645B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064e49] disabled:opacity-50">Continue</button>
+              : <button type="submit" disabled={saving} className="branch-form-primary-action rounded-lg bg-[#08645B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064e49] disabled:opacity-50">{saving ? "Saving..." : editing ? "Update Branch" : "Create Branch"}</button>}
           </div>
         </form>
       </Modal>
 
       {/* Branch Details Modal */}
-      <Modal open={!!selectedBranch} onClose={() => { setSelectedBranch(null); setBranchDetails(null); }} title={selectedBranch ? `${selectedBranch.name ?? "Branch"} (${selectedBranch.code ?? ""})` : "Branch Details"} maxWidth="max-w-3xl">
+      <Modal open={!!selectedBranch} onClose={() => { setSelectedBranch(null); setBranchDetails(null); }} title={selectedBranch ? `${selectedBranch.name ?? "Branch"} (${selectedBranch.code ?? ""})` : "Branch Details"} maxWidth="max-w-4xl" className="branch-details-modal">
         {!selectedBranch || !branchDetails ? (<LoadingState label="Loading branch details..."/>) : (<div className="space-y-5">
-            <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <section className="branch-details-info rounded-2xl border border-[#dce8e4] bg-[#f3f8f6] p-4 sm:p-5">
               <h4 className="text-sm font-semibold text-slate-900">Branch Information</h4>
               <dl className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                <div><dt className="text-slate-500">Branch Name</dt><dd className="mt-0.5 font-semibold text-slate-800">{selectedBranch.name}</dd></div>
-                <div><dt className="text-slate-500">Branch Code</dt><dd className="mt-0.5 font-semibold text-slate-800">{selectedBranch.code}</dd></div>
-                <div className="sm:col-span-2"><dt className="text-slate-500">Complete Address</dt><dd className="mt-0.5 text-slate-800">{[selectedBranch.address, selectedBranch.city, selectedBranch.state, selectedBranch.pincode].filter(Boolean).join(", ")}</dd></div>
-                <div><dt className="text-slate-500">Contact Number</dt><dd className="mt-0.5 text-slate-800">{selectedBranch.phone || "—"}</dd></div>
-                <div><dt className="text-slate-500">Email Address</dt><dd className="mt-0.5 text-slate-800">{selectedBranch.email || "—"}</dd></div>
-                <div><dt className="text-slate-500">Branch Manager</dt><dd className="mt-0.5 text-slate-800">{branchStaffRecords.find((staff) => staff.id === selectedBranch.manager_staff_id)?.users?.full_name ?? "Not assigned"}</dd></div>
-                <div><dt className="text-slate-500">Status</dt><dd className="mt-0.5"><StatusBadge status={selectedBranch.is_active ? "active" : "inactive"}/></dd></div>
-                <div><dt className="text-slate-500">Opening Time</dt><dd className="mt-0.5 text-slate-800">{branchDetails.timings.find((timing) => !timing.is_closed)?.open_time?.slice(0, 5) ?? "—"}</dd></div>
-                <div><dt className="text-slate-500">Closing Time</dt><dd className="mt-0.5 text-slate-800">{branchDetails.timings.find((timing) => !timing.is_closed)?.close_time?.slice(0, 5) ?? "—"}</dd></div>
+                <div className="branch-details-field"><dt>Branch Name</dt><dd>{selectedBranch.name}</dd></div>
+                <div className="branch-details-field"><dt>Branch Code</dt><dd>{selectedBranch.code}</dd></div>
+                <div className="branch-details-field sm:col-span-2"><dt>Complete Address</dt><dd>{[selectedBranch.address, selectedBranch.city, selectedBranch.state, selectedBranch.pincode].filter(Boolean).join(", ")}</dd></div>
+                <div className="branch-details-field"><dt>Contact Number</dt><dd>{selectedBranch.phone || "—"}</dd></div>
+                <div className="branch-details-field"><dt>Email Address</dt><dd>{selectedBranch.email || "—"}</dd></div>
+                <div className="branch-details-field"><dt>Branch Manager</dt><dd>{branchStaffRecords.find((staff) => staff.id === selectedBranch.manager_staff_id)?.users?.full_name ?? "Not assigned"}</dd></div>
+                <div className="branch-details-field"><dt>Status</dt><dd><StatusBadge status={selectedBranch.is_active ? "active" : "inactive"}/></dd></div>
+                <div className="branch-details-field"><dt>Opening Time</dt><dd>{branchDetails.timings.find((timing) => !timing.is_closed)?.open_time?.slice(0, 5) ?? "—"}</dd></div>
+                <div className="branch-details-field"><dt>Closing Time</dt><dd>{branchDetails.timings.find((timing) => !timing.is_closed)?.close_time?.slice(0, 5) ?? "—"}</dd></div>
               </dl>
             </section>
 
@@ -1389,9 +1427,9 @@ export default function BranchesPage() {
                 <h4 className="text-sm font-semibold text-slate-900">Floors & Study Halls</h4>
                 <span className="text-xs text-slate-500">{branchDetails.facilities.length} floors · {branchDetails.facilities.reduce((count, floor) => count + floor.halls.length, 0)} study halls</span>
               </div>
-              {branchDetails.facilities.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">No floors or study halls configured for this branch.</p> : <div className="overflow-x-auto rounded-xl border border-slate-200">
+              {branchDetails.facilities.length === 0 ? <p className="rounded-xl border border-dashed border-[#d5e2dd] p-4 text-center text-xs text-slate-500">No floors or study halls configured for this branch.</p> : <div className="branch-details-table overflow-x-auto rounded-2xl border border-[#dce8e4]">
                 <table className="min-w-[760px] w-full border-collapse text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                  <thead className="bg-[#e2f1ec] text-[11px] uppercase tracking-wide text-[#0B3D33]">
                     <tr>
                       <th scope="col" className="px-3 py-2.5 font-semibold">Floor</th>
                       <th scope="col" className="px-3 py-2.5 font-semibold">Study Hall Name</th>
@@ -1401,7 +1439,7 @@ export default function BranchesPage() {
                       <th scope="col" className="px-3 py-2.5 font-semibold">Wi-Fi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#e9f0ed]">
                     {branchDetails.facilities.flatMap((floor) => floor.halls.map((hall) => {
                       const orderedSeats = [...hall.seats].sort((a, b) => a.seat_number.localeCompare(b.seat_number, undefined, { numeric: true }));
                       const firstSeat = orderedSeats[0]?.seat_number ?? "";
@@ -1416,7 +1454,7 @@ export default function BranchesPage() {
                         : isContiguous
                           ? `${orderedSeats[0].seat_number} to ${orderedSeats[orderedSeats.length - 1].seat_number}`
                           : orderedSeats.map((seat) => seat.seat_number).join(", ");
-                      return <tr key={hall.id} className="align-top">
+                      return <tr key={hall.id} className="align-top transition-colors hover:bg-[#f5faf8]">
                         <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-700">{floor.floor_number} · {floor.name}</td>
                         <td className="px-3 py-3 font-semibold text-slate-800">{hall.name}</td>
                         <td className="px-3 py-3 text-slate-700">{orderedSeats.length}</td>
@@ -1431,19 +1469,19 @@ export default function BranchesPage() {
             </section>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border border-slate-200 p-3">
+              <div className="branch-details-summary-card rounded-xl border border-[#dce8e4] bg-white p-3">
                 <p className="flex items-center gap-1 text-xs text-slate-500"><Users className="h-3.5 w-3.5"/> Students</p>
                 <p className="mt-1 text-lg font-bold">{branchDetails.students.length}</p>
               </div>
-              <div className="rounded-lg border border-slate-200 p-3">
+              <div className="branch-details-summary-card rounded-xl border border-[#dce8e4] bg-white p-3">
                 <p className="flex items-center gap-1 text-xs text-slate-500"><BookOpen className="h-3.5 w-3.5"/> Book Copies</p>
                 <p className="mt-1 text-lg font-bold">{branchDetails.booksCount}</p>
               </div>
-              <div className="rounded-lg border border-slate-200 p-3">
+              <div className="branch-details-summary-card rounded-xl border border-[#dce8e4] bg-white p-3">
                 <p className="flex items-center gap-1 text-xs text-slate-500"><Armchair className="h-3.5 w-3.5"/> Seats</p>
                 <p className="mt-1 text-lg font-bold">{branchDetails.seatsCount}</p>
               </div>
-              <div className="rounded-lg border border-slate-200 p-3">
+              <div className="branch-details-summary-card rounded-xl border border-[#dce8e4] bg-white p-3">
                 <p className="flex items-center gap-1 text-xs text-slate-500"><IndianRupee className="h-3.5 w-3.5"/> Net</p>
                 <p className="mt-1 text-lg font-bold text-emerald-700">
                   ₹{(branchDetails.income - branchDetails.expenses).toLocaleString("en-IN")}
@@ -1456,8 +1494,8 @@ export default function BranchesPage() {
                 <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
                   <Users className="h-3.5 w-3.5"/> Assigned Staff
                 </h4>
-                <div className="space-y-1.5 rounded-lg border border-slate-200 p-3 text-xs">
-                  {branchDetails.staff.length === 0 ? (<p className="text-slate-400">No staff assigned.</p>) : (branchDetails.staff.map((s) => (<div key={s.id} className="flex justify-between">
+                <div className="branch-details-list space-y-1.5 rounded-xl border border-[#dce8e4] bg-white p-3 text-xs">
+                  {branchDetails.staff.length === 0 ? (<p className="text-slate-400">No staff assigned.</p>) : (branchDetails.staff.map((s) => (<div key={s.id} className="branch-details-list-row flex justify-between">
                         <span className="font-medium text-slate-800">{s.staff?.users?.full_name}</span>
                         <span className="text-slate-500">{s.staff?.designation}</span>
                       </div>)))}
@@ -1468,8 +1506,8 @@ export default function BranchesPage() {
                 <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
                   <Clock className="h-3.5 w-3.5"/> Working Timings
                 </h4>
-                <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-3 text-xs">
-                  {branchDetails.timings.map((t) => (<div key={t.id} className="flex justify-between">
+                <div className="branch-details-list max-h-40 space-y-1 overflow-y-auto rounded-xl border border-[#dce8e4] bg-white p-3 text-xs">
+                  {branchDetails.timings.map((t) => (<div key={t.id} className="branch-details-list-row flex justify-between">
                       <span className="font-medium text-slate-700">{DAYS[t.day_of_week]}</span>
                       <span className="text-slate-500">
                         {t.is_closed ? "Closed" : `${t.open_time.slice(0, 5)} – ${t.close_time.slice(0, 5)}`}
@@ -1483,10 +1521,10 @@ export default function BranchesPage() {
               <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
                 <Calendar className="h-3.5 w-3.5"/> Branch Holidays
               </h4>
-              <form onSubmit={addHoliday} className="mb-2 flex gap-2">
+              <form onSubmit={addHoliday} className="branch-details-holiday-form mb-2 flex gap-2">
                 <input type="date" required value={holidayForm.holiday_date} onChange={(e) => setHolidayForm({ ...holidayForm, holiday_date: e.target.value })} className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"/>
                 <input type="text" required placeholder="Holiday name (e.g. Gudi Padwa)" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"/>
-                <button type="submit" className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">
+                <button type="submit" className="rounded-lg bg-[#078b89] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#076f72]">
                   Add
                 </button>
               </form>
@@ -1508,6 +1546,7 @@ export default function BranchesPage() {
           ? "Staff assignments to this branch will be disabled. Staff profiles and records will not be deleted."
           : "This will reactivate the branch. Staff can be assigned again from Staff Management."}
         confirmLabel={confirmBranch?.is_active ? "Deactivate branch" : "Activate branch"}
+        className="branch-confirm-dialog"
       />
     </div>);
 }

@@ -1,9 +1,9 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Edit2, Eye, Power, Building2, IndianRupee, KeyRound } from "lucide-react";
+import { Plus, Search, Edit2, Eye, Power, Building2, IndianRupee, KeyRound, Users, UserCheck, UserX } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
+import { PageHeader, StatCard, StatusBadge, Modal, LoadingState, EmptyState, StyledDropdown } from "@/components/ui";
 const DESIGNATIONS = [
     { value: "Librarian", label: "Librarian" },
     { value: "Assistant Librarian", label: "Assistant Librarian" },
@@ -16,6 +16,7 @@ export default function AdminStaffManagement() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
     const [branchFilter, setBranchFilter] = useState("all");
+    const [roleFilter, setRoleFilter] = useState("all");
     const [showForm, setShowForm] = useState(false);
     const [editing, setEditing] = useState(null);
     const [selectedStaff, setSelectedStaff] = useState(null);
@@ -367,39 +368,58 @@ export default function AdminStaffManagement() {
             (s.users?.phone ?? "").toLowerCase().includes(q);
         const matchesBranch = branchFilter === "all" ||
             (s.staff_branch_assignments ?? []).some((assignment) => assignment.is_active && assignment.branch_id === branchFilter);
-        return matchesQuery && matchesBranch;
+        const matchesRole = roleFilter === "all" || s.designation === roleFilter;
+        return matchesQuery && matchesBranch && matchesRole;
     });
     const activeStaffCount = staffList.filter((staff) => staff.users?.is_active && staff.employment_status === "active").length;
     const inactiveStaffCount = staffList.length - activeStaffCount;
+    const designations = Array.from(new Set(staffList.map((staff) => staff.designation).filter(Boolean))).sort((a, b) => a.localeCompare(b));
     return (<div className="space-y-6">
-      <PageHeader title="Staff Management" actions={<button onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013F55]">
+      <PageHeader title="Staff" actions={<button onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-[#0B3D33] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#082f28]">
             <Plus className="h-4 w-4"/> Add Staff
           </button>}/>
       {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
       {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total Staff</p><p className="mt-1 text-2xl font-bold text-slate-900">{staffList.length}</p></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Active Staff</p><p className="mt-1 text-2xl font-bold text-emerald-700">{activeStaffCount}</p></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Inactive Staff</p><p className="mt-1 text-2xl font-bold text-slate-600">{inactiveStaffCount}</p></div>
+      <div className="grid max-w-[820px] grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard title="Total Staff" value={staffList.length} icon={Users} dashboardStyle/>
+        <StatCard title="Active Staff" value={activeStaffCount} icon={UserCheck} dashboardStyle/>
+        <StatCard title="Inactive Staff" value={inactiveStaffCount} icon={UserX} dashboardStyle/>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row">
-        <div className="flex flex-1 items-center gap-2">
-          <Search className="h-4 w-4 text-slate-400"/>
-          <input type="text" placeholder="Search by staff name, employee code, or phone..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full text-sm focus:outline-none"/>
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#dcefed] bg-white p-3 shadow-[0_3px_12px_rgba(15,118,110,0.05)] sm:flex-row sm:items-center">
+        <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#e1efed] bg-[#f7fbfb] px-3">
+          <Search className="h-4 w-4 shrink-0 text-[#0f938d]"/>
+          <input type="text" placeholder="Search by staff name, employee code, or phone..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full bg-transparent text-sm text-[#173c50] placeholder:text-[#7b929a] focus:outline-none"/>
         </div>
-        <PillSelect value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700">
-          <option value="all">All Branches</option>
-          {branches.filter((b) => b.is_active).map((b) => (<option key={b.id} value={b.id}>
-              {b.code} — {b.name}
-            </option>))}
-        </PillSelect>
+        <StyledDropdown
+          label="Filter staff by branch"
+          value={branchFilter}
+          onChange={setBranchFilter}
+          className="w-full sm:w-[260px]"
+          options={[
+            { value: "all", label: "All Branches" },
+            ...branches.filter((branch) => branch.is_active).map((branch) => ({
+              value: branch.id,
+              label: `${branch.code} — ${branch.name}`,
+            })),
+          ]}
+        />
+        <StyledDropdown
+          label="Filter staff by role"
+          value={roleFilter}
+          onChange={setRoleFilter}
+          className="w-full sm:w-[150px]"
+          options={[
+            { value: "all", label: "All Roles" },
+            ...designations.map((designation) => ({ value: designation, label: designation })),
+          ]}
+        />
       </div>
 
-      {loading ? (<LoadingState />) : filtered.length === 0 ? (<EmptyState title="No staff found" description="Add staff members and assign them to branches."/>) : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+      {loading ? (<LoadingState />) : filtered.length === 0 ? (<EmptyState title="No staff found" description="Add staff members and assign them to branches."/>) : (<div className="overflow-x-auto rounded-2xl border border-[#dcefed] bg-white shadow-[0_5px_18px_rgba(15,118,110,0.06)]">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <thead className="bg-[#e7f7f5] text-xs font-semibold uppercase text-[#526f78]">
               <tr>
                 <th className="px-4 py-3">Staff Member</th>
                 <th className="px-4 py-3">Role / Designation</th>
@@ -410,8 +430,8 @@ export default function AdminStaffManagement() {
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((s) => (<tr key={s.id} className="hover:bg-slate-50">
+            <tbody className="divide-y divide-[#eaf2f1]">
+              {filtered.map((s) => (<tr key={s.id} className="transition-colors hover:bg-[#f4fbfa]">
                   <td className="px-4 py-3">
                     <p className="font-semibold text-slate-900">{s.users?.full_name}</p>
                     <p className="text-xs text-slate-500">
@@ -435,7 +455,7 @@ export default function AdminStaffManagement() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1.5">
-                      {s.users?.is_active && s.employment_status === "active" && <button onClick={() => openPasswordSetup(s)} className="inline-flex items-center gap-1 rounded-lg bg-[#01526D] px-2 py-1.5 text-xs font-medium text-white hover:bg-[#013F55]" title="Set staff login password">
+                      {s.users?.is_active && s.employment_status === "active" && <button onClick={() => openPasswordSetup(s)} className="inline-flex items-center gap-1 rounded-lg bg-[#0B3D33] px-2 py-1.5 text-xs font-medium text-white transition hover:bg-[#082f28]" title="Set staff login password">
                         <KeyRound className="h-3.5 w-3.5"/> {s.users?.auth_user_id ? "Change password" : "Set password"}
                       </button>}
                       <button onClick={() => openProfile(s)} className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100" title="View Profile">
@@ -499,15 +519,15 @@ export default function AdminStaffManagement() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Role / Designation *</label>
-              <PillSelect value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <select value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 {DESIGNATIONS.map((d) => (<option key={d.value} value={d.value}>{d.label}</option>))}
-              </PillSelect>
+              </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Primary Branch *</label>
-              <PillSelect required value={form.primary_branch_id} onChange={(e) => setForm({ ...form, primary_branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <select required value={form.primary_branch_id} onChange={(e) => setForm({ ...form, primary_branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 {branches.filter((b) => b.is_active || (editing && (b.id === form.primary_branch_id || form.assigned_branch_ids.includes(b.id)))).map((b) => (<option key={b.id} value={b.id}>{b.code} — {b.name}{b.is_active ? "" : " (Inactive)"}</option>))}
-              </PillSelect>
+              </select>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -522,12 +542,12 @@ export default function AdminStaffManagement() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Employment Status *</label>
-            <PillSelect required value={form.employment_status} onChange={(e) => setForm({ ...form, employment_status: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <select required value={form.employment_status} onChange={(e) => setForm({ ...form, employment_status: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
               <option value="active">Active</option>
               <option value="on_leave">On leave</option>
               <option value="resigned">Resigned</option>
               <option value="terminated">Terminated</option>
-            </PillSelect>
+            </select>
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-700">Authorized Branches</label>
@@ -540,7 +560,7 @@ export default function AdminStaffManagement() {
           </div>
           <div className="flex justify-end gap-2 pt-3">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
-            <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+            <button type="submit" disabled={saving} className="rounded-lg bg-[#0B3D33] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#082f28] disabled:opacity-50">
               {saving ? "Saving..." : editing ? "Update Staff" : "Create Staff"}
             </button>
           </div>
@@ -569,7 +589,7 @@ export default function AdminStaffManagement() {
           </label>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setPasswordTarget(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
-            <button type="submit" disabled={passwordSaving} className="rounded-lg bg-[#01526D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013F55] disabled:opacity-50">
+            <button type="submit" disabled={passwordSaving} className="rounded-lg bg-[#0B3D33] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#082f28] disabled:opacity-50">
               {passwordSaving ? "Saving..." : "Save password"}
             </button>
           </div>

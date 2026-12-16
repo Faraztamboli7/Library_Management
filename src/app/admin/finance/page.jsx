@@ -4,7 +4,9 @@ import { Plus, IndianRupee, TrendingDown, TrendingUp, FileSpreadsheet, FileText 
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
 import { exportToExcel, exportToPDF } from "@/lib/export";
-import { PageHeader, StatCard, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, StyledDropdown, PillSelect } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
+
 export default function FinancePage() {
     const [tab, setTab] = useState("payments");
     const [payments, setPayments] = useState([]);
@@ -126,41 +128,47 @@ export default function FinancePage() {
         else
             exportToExcel("financial_report", "Finance", headers, rows);
     };
-    return (<div className="space-y-6">
-      <PageHeader title="Finance & Accounts" description="Track branch-wise income, expenses, refunds, pending fines & profit/loss" actions={<div className="flex flex-wrap gap-2">
-            <button onClick={() => handleExport("excel")} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600"/> Excel
+    return (<div className="finance-management-page space-y-5">
+      <PageHeader title="Finance & Accounts" dashboardStyle actions={<div className="flex flex-wrap gap-2">
+            <button onClick={() => handleExport("excel")} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#0b6b57]"/> Excel
             </button>
-            <button onClick={() => handleExport("pdf")} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              <FileText className="h-3.5 w-3.5 text-rose-600"/> PDF
+            <button onClick={() => handleExport("pdf")} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
+              <FileText className="h-3.5 w-3.5 text-[#0b6b57]"/> PDF
             </button>
-            <button onClick={() => setShowExpModal(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+            <button onClick={() => setShowExpModal(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2.5 text-xs font-semibold text-rose-700 shadow-sm transition hover:bg-rose-50">
               <Plus className="h-3.5 w-3.5"/> Record Expense
             </button>
-            <button onClick={() => setShowPayModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+            <button onClick={() => setShowPayModal(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b3d33] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#125548]">
               <Plus className="h-3.5 w-3.5"/> Record Payment
             </button>
           </div>}/>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard title="Total Income" value={`₹${totalIncome.toLocaleString("en-IN")}`} icon={IndianRupee} color="emerald"/>
-        <StatCard title="Total Expenses" value={`₹${totalExp.toLocaleString("en-IN")}`} icon={TrendingDown} color="rose"/>
-        <StatCard title="Net Profit" value={`₹${netProfit.toLocaleString("en-IN")}`} icon={TrendingUp} color={netProfit >= 0 ? "emerald" : "rose"}/>
+      <div className="grid max-w-[1040px] grid-cols-1 gap-3 sm:grid-cols-3">
+        <DashboardKpiCard title="Total Income" value={`₹${totalIncome.toLocaleString("en-IN")}`} subtitle="Recorded revenue" icon={IndianRupee} tone="teal" />
+        <DashboardKpiCard title="Total Expenses" value={`₹${totalExp.toLocaleString("en-IN")}`} subtitle="Recorded expenses" icon={TrendingDown} tone="amber" />
+        <DashboardKpiCard title="Net Profit" value={`₹${netProfit.toLocaleString("en-IN")}`} subtitle="Income after expenses" icon={TrendingUp} tone="mint" />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap rounded-lg border border-slate-200 bg-white p-1">
-          {["payments", "expenses", "transactions", "pending", "refunds"].map((t) => (<button key={t} onClick={() => setTab(t)} className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize ${tab === t ? "bg-blue-600 text-white" : "text-slate-600"}`}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-[#dce8e4] bg-white p-1 shadow-[0_3px_14px_rgba(27,65,58,0.045)]" role="tablist" aria-label="Finance records">
+          {["payments", "expenses", "transactions", "pending", "refunds"].map((t) => (<button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold capitalize transition-colors ${tab === t ? "bg-[#0b3d33] text-white shadow-sm" : "text-[#526b65] hover:bg-[#f3f8f6] hover:text-[#0b3d33]"}`}>
               {t === "pending" ? "Pending Fines" : t}
             </button>))}
         </div>
-        <PillSelect value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs">
-          <option value="all">All Branches</option>
-          {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
-        </PillSelect>
+        <StyledDropdown
+          label="Filter by branch"
+          value={branchFilter}
+          onChange={setBranchFilter}
+          className="w-full sm:w-[250px]"
+          options={[
+            { value: "all", label: "All Branches" },
+            ...branches.map((branch) => ({ value: branch.id, label: `${branch.code} — ${branch.name}` })),
+          ]}
+        />
       </div>
 
-      {loading ? (<LoadingState />) : tab === "payments" ? (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+      {loading ? (<LoadingState />) : tab === "payments" ? (<div className="finance-table overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
@@ -174,7 +182,7 @@ export default function FinancePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {fPayments.map((p) => (<tr key={p.id}>
+              {fPayments.map((p) => (              <tr key={p.id}>
                   <td className="px-4 py-3">{p.paid_at?.slice(0, 10)}</td>
                   <td className="px-4 py-3 font-medium">{p.branches?.code}</td>
                   <td className="px-4 py-3">{p.students?.users?.full_name ?? "—"}</td>
@@ -185,7 +193,7 @@ export default function FinancePage() {
                 </tr>))}
             </tbody>
           </table>
-        </div>) : tab === "expenses" ? (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        </div>) : tab === "expenses" ? (<div className="finance-table overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
@@ -206,7 +214,7 @@ export default function FinancePage() {
                 </tr>))}
             </tbody>
           </table>
-        </div>) : tab === "transactions" ? (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        </div>) : tab === "transactions" ? (<div className="finance-table overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
               <tr>
@@ -229,12 +237,12 @@ export default function FinancePage() {
                 </tr>))}
             </tbody>
           </table>
-        </div>) : tab === "pending" ? (<div className="rounded-xl border border-slate-200 bg-white p-4 text-xs">
+        </div>) : tab === "pending" ? (<div className="finance-list rounded-2xl border border-[#dce8e4] bg-white p-4 text-xs shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
           {fines.length === 0 ? <p className="text-slate-400">No unpaid fines.</p> : fines.map((f) => (<div key={f.id} className="flex justify-between border-b border-slate-100 py-2">
               <span>{f.students?.users?.full_name} ({f.branches?.code}) — {f.fine_reason}</span>
               <strong className="text-rose-700">₹{f.amount}</strong>
             </div>))}
-        </div>) : (<div className="rounded-xl border border-slate-200 bg-white p-4 text-xs">
+        </div>) : (<div className="finance-list rounded-2xl border border-[#dce8e4] bg-white p-4 text-xs shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
           {refunds.length === 0 ? <p className="text-slate-400">No refunds recorded.</p> : refunds.map((r) => (<div key={r.id} className="flex justify-between border-b border-slate-100 py-2">
               <span>{r.students?.users?.full_name} — {r.reason}</span>
               <StatusBadge status={r.status}/>
@@ -242,8 +250,8 @@ export default function FinancePage() {
         </div>)}
 
       {/* Record Payment Modal */}
-      <Modal open={showPayModal} onClose={() => setShowPayModal(false)} title="Record Payment" maxWidth="max-w-md">
-        <form onSubmit={addPayment} className="space-y-3 text-sm">
+      <Modal open={showPayModal} onClose={() => setShowPayModal(false)} title="Record Payment" maxWidth="max-w-md" className="finance-modal">
+        <form onSubmit={addPayment} className="finance-form space-y-4 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
             <PillSelect required value={payForm.branch_id} onChange={(e) => setPayForm({ ...payForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
@@ -296,14 +304,14 @@ export default function FinancePage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowPayModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Save Payment</button>
+            <button type="submit" className="rounded-lg bg-[#0b3d33] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#125548]">Save Payment</button>
           </div>
         </form>
       </Modal>
 
       {/* Record Expense Modal */}
-      <Modal open={showExpModal} onClose={() => setShowExpModal(false)} title="Record Expense" maxWidth="max-w-md">
-        <form onSubmit={addExpense} className="space-y-3 text-sm">
+      <Modal open={showExpModal} onClose={() => setShowExpModal(false)} title="Record Expense" maxWidth="max-w-md" className="finance-modal">
+        <form onSubmit={addExpense} className="finance-form space-y-4 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
             <PillSelect required value={expForm.branch_id} onChange={(e) => setExpForm({ ...expForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
@@ -338,7 +346,7 @@ export default function FinancePage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowExpModal(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white">Save Expense</button>
+            <button type="submit" className="rounded-lg bg-[#0b3d33] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#125548]">Save Expense</button>
           </div>
         </form>
       </Modal>

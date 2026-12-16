@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, FileText, BookMarked, Search, Edit2, Trash2, Download, ExternalLink, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader, Modal, LoadingState, EmptyState, StatusBadge, ConfirmDialog, PillSelect } from "@/components/ui";
+import { PageHeader, Modal, LoadingState, EmptyState, StatusBadge, ConfirmDialog, StyledDropdown } from "@/components/ui";
 import AdminMockTestsManagement from "@/components/AdminMockTestsManagement";
 const RESOURCE_TABS = [
     { id: "materials", label: "Study Materials" },
@@ -287,113 +287,156 @@ export default function StudyMaterialPage() {
     const filteredSubjects = subjects.filter((item) => matchesText(item.name, item.description) && matchesCategory(item.exam_category));
     const filteredSyllabus = syllabusList.filter((item) => matchesText(item.title, item.subjects?.name, item.exam_stage, item.version_year) && matchesCategory(item.subjects?.exam_category));
     const filteredPapers = papers.filter((item) => matchesText(item.exam_name, item.exam_year, item.paper_number, item.subjects?.name) && matchesCategory(item.subjects?.exam_category));
-    return (<div className="space-y-6">
-      <PageHeader title="Learning Resources & Exam Preparation" actions={tab === "materials"
-        ? <button onClick={() => { setEditingMaterial(null); setMatFile(null); setMatForm({ subject_id: subjects[0]?.id ?? "", topic_id: "", title: "", material_type: "pdf", file_url: "" }); setShowMatModal(true); }} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013F55]"><Upload className="h-4 w-4"/> Upload Material</button>
+    return (<div className="learning-resources-page space-y-5">
+      <PageHeader title="Learning Resources & Exam Preparation" dashboardStyle actions={tab === "materials"
+        ? <button onClick={() => { setEditingMaterial(null); setMatFile(null); setMatForm({ subject_id: subjects[0]?.id ?? "", topic_id: "", title: "", material_type: "pdf", file_url: "" }); setShowMatModal(true); }} className="inline-flex items-center gap-2 rounded-xl bg-[#0b3d33] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#125548]"><Upload className="h-4 w-4"/> Upload Material</button>
         : tab === "subjects"
-          ? <button onClick={() => { setEditingSubject(null); setSubForm({ name: "", exam_category: "Both", description: "" }); setShowSubModal(true); }} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013F55]"><Plus className="h-4 w-4"/> Add Subject</button>
+          ? <button onClick={() => { setEditingSubject(null); setSubForm({ name: "", exam_category: "Both", description: "" }); setShowSubModal(true); }} className="inline-flex items-center gap-2 rounded-xl bg-[#0b3d33] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#125548]"><Plus className="h-4 w-4"/> Add Subject</button>
           : tab === "syllabus"
-            ? <button onClick={() => { setEditingSyllabus(null); setSylFile(null); setSylForm({ subject_id: subjects[0]?.id ?? "", title: "", exam_stage: "Prelims", version_year: "2026", topic_title: "", syllabus_url: "", is_active: true }); setShowSylModal(true); }} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013F55]"><Plus className="h-4 w-4"/> Add Syllabus</button>
+            ? <button onClick={() => { setEditingSyllabus(null); setSylFile(null); setSylForm({ subject_id: subjects[0]?.id ?? "", title: "", exam_stage: "Prelims", version_year: "2026", topic_title: "", syllabus_url: "", is_active: true }); setShowSylModal(true); }} className="inline-flex items-center gap-2 rounded-xl bg-[#0b3d33] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#125548]"><Plus className="h-4 w-4"/> Add Syllabus</button>
             : tab === "pyp"
-              ? <button onClick={() => { setEditingPaper(null); setPypFile(null); setPypForm({ subject_id: subjects[0]?.id ?? "", exam_name: "MPSC Rajyaseva Prelims", exam_year: "2025", paper_number: "GS-1", file_url: "" }); setShowPypModal(true); }} className="inline-flex items-center gap-2 rounded-lg bg-[#01526D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013F55]"><Plus className="h-4 w-4"/> Upload Paper</button>
+              ? <button onClick={() => { setEditingPaper(null); setPypFile(null); setPypForm({ subject_id: subjects[0]?.id ?? "", exam_name: "MPSC Rajyaseva Prelims", exam_year: "2025", paper_number: "GS-1", file_url: "" }); setShowPypModal(true); }} className="inline-flex items-center gap-2 rounded-xl bg-[#0b3d33] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#125548]"><Plus className="h-4 w-4"/> Upload Paper</button>
               : null}/>
 
-      <div role="tablist" aria-label="Learning resource sections" className="flex w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1">
-        {RESOURCE_TABS.map((resourceTab) => <button key={resourceTab.id} type="button" role="tab" aria-selected={tab === resourceTab.id} onClick={() => { setTab(resourceTab.id); setSearch(""); setCategoryFilter("all"); }} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold sm:px-4 ${tab === resourceTab.id ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>{resourceTab.label}</button>)}
+      <div role="tablist" aria-label="Learning resource sections" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-[#dce8e4] bg-white p-1 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+        {RESOURCE_TABS.map((resourceTab) => <button key={resourceTab.id} type="button" role="tab" aria-selected={tab === resourceTab.id} onClick={() => { setTab(resourceTab.id); setSearch(""); setCategoryFilter("all"); }} className={`shrink-0 rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors sm:px-4 ${tab === resourceTab.id ? "bg-[#0b3d33] text-white shadow-sm" : "text-[#526b65] hover:bg-[#f3f8f6] hover:text-[#0b3d33]"}`}>{resourceTab.label}</button>)}
       </div>
 
       {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
       {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 
       {tab === "mock-tests" ? <AdminMockTestsManagement /> : <>
-        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row">
-          <div className="flex flex-1 items-center gap-2"><Search className="h-4 w-4 text-slate-400"/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${RESOURCE_TABS.find((item) => item.id === tab)?.label.toLowerCase()}...`} className="w-full text-sm outline-none"/></div>
-          <PillSelect aria-label="Filter by exam category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
-            <option value="all">All Exam Categories</option><option value="MPSC Rajyaseva">MPSC Rajyaseva</option><option value="MPSC Combine">MPSC Combine</option><option value="Both">Both</option>
-          </PillSelect>
+        <div className="resource-filter-bar flex flex-col gap-3 rounded-2xl border border-[#dce8e4] bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:flex-row">
+          <div className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-[#d5e2dd] bg-[#fbfdfc] px-3"><Search className="h-4 w-4 text-[#0b6b57]"/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${RESOURCE_TABS.find((item) => item.id === tab)?.label.toLowerCase()}...`} className="w-full bg-transparent text-sm outline-none"/></div>
+          <StyledDropdown
+            label="Filter by exam category"
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            className="w-full sm:w-[240px]"
+            options={[
+              { value: "all", label: "All Exam Categories" },
+              { value: "MPSC Rajyaseva", label: "MPSC Rajyaseva" },
+              { value: "MPSC Combine", label: "MPSC Combine" },
+              { value: "Both", label: "Both" },
+            ]}
+          />
         </div>
         {loading ? <LoadingState /> : tab === "materials" ? filteredMaterials.length === 0 ? <EmptyState title="No study materials found" description="Upload a resource or adjust your search and filters."/> : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filteredMaterials.map((material) => <article key={material.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-2 text-xs font-semibold text-[#01526D]"><FileText className="h-4 w-4"/>{material.subjects?.name} · {material.material_type.toUpperCase()}</div><StatusBadge status={material.subjects?.exam_category}/></div>
+            {filteredMaterials.map((material) => <article key={material.id} className="resource-card rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+              <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-2 text-xs font-semibold text-[#0b6b57]"><FileText className="h-4 w-4"/>{material.subjects?.name} · {material.material_type.toUpperCase()}</div><StatusBadge status={material.subjects?.exam_category}/></div>
               <h3 className="mt-2 text-sm font-bold text-slate-900">{material.title}</h3>
               {material.syllabus_topics?.title && <p className="mt-1 text-xs text-slate-500">Topic: {material.syllabus_topics.title}</p>}
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                <a href={material.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#01526D] hover:underline"><Download className="h-3.5 w-3.5"/>Open / Download</a>
+                <a href={material.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#0b6b57] hover:underline"><Download className="h-3.5 w-3.5"/>Open / Download</a>
                 <div className="flex gap-1"><button onClick={() => openEditMaterial(material)} aria-label="Edit material" className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit2 className="h-3.5 w-3.5"/></button><button onClick={() => setConfirmDelete({ table: "study_materials", record: material, label: material.title })} aria-label="Delete material" className="rounded-lg border border-slate-200 p-2 text-rose-600 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5"/></button></div>
               </div>
             </article>)}
           </div>
         ) : tab === "subjects" ? filteredSubjects.length === 0 ? <EmptyState title="No subjects found" description="Add a subject or adjust the search and category filter."/> : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{filteredSubjects.map((subject) => <article key={subject.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2 font-bold text-slate-900"><BookMarked className="h-4 w-4 text-[#01526D]"/>{subject.name}</div><StatusBadge status={subject.exam_category}/></div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{filteredSubjects.map((subject) => <article key={subject.id} className="resource-card rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+            <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2 font-bold text-slate-900"><BookMarked className="h-4 w-4 text-[#0b6b57]"/>{subject.name}</div><StatusBadge status={subject.exam_category}/></div>
             <p className="mt-2 min-h-8 text-xs text-slate-500">{subject.description || "No description"}</p>
             <div className="mt-3 flex justify-end gap-1 border-t border-slate-100 pt-3"><button onClick={() => openEditSubject(subject)} aria-label="Edit subject" className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit2 className="h-3.5 w-3.5"/></button><button onClick={() => setConfirmDelete({ table: "subjects", record: subject, label: subject.name })} aria-label="Delete subject" className="rounded-lg border border-slate-200 p-2 text-rose-600 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5"/></button></div>
           </article>)}</div>
         ) : tab === "syllabus" ? filteredSyllabus.length === 0 ? <EmptyState title="No syllabus entries found" description="Add syllabus items or adjust the filters."/> : (
-          <div className="space-y-3">{filteredSyllabus.map((syllabus) => <article key={syllabus.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold text-[#01526D]">{syllabus.subjects?.exam_category} · {syllabus.subjects?.name} · {syllabus.exam_stage} · {syllabus.version_year}</p><h3 className="mt-1 text-sm font-bold text-slate-900">{syllabus.title}</h3></div><StatusBadge status={syllabus.is_active ? "active" : "inactive"}/></div>
+          <div className="space-y-3">{filteredSyllabus.map((syllabus) => <article key={syllabus.id} className="resource-card rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold text-[#0b6b57]">{syllabus.subjects?.exam_category} · {syllabus.subjects?.name} · {syllabus.exam_stage} · {syllabus.version_year}</p><h3 className="mt-1 text-sm font-bold text-slate-900">{syllabus.title}</h3></div><StatusBadge status={syllabus.is_active ? "active" : "inactive"}/></div>
             <div className="mt-3 flex flex-wrap gap-1.5">{(syllabus.syllabus_topics ?? []).map((topic) => <span key={topic.id} className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">{topic.title}</span>)}</div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">{syllabus.syllabus_url ? <a href={syllabus.syllabus_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#01526D]"><Download className="h-3.5 w-3.5"/>View / Download PDF</a> : <span className="text-xs text-slate-400">No PDF attached</span>}<div className="flex gap-1"><button onClick={() => openEditSyllabus(syllabus)} aria-label="Edit syllabus" className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit2 className="h-3.5 w-3.5"/></button><button onClick={() => setConfirmDelete({ table: "syllabus", record: syllabus, label: syllabus.title })} aria-label="Delete syllabus" className="rounded-lg border border-slate-200 p-2 text-rose-600 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5"/></button></div></div>
+            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">{syllabus.syllabus_url ? <a href={syllabus.syllabus_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#0b6b57]"><Download className="h-3.5 w-3.5"/>View / Download PDF</a> : <span className="text-xs text-slate-400">No PDF attached</span>}<div className="flex gap-1"><button onClick={() => openEditSyllabus(syllabus)} aria-label="Edit syllabus" className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"><Edit2 className="h-3.5 w-3.5"/></button><button onClick={() => setConfirmDelete({ table: "syllabus", record: syllabus, label: syllabus.title })} aria-label="Delete syllabus" className="rounded-lg border border-slate-200 p-2 text-rose-600 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5"/></button></div></div>
           </article>)}</div>
         ) : filteredPapers.length === 0 ? <EmptyState title="No previous year papers found" description="Upload a paper or adjust the search and filters."/> : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs"><table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+          <div className="resource-table overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]"><table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 font-semibold uppercase text-slate-500"><tr><th className="px-4 py-3">Exam</th><th className="px-4 py-3">Year</th><th className="px-4 py-3">Exam Category</th><th className="px-4 py-3">Subject</th><th className="px-4 py-3">Paper</th><th className="px-4 py-3">File</th><th className="px-4 py-3 text-right">Actions</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">{filteredPapers.map((paper) => <tr key={paper.id} className="hover:bg-slate-50"><td className="px-4 py-3 font-semibold">{paper.exam_name}</td><td className="px-4 py-3">{paper.exam_year}</td><td className="px-4 py-3">{paper.subjects?.exam_category ?? "—"}</td><td className="px-4 py-3">{paper.subjects?.name ?? "General"}</td><td className="px-4 py-3">{paper.paper_number || "—"}</td><td className="px-4 py-3"><a href={paper.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#01526D] hover:underline"><ExternalLink className="h-3.5 w-3.5"/>Open</a></td><td className="px-4 py-3 text-right"><div className="inline-flex gap-1"><button onClick={() => openEditPaper(paper)} aria-label="Edit paper" className="rounded-lg border border-slate-200 p-2"><Edit2 className="h-3.5 w-3.5"/></button><button onClick={() => setConfirmDelete({ table: "previous_year_papers", record: paper, label: paper.exam_name })} aria-label="Delete paper" className="rounded-lg border border-slate-200 p-2 text-rose-600"><Trash2 className="h-3.5 w-3.5"/></button></div></td></tr>)}</tbody>
+            <tbody className="divide-y divide-slate-100">{filteredPapers.map((paper) => <tr key={paper.id} className="hover:bg-slate-50"><td className="px-4 py-3 font-semibold">{paper.exam_name}</td><td className="px-4 py-3">{paper.exam_year}</td><td className="px-4 py-3">{paper.subjects?.exam_category ?? "—"}</td><td className="px-4 py-3">{paper.subjects?.name ?? "General"}</td><td className="px-4 py-3">{paper.paper_number || "—"}</td><td className="px-4 py-3"><a href={paper.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#0b6b57] hover:underline"><ExternalLink className="h-3.5 w-3.5"/>Open</a></td><td className="px-4 py-3 text-right"><div className="inline-flex gap-1"><button onClick={() => openEditPaper(paper)} aria-label="Edit paper" className="rounded-lg border border-slate-200 p-2"><Edit2 className="h-3.5 w-3.5"/></button><button onClick={() => setConfirmDelete({ table: "previous_year_papers", record: paper, label: paper.exam_name })} aria-label="Delete paper" className="rounded-lg border border-slate-200 p-2 text-rose-600"><Trash2 className="h-3.5 w-3.5"/></button></div></td></tr>)}</tbody>
           </table></div>
         )}
       </>}
 
       {/* Modals */}
-      <Modal open={showSubModal} onClose={() => setShowSubModal(false)} title={editingSubject ? "Edit Subject" : "Add Subject"} maxWidth="max-w-sm">
-        <form onSubmit={addSubject} className="space-y-3 text-sm">
+      <Modal open={showSubModal} onClose={() => setShowSubModal(false)} title={editingSubject ? "Edit Subject" : "Add Subject"} maxWidth="max-w-sm" className="resource-modal">
+        <form onSubmit={addSubject} className="resource-form space-y-4 text-sm">
           <input required placeholder="Subject Name (e.g. Economics)" value={subForm.name} onChange={(e) => setSubForm({ ...subForm, name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-          <PillSelect value={subForm.exam_category} onChange={(e) => setSubForm({ ...subForm, exam_category: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="Both">Both (Rajyaseva & Combine)</option>
-            <option value="MPSC Rajyaseva">MPSC Rajyaseva</option>
-            <option value="MPSC Combine">MPSC Combine</option>
-          </PillSelect>
+          <StyledDropdown
+            label="Exam Category"
+            value={subForm.exam_category}
+            onChange={(value) => setSubForm({ ...subForm, exam_category: value })}
+            className="w-full"
+            options={[
+              { value: "Both", label: "Both (Rajyaseva & Combine)" },
+              { value: "MPSC Rajyaseva", label: "MPSC Rajyaseva" },
+              { value: "MPSC Combine", label: "MPSC Combine" },
+            ]}
+          />
           <textarea rows={3} placeholder="Description (optional)" value={subForm.description} onChange={(e) => setSubForm({ ...subForm, description: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           {actionError && <p role="alert" className="text-sm text-rose-700">{actionError}</p>}
-          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : editingSubject ? "Update Subject" : "Save Subject"}</button>
+          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#0b3d33] py-2.5 text-xs font-semibold text-white transition hover:bg-[#125548] disabled:opacity-50">{saving ? "Saving..." : editingSubject ? "Update Subject" : "Save Subject"}</button>
         </form>
       </Modal>
 
-      <Modal open={showMatModal} onClose={() => setShowMatModal(false)} title={editingMaterial ? "Edit Study Material" : "Upload Study Material"} maxWidth="max-w-md">
-        <form onSubmit={addMaterial} className="space-y-3 text-sm">
-          <PillSelect required value={matForm.subject_id} onChange={(e) => setMatForm({ ...matForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </PillSelect>
-          <PillSelect value={matForm.topic_id} onChange={(e) => setMatForm({ ...matForm, topic_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">No topic</option>
-            {syllabusList.filter((syllabus) => syllabus.subject_id === matForm.subject_id).flatMap((syllabus) => syllabus.syllabus_topics ?? []).map((topic) => <option key={topic.id} value={topic.id}>{topic.title}</option>)}
-          </PillSelect>
+      <Modal open={showMatModal} onClose={() => setShowMatModal(false)} title={editingMaterial ? "Edit Study Material" : "Upload Study Material"} maxWidth="max-w-md" className="resource-modal">
+        <form onSubmit={addMaterial} className="resource-form space-y-4 text-sm">
+          <StyledDropdown
+            label="Subject"
+            required
+            value={matForm.subject_id}
+            onChange={(value) => setMatForm({ ...matForm, subject_id: value })}
+            className="w-full"
+            options={subjects.map((subject) => ({ value: subject.id, label: subject.name }))}
+          />
+          <StyledDropdown
+            label="Topic"
+            value={matForm.topic_id}
+            onChange={(value) => setMatForm({ ...matForm, topic_id: value })}
+            className="w-full"
+            options={[
+              { value: "", label: "No topic" },
+              ...syllabusList.filter((syllabus) => syllabus.subject_id === matForm.subject_id).flatMap((syllabus) => syllabus.syllabus_topics ?? []).map((topic) => ({ value: topic.id, label: topic.title })),
+            ]}
+          />
           <input required placeholder="Material Title" value={matForm.title} onChange={(e) => setMatForm({ ...matForm, title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-          <PillSelect value={matForm.material_type} onChange={(e) => setMatForm({ ...matForm, material_type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="pdf">PDF Notes</option>
-            <option value="notes">Text Notes</option>
-            <option value="video_link">Video Lecture Link</option>
-            <option value="mindmap">Mindmap</option>
-          </PillSelect>
+          <StyledDropdown
+            label="Material Type"
+            value={matForm.material_type}
+            onChange={(value) => setMatForm({ ...matForm, material_type: value })}
+            className="w-full"
+            options={[
+              { value: "pdf", label: "PDF Notes" },
+              { value: "notes", label: "Text Notes" },
+              { value: "video_link", label: "Video Lecture Link" },
+              { value: "mindmap", label: "Mindmap" },
+            ]}
+          />
           {matForm.material_type !== "video_link" && <label className="block text-xs font-medium text-slate-700">Upload document (PDF, DOC, DOCX, PPT, PPTX, TXT)
             <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" onChange={(event) => setMatFile(event.target.files?.[0] ?? null)} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs"/>
           </label>}
           <input required={!matFile && !matForm.file_url} placeholder="File URL / Drive / video link (or upload above)" value={matForm.file_url} onChange={(e) => setMatForm({ ...matForm, file_url: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           {actionError && <p role="alert" className="text-sm text-rose-700">{actionError}</p>}
-          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : editingMaterial ? "Update Material" : "Save Material"}</button>
+          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#0b3d33] py-2.5 text-xs font-semibold text-white transition hover:bg-[#125548] disabled:opacity-50">{saving ? "Saving..." : editingMaterial ? "Update Material" : "Save Material"}</button>
         </form>
       </Modal>
 
-      <Modal open={showSylModal} onClose={() => setShowSylModal(false)} title={editingSyllabus ? "Edit Syllabus" : "Add Syllabus & Topic"} maxWidth="max-w-md">
-        <form onSubmit={addSyllabus} className="space-y-3 text-sm">
-          <PillSelect required value={sylForm.subject_id} onChange={(e) => setSylForm({ ...sylForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </PillSelect>
-          <PillSelect value={sylForm.exam_stage} onChange={(e) => setSylForm({ ...sylForm, exam_stage: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="Prelims">Prelims</option>
-            <option value="Mains">Mains</option>
-            <option value="Interview">Interview</option>
-          </PillSelect>
+      <Modal open={showSylModal} onClose={() => setShowSylModal(false)} title={editingSyllabus ? "Edit Syllabus" : "Add Syllabus & Topic"} maxWidth="max-w-md" className="resource-modal">
+        <form onSubmit={addSyllabus} className="resource-form space-y-4 text-sm">
+          <StyledDropdown
+            label="Subject"
+            required
+            value={sylForm.subject_id}
+            onChange={(value) => setSylForm({ ...sylForm, subject_id: value })}
+            className="w-full"
+            options={subjects.map((subject) => ({ value: subject.id, label: subject.name }))}
+          />
+          <StyledDropdown
+            label="Exam Stage"
+            value={sylForm.exam_stage}
+            onChange={(value) => setSylForm({ ...sylForm, exam_stage: value })}
+            className="w-full"
+            options={[
+              { value: "Prelims", label: "Prelims" },
+              { value: "Mains", label: "Mains" },
+              { value: "Interview", label: "Interview" },
+            ]}
+          />
           <input required type="number" min="1900" max="2200" placeholder="Syllabus Year" value={sylForm.version_year} onChange={(e) => setSylForm({ ...sylForm, version_year: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           <input required placeholder="Syllabus Title" value={sylForm.title} onChange={(e) => setSylForm({ ...sylForm, title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           <input placeholder={editingSyllabus ? "Add another topic (optional)" : "Initial Topic Name"} value={sylForm.topic_title} onChange={(e) => setSylForm({ ...sylForm, topic_title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
@@ -401,14 +444,23 @@ export default function StudyMaterialPage() {
           <input placeholder="Existing PDF URL (optional)" value={sylForm.syllabus_url} onChange={(e) => setSylForm({ ...sylForm, syllabus_url: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={sylForm.is_active} onChange={(e) => setSylForm({ ...sylForm, is_active: e.target.checked })}/>Available to students</label>
           {actionError && <p role="alert" className="text-sm text-rose-700">{actionError}</p>}
-          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : editingSyllabus ? "Update Syllabus" : "Save Syllabus"}</button>
+          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#0b3d33] py-2.5 text-xs font-semibold text-white transition hover:bg-[#125548] disabled:opacity-50">{saving ? "Saving..." : editingSyllabus ? "Update Syllabus" : "Save Syllabus"}</button>
         </form>
       </Modal>
 
-      <Modal open={showPypModal} onClose={() => setShowPypModal(false)} title={editingPaper ? "Edit Previous Year Paper" : "Upload Previous Year Paper"} maxWidth="max-w-md">
-        <form onSubmit={addPyp} className="space-y-3 text-sm">
+      <Modal open={showPypModal} onClose={() => setShowPypModal(false)} title={editingPaper ? "Edit Previous Year Paper" : "Upload Previous Year Paper"} maxWidth="max-w-md" className="resource-modal">
+        <form onSubmit={addPyp} className="resource-form space-y-4 text-sm">
           <input required placeholder="Exam Name" value={pypForm.exam_name} onChange={(e) => setPypForm({ ...pypForm, exam_name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-          <PillSelect value={pypForm.subject_id} onChange={(e) => setPypForm({ ...pypForm, subject_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">General / No subject</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name} · {subject.exam_category}</option>)}</PillSelect>
+          <StyledDropdown
+            label="Subject"
+            value={pypForm.subject_id}
+            onChange={(value) => setPypForm({ ...pypForm, subject_id: value })}
+            className="w-full"
+            options={[
+              { value: "", label: "General / No subject" },
+              ...subjects.map((subject) => ({ value: subject.id, label: `${subject.name} · ${subject.exam_category}` })),
+            ]}
+          />
           <div className="grid grid-cols-2 gap-3">
             <input required type="number" min="1900" max="2200" placeholder="Year" value={pypForm.exam_year} onChange={(e) => setPypForm({ ...pypForm, exam_year: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
             <input placeholder="Paper #" value={pypForm.paper_number} onChange={(e) => setPypForm({ ...pypForm, paper_number: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
@@ -416,7 +468,7 @@ export default function StudyMaterialPage() {
           <label className="block text-xs font-medium text-slate-700">Paper PDF<input type="file" accept=".pdf,application/pdf" onChange={(event) => setPypFile(event.target.files?.[0] ?? null)} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs"/></label>
           <input required={!pypFile && !pypForm.file_url} placeholder="Existing PDF URL (or upload above)" value={pypForm.file_url} onChange={(e) => setPypForm({ ...pypForm, file_url: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
           {actionError && <p role="alert" className="text-sm text-rose-700">{actionError}</p>}
-          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : editingPaper ? "Update Paper" : "Save Paper"}</button>
+          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#0b3d33] py-2.5 text-xs font-semibold text-white transition hover:bg-[#125548] disabled:opacity-50">{saving ? "Saving..." : editingPaper ? "Update Paper" : "Save Paper"}</button>
         </form>
       </Modal>
       <ConfirmDialog
@@ -426,6 +478,7 @@ export default function StudyMaterialPage() {
         title="Delete this record?"
         message={`Delete ${confirmDelete?.label ?? "this record"}? This action may affect linked records and cannot be undone.`}
         confirmLabel="Delete"
+        className="resource-confirm-dialog"
       />
     </div>);
 }

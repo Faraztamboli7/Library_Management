@@ -7,7 +7,7 @@ import {
   Bell,
   ChevronDown,
   LogOut,
-  Menu,
+  ChevronLeft,
   Moon,
   Search,
   Sun,
@@ -92,7 +92,7 @@ export default function WorkspaceToolbar({
           className="rounded-xl p-2 text-[#101828] transition hover:bg-[#F0F8F8] hover:text-[#005F5B] dark:text-slate-200 dark:hover:bg-[#1A3130]"
           aria-label="Toggle navigation"
         >
-          <Menu className="h-5 w-5" />
+          <ChevronLeft className="h-5 w-5" />
         </button>
         <h1 className="truncate text-sm font-semibold text-[#101828] dark:text-white sm:text-base lg:hidden">
           {title}

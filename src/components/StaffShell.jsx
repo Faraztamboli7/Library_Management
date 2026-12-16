@@ -1,6 +1,6 @@
 "use client";
 
-import { PillSelect } from "@/components/ui";
+import { StyledDropdown } from "@/components/ui";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -101,25 +101,25 @@ export default function StaffShell({ children }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F1F5F9]">
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-xs">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-          <span className="text-sm font-medium text-slate-700">Loading librarian workspace...</span>
+      <div className="flex min-h-screen items-center justify-center bg-[#F0F8F8]">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#E5EEEE] bg-white px-6 py-4 shadow-sm">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#005F5B] border-t-transparent" />
+          <span className="text-sm font-medium text-[#101828]">Loading librarian workspace...</span>
         </div>
       </div>
     );
   }
 
   if (loadError) {
-    return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F1F5F9] p-6 text-sm text-slate-700">
+    return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F0F8F8] p-6 text-sm text-[#101828]">
       <p>{loadError}</p>
-      <button onClick={() => window.location.reload()} className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">Retry</button>
+      <button onClick={() => window.location.reload()} className="rounded-xl bg-[#005F5B] px-4 py-2 font-semibold text-white hover:bg-[#004A47]">Retry</button>
     </div>;
   }
 
   return (
     <StaffCtx.Provider value={{ ctx, branchId, setBranchId }}>
-      <div className="min-h-screen overflow-x-hidden bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
+      <div className="staff-workspace min-h-screen overflow-x-hidden bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
         <RoleSidebar
           brandName="Sahyadri Library"
           brandSubtitle="Library Management System"
@@ -151,20 +151,19 @@ export default function StaffShell({ children }) {
                 : setMobileOpen(true)
             }
             leading={
-              <div className="hidden min-w-0 items-center gap-2 rounded-full border border-[#E5EEEE] bg-[#F4F8F8] px-3 py-1.5 dark:border-[#223B3A] dark:bg-[#182E2D] lg:flex">
+              <div className="hidden min-w-0 items-center gap-2 rounded-full border border-[#E5EEEE] bg-white px-2.5 py-1 dark:border-[#223B3A] dark:bg-[#182E2D] lg:flex">
                 <Building2 className="h-4 w-4 shrink-0 text-[#005F5B] dark:text-[#A8DCD5]" />
-                <PillSelect
+                <StyledDropdown
                   value={branchId}
-                  onChange={(event) => setBranchId(event.target.value)}
-                  className="max-w-[150px] truncate bg-transparent text-xs font-medium text-[#101828] focus:outline-none dark:text-white xl:max-w-[190px]"
-                  aria-label="Select active branch"
-                >
-                  {(ctx?.branches ?? []).map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.code} — {branch.name}
-                    </option>
-                  ))}
-                </PillSelect>
+                  onChange={setBranchId}
+                  className="w-[230px] xl:w-[250px]"
+                  triggerClassName="!min-h-9 !rounded-full !border-transparent !bg-transparent !px-2 !py-1"
+                  label="Select active branch"
+                  options={(ctx?.branches ?? []).map((branch) => ({
+                    value: branch.id,
+                    label: `${branch.code} — ${branch.name}`,
+                  }))}
+                />
               </div>
             }
           />

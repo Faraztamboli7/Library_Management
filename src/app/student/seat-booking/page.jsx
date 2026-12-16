@@ -164,8 +164,8 @@ export default function StudentSeatBookingPage() {
       {err && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">{err}</div>}
 
       <div role="tablist" aria-label="Study hall and seat booking sections" className="flex w-full max-w-[360px] gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-        <button type="button" role="tab" aria-selected={activeTab === "availability"} onClick={() => setActiveTab("availability")} className={`inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "availability" ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>Seat Availability</button>
-        <button type="button" role="tab" aria-selected={activeTab === "bookings"} onClick={() => setActiveTab("bookings")} className={`inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "bookings" ? "bg-[#E0F2FE] text-[#01526D]" : "text-slate-600 hover:bg-slate-50"}`}>My Bookings</button>
+        <button type="button" role="tab" aria-selected={activeTab === "availability"} onClick={() => setActiveTab("availability")} className={`inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "availability" ? "bg-[#E6F4F2] text-[#005F5B]" : "text-slate-600 hover:bg-slate-50"}`}>Seat Availability</button>
+        <button type="button" role="tab" aria-selected={activeTab === "bookings"} onClick={() => setActiveTab("bookings")} className={`inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition ${activeTab === "bookings" ? "bg-[#E6F4F2] text-[#005F5B]" : "text-slate-600 hover:bg-slate-50"}`}>My Bookings</button>
       </div>
 
       {activeTab === "availability" && <>
@@ -228,7 +228,7 @@ export default function StudentSeatBookingPage() {
                         Reason for seat change
                         <textarea required rows={3} value={changeReason} onChange={(event) => setChangeReason(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"/>
                       </label>
-                      <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white hover:bg-[#013F55]">
+                      <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#005F5B] py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
                         <ArrowRightLeft className="h-3.5 w-3.5"/> Request Seat Change
                       </button>
                     </form>
@@ -247,7 +247,7 @@ export default function StudentSeatBookingPage() {
                           <input type="date" required value={bookDates.end_date} onChange={(event) => setBookDates({ ...bookDates, end_date: event.target.value })} className="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs"/>
                         </label>
                       </div>
-                      <button type="submit" disabled={!hasActiveMem} className="w-full rounded-lg bg-[#01526D] py-2 text-xs font-semibold text-white hover:bg-[#013F55] disabled:cursor-not-allowed disabled:opacity-50">
+                      <button type="submit" disabled={!hasActiveMem} className="w-full rounded-lg bg-[#005F5B] py-2 text-xs font-semibold text-white hover:bg-[#004A47] disabled:cursor-not-allowed disabled:opacity-50">
                         Confirm Seat Booking
                       </button>
                     </form>

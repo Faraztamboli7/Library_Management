@@ -1,38 +1,16 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { UserPlus, GraduationCap, Clock, BookOpen, BookMarked, AlertTriangle, BookCheck, Armchair, UserCheck, IndianRupee, CreditCard, CheckCircle2, } from "lucide-react";
+import { UserPlus, GraduationCap, BookOpen, BookMarked, Armchair, UserCheck, IndianRupee, } from "lucide-react";
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
-import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
-
-const KPI_ICON_TONES = {
-    teal: "bg-[#E0F2FE] text-[#01526D]",
-    active: "bg-[#DCFCE7] text-[#10B981]",
-    pending: "bg-[#FEF3C7] text-[#F59E0B]",
-    overdue: "bg-[#FEE2E2] text-[#EF4444]",
-};
-
-function StaffKpiCard({ title, value, caption, icon: Icon, tone = "teal" }) {
-    return (
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">{title}</p>
-            <p className="mt-1.5 text-2xl font-bold leading-none text-[#0F172A]">{value}</p>
-            <p className="mt-1 truncate text-xs leading-4 text-[#64748B]">{caption}</p>
-          </div>
-          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${KPI_ICON_TONES[tone]}`}>
-            <Icon className="h-[18px] w-[18px]" />
-          </span>
-        </div>
-      </div>
-    );
-}
+import { StatusBadge, LoadingState } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
+import DashboardWelcome from "@/components/DashboardWelcome";
 
 export default function StaffDashboardPage() {
-    const { branchId } = useStaffContext();
+    const { branchId, ctx } = useStaffContext();
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState({
         todayRegistered: 0,
@@ -110,20 +88,20 @@ export default function StaffDashboardPage() {
     }, [loadDashboard]);
 
     const seatBreakdown = [
-        { name: "Available Seats", value: stats.availableSeats, color: "#01526D" },
-        { name: "Occupied Seats", value: stats.occupiedSeats, color: "#0EA5E9" },
+        { name: "Available Seats", value: stats.availableSeats, color: "#0B3D32" },
+        { name: "Occupied Seats", value: stats.occupiedSeats, color: "#6FB69A" },
         { name: "Booked / Reserved", value: Math.max(0, stats.totalSeats - stats.availableSeats - stats.occupiedSeats), color: "#CBD5E1" },
     ].filter((entry) => entry.value > 0);
     const inventoryData = [
-        { status: "Available", count: stats.availableBooks, color: "#01526D" },
-        { status: "Issued", count: stats.booksIssued, color: "#0EA5E9" },
-        { status: "Overdue", count: stats.overdueBooks, color: "#EF4444" },
+        { status: "Available", count: stats.availableBooks, color: "#0B3D32" },
+        { status: "Issued", count: stats.booksIssued, color: "#6FB69A" },
+        { status: "Overdue", count: stats.overdueBooks, color: "#B8574D" },
     ];
     const operationsData = [
-        { metric: "Active Students", value: stats.activeStudents, color: "#01526D" },
-        { metric: "Today Issues", value: stats.todayIssues, color: "#0EA5E9" },
-        { metric: "Attendance", value: stats.todayAttendance, color: "#01526D" },
-        { metric: "Pending Req", value: stats.pendingRequests, color: "#0EA5E9" },
+        { metric: "Active Students", value: stats.activeStudents, color: "#0B3D32" },
+        { metric: "Today Issues", value: stats.todayIssues, color: "#6FB69A" },
+        { metric: "Attendance", value: stats.todayAttendance, color: "#0F5144" },
+        { metric: "Pending Req", value: stats.pendingRequests, color: "#A8D7C8" },
     ];
     const capacityData = [
         { stage: "Students", students: stats.activeStudents, seats: null, attendance: null },
@@ -137,40 +115,24 @@ export default function StaffDashboardPage() {
         : 0;
 
     return (<div className="space-y-6">
-      <PageHeader title="Librarian Branch Dashboard" description="Real-time daily operations for your assigned branch" actions={<div className="flex flex-wrap gap-2">
-            <Link href="/staff/students" className="rounded-lg bg-[#01526D] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#013F55]">
-              + Register Student
-            </Link>
-            <Link href="/staff/books" className="rounded-lg bg-[#E0F2FE] px-3 py-2 text-xs font-bold text-[#01526D] transition-colors hover:bg-sky-100">
-              Issue / Return Book
-            </Link>
-            <Link href="/staff/attendance" className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50">
-              Check In / Out
-            </Link>
-            <Link href="/staff/payments" className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50">
-              Collect Payment
-            </Link>
-          </div>}/>
+      <DashboardWelcome greeting="Good morning" title={ctx?.branches?.find((branch) => branch.id === branchId)?.name ?? "Your Branch Dashboard"} subtitle="Welcome back! Here’s what’s happening at your branch today." detail={`${stats.todayAttendance} students checked in · ${stats.pendingRequests} requests awaiting review`} actions={<><Link href="/staff/students" className="rounded-xl bg-[#0B3D32] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0F5144]">Register Student</Link><Link href="/staff/books" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#0F5144]/30 hover:text-[#0B3D32]">Issue / Return</Link></>} />
 
       {loading ? (<LoadingState label="Loading branch metrics..."/>) : (<>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            <StaffKpiCard title="Today's Registrations" value={stats.todayRegistered} caption="New sign-ups today" icon={UserPlus} tone="teal"/>
-            <StaffKpiCard title="Active Students" value={stats.activeStudents} caption="Currently enrolled" icon={GraduationCap} tone="active"/>
-            <StaffKpiCard title="Pending Requests" value={stats.pendingRequests} caption="Awaiting approval" icon={Clock} tone="pending"/>
-            <StaffKpiCard title="Today's Book Issues" value={stats.todayIssues} caption="Checked out today" icon={BookMarked} tone="teal"/>
-            <StaffKpiCard title="Overdue Books" value={stats.overdueBooks} caption="Requires follow-up" icon={AlertTriangle} tone="overdue"/>
-            <StaffKpiCard title="Available Books" value={stats.availableBooks} caption="Ready for issue" icon={BookCheck} tone="active"/>
-            <StaffKpiCard title="Available Seats" value={stats.availableSeats} caption={`${availableSeatPercentage}% capacity free`} icon={CheckCircle2} tone="active"/>
-            <StaffKpiCard title="Today's Attendance" value={stats.todayAttendance} caption="Checked in today" icon={UserCheck} tone="teal"/>
+            <DashboardKpiCard title="Active Students" value={stats.activeStudents} subtitle={`${stats.todayRegistered} new registrations today`} icon={GraduationCap} tone="teal" />
+            <DashboardKpiCard title="Books Issued Today" value={stats.todayIssues} subtitle={`${stats.overdueBooks} overdue copies`} icon={BookMarked} tone="mint" />
+            <DashboardKpiCard title="Available Books" value={stats.availableBooks} subtitle={`${stats.booksIssued} copies currently issued`} icon={BookOpen} tone="blue" />
+            <DashboardKpiCard title="Seats Available" value={stats.availableSeats} subtitle={`${availableSeatPercentage}% of ${stats.totalSeats} seats free`} icon={Armchair} tone="amber" />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <div className="mb-3">
-                <h2 className="text-sm font-semibold text-[#0F172A]">Seat Occupancy Breakdown</h2>
-                <p className="text-xs text-[#64748B]">Live study hall seat distribution</p>
-              </div>
-              <div className="relative h-60">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)] xl:col-span-3">
+              <div className="mb-3 flex items-center justify-between"><div><h2 className="text-base font-semibold text-slate-900">Branch Operations</h2><p className="mt-1 text-xs text-slate-500">Today’s activity and requests</p></div><Link href="/staff/reports" className="text-xs font-semibold text-[#0F5144] hover:underline">View Details →</Link></div>
+              <div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={operationsData} barSize={34}><CartesianGrid strokeDasharray="3 3" stroke="#E7EEEB" vertical={false}/><XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false}/><Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0" }}/><Bar dataKey="value" name="Count" radius={[7, 7, 0, 0]}>{operationsData.map((entry) => <Cell key={entry.metric} fill={entry.color}/>)}</Bar></BarChart></ResponsiveContainer></div>
+            </div>
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)] xl:col-span-2">
+              <div className="mb-3"><h2 className="text-base font-semibold text-slate-900">Seat Occupancy</h2><p className="mt-1 text-xs text-slate-500">Live study hall distribution</p></div>
+              <div className="relative h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -188,17 +150,19 @@ export default function StaffDashboardPage() {
                       ))}
                     </Pie>
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0" }}/>
-                    <Legend wrapperStyle={{ fontSize: 12 }}/>
+                    <Legend wrapperStyle={{ fontSize: 11 }}/>
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 text-center">
-                  <p className="text-xl font-bold leading-none text-[#0F172A]">{stats.totalSeats}</p>
+                  <p className="text-xl font-bold leading-none text-[#0B3D32]">{stats.totalSeats}</p>
                   <p className="mt-1 text-[11px] text-[#64748B]">Total Seats</p>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
+                      </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)]">
               <div className="mb-3">
                 <h2 className="text-sm font-semibold text-[#0F172A]">Book Inventory Status</h2>
                 <p className="text-xs text-[#64748B]">Available, issued, and overdue copies</p>
@@ -224,7 +188,7 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
+            <div className="hidden">
               <div className="mb-3">
                 <h2 className="text-sm font-semibold text-[#0F172A]">Daily Operations Summary</h2>
                 <p className="text-xs text-[#64748B]">Today&apos;s branch activity overview</p>
@@ -246,7 +210,7 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)]">
               <div className="mb-3">
                 <h2 className="text-sm font-semibold text-[#0F172A]">Branch Capacity & Usage</h2>
                 <p className="text-xs text-[#64748B]">Students, seats, and today&apos;s attendance</p>
@@ -260,13 +224,13 @@ export default function StaffDashboardPage() {
                     <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0" }}/>
                     <defs>
                       <linearGradient id="capacity-seat-gradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#01526D" stopOpacity={0.15}/>
-                        <stop offset="100%" stopColor="#01526D" stopOpacity={0}/>
+                        <stop offset="0%" stopColor="#0B3D32" stopOpacity={0.15}/>
+                        <stop offset="100%" stopColor="#0B3D32" stopOpacity={0}/>
                       </linearGradient>
                     </defs>
-                    <Line type="monotone" dataKey="students" name="Students" stroke="#0EA5E9" strokeWidth={2.5} dot={{ r: 4, fill: "#0EA5E9", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#0EA5E9" }}/>
-                    <Area type="monotone" dataKey="seats" name="Seats" stroke="#01526D" strokeWidth={2.5} fill="url(#capacity-seat-gradient)" dot={{ r: 4, fill: "#01526D", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#01526D" }}/>
-                    <Line type="monotone" dataKey="attendance" name="Attendance" stroke="#38BDF8" strokeWidth={2.5} dot={{ r: 4, fill: "#38BDF8", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#38BDF8" }}/>
+                    <Line type="monotone" dataKey="students" name="Students" stroke="#0F5144" strokeWidth={2.5} dot={{ r: 4, fill: "#0F5144", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#0F5144" }}/>
+                    <Area type="monotone" dataKey="seats" name="Seats" stroke="#0B3D32" strokeWidth={2.5} fill="url(#capacity-seat-gradient)" dot={{ r: 4, fill: "#0B3D32", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#0B3D32" }}/>
+                    <Line type="monotone" dataKey="attendance" name="Attendance" stroke="#6FB69A" strokeWidth={2.5} dot={{ r: 4, fill: "#6FB69A", stroke: "#FFFFFF", strokeWidth: 1.5 }} activeDot={{ r: 6, fill: "#6FB69A" }}/>
                     <Legend verticalAlign="bottom" align="center" layout="horizontal" height={28} iconType="circle" wrapperStyle={{ color: "#64748B", fontSize: 12 }}/>
                   </LineChart>
                 </ResponsiveContainer>
@@ -274,9 +238,9 @@ export default function StaffDashboardPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">Today&apos;s Check-Ins & Check-Outs</h2>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)]">
+              <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-slate-900">Recent Check-Ins</h2><Link href="/staff/attendance" className="text-xs font-semibold text-[#0F5144]">View All →</Link></div>
               <div className="divide-y divide-slate-100 text-xs">
                 {todayCheckIns.length === 0 ? (<p className="py-4 text-slate-400">No student check-ins today.</p>) : (todayCheckIns.map((a) => (<div key={a.id} className="flex items-center justify-between py-2">
                       <div>
@@ -288,8 +252,13 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">Recent Book Transactions</h2>
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)]">
+              <h2 className="mb-3 text-base font-semibold text-slate-900">Quick Actions</h2>
+              <div className="grid grid-cols-2 gap-3">{[["Register Student", "/staff/students", UserPlus], ["Issue / Return", "/staff/books", BookOpen], ["Check In / Out", "/staff/attendance", UserCheck], ["Collect Payment", "/staff/payments", IndianRupee]].map(([label, href, Icon], index) => <Link key={href} href={href} className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl p-3 text-center text-xs font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:shadow-sm ${["bg-emerald-50", "bg-sky-50", "bg-amber-50", "bg-violet-50"][index]}`}><Icon className="h-5 w-5 text-[#0B3D32]"/>{label}</Link>)}</div>
+              <div className="mt-4 rounded-xl bg-[#F4F8F6] p-3 text-xs text-slate-600"><span className="font-semibold text-[#0B3D32]">Today’s collection</span><span className="float-right font-bold">₹{stats.todayCollection.toLocaleString("en-IN")}</span></div>
+            </div>
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)]">
+              <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-slate-900">Book Transactions</h2><Link href="/staff/books" className="text-xs font-semibold text-[#0F5144]">View All →</Link></div>
               <div className="divide-y divide-slate-100 text-xs">
                 {recentCirc.length === 0 ? (<p className="py-4 text-slate-400">No book transactions yet.</p>) : (recentCirc.map((c) => (<div key={c.id} className="flex items-center justify-between py-2">
                       <div>
@@ -301,8 +270,8 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">Recent Registrations & Expiry Alerts</h2>
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)]">
+              <h2 className="mb-3 text-base font-semibold text-slate-900">Registrations & Membership Alerts</h2>
               <div className="space-y-2 text-xs">
                 {recentRegs.map((r) => (<div key={r.id} className="flex items-center justify-between rounded border border-slate-100 px-3 py-2">
                     <span className="font-medium">{r.students?.users?.full_name} ({r.students?.enrollment_no})</span>
@@ -315,8 +284,8 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">Recent Branch Payments</h2>
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(15,45,39,0.04)]">
+              <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-slate-900">Recent Branch Payments</h2><Link href="/staff/payments" className="text-xs font-semibold text-[#0F5144]">View All →</Link></div>
               <div className="divide-y divide-slate-100 text-xs">
                 {recentPays.length === 0 ? (<p className="py-4 text-slate-400">No payments recorded yet.</p>) : (recentPays.map((p) => (<div key={p.id} className="flex items-center justify-between py-2">
                       <div>

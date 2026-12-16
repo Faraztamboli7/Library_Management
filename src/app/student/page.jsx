@@ -16,7 +16,9 @@ import {
 import { ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
-import { StatCard, StatusBadge, LoadingState } from "@/components/ui";
+import { StatusBadge, LoadingState } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
+import DashboardWelcome from "@/components/DashboardWelcome";
 
 export default function StudentDashboardPage() {
   const { ctx } = useStudentContext();
@@ -120,225 +122,62 @@ export default function StudentDashboardPage() {
   if (loading) return <LoadingState label="Loading your student dashboard..." />;
 
   return (
-    <div className="space-y-6">
-      {/* Welcome Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#01526D] to-[#013F55] p-6 text-white shadow-sm sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20 text-xl font-bold">
-            {ctx?.fullName?.slice(0, 2).toUpperCase()}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold">Welcome back, {ctx?.fullName}!</h1>
-              <StatusBadge status={ctx?.status ?? "pending"} />
+    <div className="space-y-5">
+      <DashboardWelcome
+        greeting={`Good morning, ${ctx?.fullName ?? "student"}!`}
+        title="Your library, at a glance"
+        subtitle="Keep your study routine on track and stay up to date with your library account."
+        detail={`${ctx?.enrollmentNo ?? "Student account"} · ${ctx?.branch?.name ?? "Sahyadri Library"} · ${ctx?.batch?.name ?? "General batch"}`}
+        actions={<>
+          <Link href="/student/attendance" className="rounded-xl bg-[#0B3D32] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0F5144]">Check in / out</Link>
+          <Link href="/student/seat-booking" className="rounded-xl border border-[#CFE2D9] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0B3D32] transition hover:bg-emerald-50">Book a seat</Link>
+          <StatusBadge status={ctx?.status ?? "pending"} />
+        </>}
+      />
+
+      {loading ? <LoadingState label="Loading your student dashboard..." /> : <>
+        {pendingFines > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"><span><strong>Pending fines:</strong> ₹{pendingFines.toLocaleString("en-IN")} · Contact branch staff to pay.</span><Link href="/student/payments" className="font-semibold underline underline-offset-2">View payments</Link></div>}
+
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <DashboardKpiCard title="Membership" value={membership?.membership_plans?.name ?? "No plan"} subtitle={membership ? `Expires ${membership.end_date} · ${membership.status}` : "View available plans"} icon={CreditCard} tone="teal" />
+          <DashboardKpiCard title="Assigned Seat" value={seatAlloc?.seats?.seat_number ?? "Unassigned"} subtitle={seatAlloc?.seats?.study_halls?.name ?? "Browse study halls"} icon={Armchair} tone="mint" />
+          <DashboardKpiCard title="Today's Attendance" value={todayAtt ? (todayAtt.status === "checked_in" ? "Checked in" : "Checked out") : "Not checked in"} subtitle={`${totalHours} study hours recorded`} icon={UserCheck} tone="blue" />
+          <DashboardKpiCard title="Books on Loan" value={issuedBooks.length} subtitle="Currently issued to you" icon={BookOpen} tone="amber" />
+        </section>
+
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+          <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5 xl:col-span-3">
+            <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-sm font-bold text-slate-900">Study Hours Trend</h2><p className="mt-1 text-xs text-slate-500">Your most recent attendance sessions</p></div><span className="rounded-full bg-[#E5F2ED] px-3 py-1 text-xs font-semibold text-[#0B3D32]">{totalHours} hrs total</span></div>
+            <div className="h-56 sm:h-64">{studyChart.length === 0 ? <div className="flex h-full items-center justify-center text-xs text-slate-400">No attendance sessions logged yet.</div> : <ResponsiveContainer width="100%" height="100%"><LineChart data={studyChart}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E7EEEB" /><XAxis dataKey="date" tick={{ fontSize: 11, fill: "#71817B" }} axisLine={false} tickLine={false} /><YAxis tick={{ fontSize: 11, fill: "#71817B" }} axisLine={false} tickLine={false} /><Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E2ECE7", boxShadow: "0 8px 24px rgba(12,54,42,0.08)" }} /><Line type="monotone" dataKey="hours" name="Study hours" stroke="#0B3D32" strokeWidth={2.5} dot={{ r: 4, fill: "#6FB69A" }} activeDot={{ r: 6, fill: "#0B3D32" }} />
+            </LineChart></ResponsiveContainer>}</div>
+          </article>
+
+          <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5 xl:col-span-2">
+            <div className="mb-2"><h2 className="text-sm font-bold text-slate-900">Activity Summary</h2><p className="mt-1 text-xs text-slate-500">A quick look at your library activity</p></div>
+            <div className="grid min-h-[230px] grid-cols-[1fr_1fr] items-center gap-1">
+              <div className="h-[220px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{ name: "Study hours", value: Math.max(1, Math.round(totalHours)) }, { name: "Books on loan", value: issuedBooks.length }, { name: "Notifications", value: notifications.length }].filter((entry) => entry.value > 0)} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={48} outerRadius={76} paddingAngle={3}><Cell fill="#0B3D32" /><Cell fill="#6FB69A" /><Cell fill="#D5B36C" /></Pie><Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2ECE7" }} /></PieChart></ResponsiveContainer></div>
+              <div className="space-y-3 text-[11px]">{[["Study hours", `${totalHours} hrs`, "bg-[#0B3D32]"], ["Books on loan", issuedBooks.length, "bg-[#6FB69A]"], ["Notifications", notifications.length, "bg-[#D5B36C]"]].map(([label, value, color]) => <div key={label} className="flex items-center gap-2"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${color}`} /><span className="min-w-0 flex-1 text-slate-500">{label}</span><strong className="text-slate-800">{value}</strong></div>)}</div>
             </div>
-            <p className="mt-1 text-xs text-sky-100">
-              ID: {ctx?.enrollmentNo} · {ctx?.branch?.name} · Batch: {ctx?.batch?.name ?? "General"}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/student/attendance" className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-[#01526D] transition-colors hover:bg-sky-50">
-            Check In / Out
-          </Link>
-          <Link href="/student/seat-booking" className="rounded-lg bg-[#E0F2FE] px-3.5 py-2 text-xs font-semibold text-[#01526D] transition-colors hover:bg-sky-100">
-            Book Seat
-          </Link>
-          <Link href="/student/mock-tests" className="rounded-lg border border-white/40 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20">
-            Mock Tests
-          </Link>
-        </div>
-      </div>
+          </article>
+        </section>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Membership Plan"
-          value={membership ? membership.membership_plans?.name : "None"}
-          subtitle={membership ? `Expires: ${membership.end_date} (${membership.status})` : "Activate a plan"}
-          icon={CreditCard}
-          color="indigo"
-        />
-        <StatCard
-          title="Assigned Seat"
-          value={seatAlloc ? seatAlloc.seats?.seat_number : "Unassigned"}
-          subtitle={seatAlloc ? seatAlloc.seats?.study_halls?.name : "Book a study hall seat"}
-          icon={Armchair}
-          color="emerald"
-        />
-        <StatCard
-          title="Today's Attendance"
-          value={todayAtt ? (todayAtt.status === "checked_in" ? "Checked In" : "Checked Out") : "Not Checked In"}
-          subtitle={`Total Study: ${totalHours} hrs`}
-          icon={UserCheck}
-          color="blue"
-        />
-        <StatCard
-          title="Issued Books"
-          value={issuedBooks.length}
-          subtitle="Currently issued"
-          icon={BookOpen}
-          color="amber"
-        />
-        <StatCard
-          title="Pending Fines"
-          value={`₹${pendingFines}`}
-          subtitle={pendingFines > 0 ? "Payment required" : "No pending fines"}
-          icon={IndianRupee}
-          color={pendingFines > 0 ? "rose" : "emerald"}
-        />
-        <StatCard
-          title="Study Hours"
-          value={`${totalHours} hrs`}
-          subtitle="Recorded recently"
-          icon={Clock}
-          color="indigo"
-        />
-        <StatCard
-          title="Recent Payments"
-          value={recentPayments.length}
-          subtitle="Latest transactions"
-          icon={IndianRupee}
-          color="emerald"
-        />
-        <StatCard
-          title="Notifications"
-          value={notifications.length}
-          subtitle="Latest updates"
-          icon={Bell}
-          color="blue"
-        />
-      </div>
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
+            <div className="mb-3 flex items-center justify-between"><div><h2 className="text-sm font-bold text-slate-900">Upcoming Book Returns</h2><p className="mt-1 text-xs text-slate-500">Keep an eye on your due dates</p></div><Link href="/student/issued-books" className="text-xs font-semibold text-[#0F5144] hover:underline">View all</Link></div>
+            <div className="divide-y divide-slate-100 text-xs">{issuedBooks.length === 0 ? <p className="py-7 text-center text-xs text-slate-400">No books currently issued.</p> : issuedBooks.slice(0, 4).map((book) => <div key={book.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate font-semibold text-slate-800">{book.book_copies?.books?.title}</p><p className="mt-1 text-[10px] text-slate-500">Barcode: {book.book_copies?.barcode}</p></div><div className="shrink-0 text-right"><p className="font-semibold text-amber-700">Due {book.due_date}</p><StatusBadge status={book.status} /></div></div>)}</div>
+          </article>
 
-      {/* Charts + Upcoming Book Returns */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Clock className="h-4 w-4 text-[#01526D]" /> Study Hours Trend
-          </h2>
-          <div className="h-56">
-            {studyChart.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-slate-400">No attendance sessions logged yet.</div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={studyChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                  <Line type="monotone" dataKey="hours" name="Study Hours" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4, fill: "#0EA5E9" }} activeDot={{ r: 6, fill: "#0EA5E9" }} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
+          <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
+            <div className="mb-3"><h2 className="text-sm font-bold text-slate-900">Quick Actions</h2><p className="mt-1 text-xs text-slate-500">Get to your next task</p></div>
+            <div className="grid grid-cols-2 gap-2.5">{[["Check In / Out", "/student/attendance", UserCheck, "bg-[#E5F2ED]"], ["Book a Seat", "/student/seat-booking", Armchair, "bg-[#EAF1FA]"], ["Study Materials", "/student/study-materials", BookOpen, "bg-[#FBF2DF]"], ["Mock Tests", "/student/mock-tests", GraduationCap, "bg-[#F0ECF8]"]].map(([label, href, Icon, tone]) => <Link key={href} href={href} className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border border-transparent bg-slate-50/70 p-3 text-center transition hover:border-[#D4E5DD] hover:bg-emerald-50"><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone} text-[#0B3D32]`}><Icon className="h-5 w-5" /></span><span className="text-[11px] font-semibold text-slate-700">{label}</span></Link>)}</div>
+          </article>
 
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-          <h2 className="mb-4 text-sm font-semibold text-slate-900">Activity Summary</h2>
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={[
-                    { name: "Study Hours", value: Math.max(1, Math.round(totalHours)) },
-                    { name: "Issued Books", value: issuedBooks.length },
-                    { name: "Notifications", value: notifications.length },
-                  ].filter((d) => d.value > 0)}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="46%"
-                  innerRadius={48}
-                  outerRadius={76}
-                  paddingAngle={3}
-                >
-                  <Cell fill="#01526D" stroke="#fff" strokeWidth={2} />
-                  <Cell fill="#0EA5E9" stroke="#fff" strokeWidth={2} />
-                  <Cell fill="#F59E0B" stroke="#fff" strokeWidth={2} />
-                </Pie>
-                <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6">
-
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Upcoming Book Returns</h2>
-            <Link href="/student/issued-books" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline">
-              View All <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-          <div className="divide-y divide-slate-100 text-xs">
-            {issuedBooks.length === 0 ? (
-              <p className="py-8 text-center text-slate-400">No books currently issued.</p>
-            ) : (
-              issuedBooks.map((b) => (
-                <div key={b.id} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="font-semibold text-slate-800">{b.book_copies?.books?.title}</p>
-                    <p className="text-slate-500">Barcode: {b.book_copies?.barcode}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-amber-700">Due: {b.due_date}</p>
-                    <StatusBadge status={b.status} />
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Payments + Notifications */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Recent Transactions</h2>
-            <Link href="/student/payments" className="text-xs font-medium text-indigo-600 hover:underline">Payments →</Link>
-          </div>
-          <div className="divide-y divide-slate-100 text-xs">
-            {recentPayments.length === 0 ? (
-              <p className="py-6 text-center text-slate-400">No payments yet.</p>
-            ) : (
-              recentPayments.map((p) => (
-                <div key={p.id} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="font-semibold capitalize text-slate-800">{p.payment_for.replace("_", " ")}</p>
-                    <p className="text-slate-500">{p.paid_at?.slice(0, 10)} · {p.payment_methods?.name}</p>
-                  </div>
-                  <strong className="text-emerald-700">₹{Number(p.amount).toLocaleString("en-IN")}</strong>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-              <Bell className="h-4 w-4 text-indigo-600" /> Recent Announcements
-            </h2>
-            <Link href="/student/notifications" className="text-xs font-medium text-indigo-600 hover:underline">All →</Link>
-          </div>
-          <div className="divide-y divide-slate-100 text-xs">
-            {notifications.length === 0 ? (
-              <p className="py-6 text-center text-slate-400">No announcements.</p>
-            ) : (
-              notifications.map((n) => (
-                <div key={n.id} className="py-2.5">
-                  <p className="font-semibold text-slate-800">{n.title}</p>
-                  <p className="line-clamp-2 text-slate-500">{n.message}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
+          <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
+            <div className="mb-3 flex items-center justify-between"><div><h2 className="text-sm font-bold text-slate-900">Recent Updates</h2><p className="mt-1 text-xs text-slate-500">Payments and announcements</p></div><Link href="/student/notifications" className="text-xs font-semibold text-[#0F5144] hover:underline">View all</Link></div>
+            <div className="max-h-[260px] divide-y divide-slate-100 overflow-y-auto">{recentPayments.slice(0, 3).map((payment) => <div key={payment.id} className="flex items-center justify-between gap-2 py-2.5 text-xs"><div className="min-w-0"><p className="truncate font-semibold capitalize text-slate-800">{payment.payment_for.replace("_", " ")}</p><p className="mt-0.5 text-[10px] text-slate-500">{payment.paid_at?.slice(0, 10)} · {payment.payment_methods?.name}</p></div><strong className="shrink-0 text-[#0F5144]">₹{Number(payment.amount).toLocaleString("en-IN")}</strong></div>)}{notifications.slice(0, 3).map((notice) => <div key={notice.id} className="py-2.5"><p className="text-xs font-semibold text-slate-800">{notice.title}</p><p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{notice.message}</p></div>)}{!recentPayments.length && !notifications.length && <p className="py-6 text-center text-xs text-slate-400">No recent updates.</p>}</div>
+          </article>
+        </section>
+      </>}
     </div>
   );
-}

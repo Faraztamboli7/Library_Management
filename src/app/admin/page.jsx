@@ -4,7 +4,9 @@ import Link from "next/link";
 import { Building2, GraduationCap, Clock, Users, BookOpen, Armchair, CreditCard, TrendingUp, Bell, ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, Legend, } from "recharts";
 import { createClient } from "@/lib/supabase/client";
-import { StatCard, PageHeader, LoadingState, PillSelect } from "@/components/ui";
+import { LoadingState, PillSelect } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
+import DashboardWelcome from "@/components/DashboardWelcome";
 export default function AdminDashboardPage() {
     const [preset, setPreset] = useState("monthly");
     const [activeRange, setActiveRange] = useState({ preset: "monthly" });
@@ -133,6 +135,7 @@ export default function AdminDashboardPage() {
             income: payments.filter((p) => p.branch_id === b.id).reduce((s, p) => s + Number(p.amount), 0),
             expenses: expenses.filter((e) => e.branch_id === b.id).reduce((s, e) => s + Number(e.amount), 0),
             students: students.filter((s) => s.branch_id === b.id && s.status === "approved").length,
+            books: copies.filter((c) => c.branch_id === b.id).length,
             occupiedSeats: seats.filter((s) => s.branch_id === b.id && s.current_status === "occupied").length,
         }));
         setBranchChartData(chart);
@@ -203,240 +206,127 @@ export default function AdminDashboardPage() {
         setDateRangeError("");
         setActiveRange({ preset: "custom", start: customStart, end: customEnd });
     };
-    return (    <div className="space-y-5">
-      <PageHeader title="Library overview" description="One clear view of branch activity, collections, and finances." actions={
-        <div className="w-full space-y-2 sm:w-auto">
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-            <label id="dashboard-date-range-label" className="text-xs font-medium text-slate-600">Select Date Range</label>
-            <PillSelect id="dashboard-date-range" aria-labelledby="dashboard-date-range-label" value={preset} onChange={(event) => handlePresetChange(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15 sm:min-w-44">
-              <option value="today">Today</option>
-              <option value="weekly">This Week</option>
-              <option value="monthly">This Month</option>
-              <option value="all">All Time</option>
-              <option value="custom">Custom Date Range</option>
-            </PillSelect>
-          </div>
-          {preset === "custom" && <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(130px,1fr)_minmax(130px,1fr)_auto] sm:items-end">
-            <label className="block text-xs font-medium text-slate-600">Start Date
-              <input type="date" value={customStart} max={customEnd || undefined} onChange={(event) => setCustomStart(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none focus:border-[#01526D]"/>
+    return (
+      <div className="space-y-5">
+        <DashboardWelcome
+          greeting="Good morning,"
+          title="Sahyadri Library Owner!"
+          subtitle="Welcome back! Here’s what’s happening across your library today."
+          detail={`${stats.totalBranches} branches · ${stats.activeStudents} active students · ${stats.totalStaff} staff members`}
+          actions={<div className="flex flex-wrap items-end gap-2 rounded-2xl border border-white/80 bg-white/75 p-2 shadow-sm backdrop-blur">
+            <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Date range
+              <PillSelect id="dashboard-date-range" value={preset} onChange={(event) => handlePresetChange(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#0F5144]">
+                <option value="today">Today</option><option value="weekly">This Week</option><option value="monthly">This Month</option><option value="all">All Time</option><option value="custom">Custom Range</option>
+              </PillSelect>
             </label>
-            <label className="block text-xs font-medium text-slate-600">End Date
-              <input type="date" value={customEnd} min={customStart || undefined} onChange={(event) => setCustomEnd(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none focus:border-[#01526D]"/>
-            </label>
-            <button type="button" onClick={applyCustomRange} className="rounded-lg bg-[#01526D] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#013F55]">Apply Filter</button>
+            {preset === "custom" && <>
+              <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Start<input type="date" value={customStart} max={customEnd || undefined} onChange={(event) => setCustomStart(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs text-slate-700" /></label>
+              <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">End<input type="date" value={customEnd} min={customStart || undefined} onChange={(event) => setCustomEnd(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs text-slate-700" /></label>
+              <button type="button" onClick={applyCustomRange} className="rounded-lg bg-[#0B3D32] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0F5144]">Apply</button>
+            </>}
           </div>}
-        </div>
-      }/>
-      {dateRangeError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{dateRangeError}</p>}
+        />
+        {dateRangeError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{dateRangeError}</p>}
 
-      {loading ? (<LoadingState label="Loading live metrics from Supabase..."/>) : (<>
-          {/* KPI Grid */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard title="Total Branches" value={stats.totalBranches} icon={Building2} color="blue"/>
-            <StatCard title="Total Students" value={stats.totalStudents} subtitle={`${stats.activeStudents} Active`} icon={GraduationCap} color="indigo"/>
-            <StatCard title="Pending Approvals" value={stats.pendingApprovals} subtitle="Awaiting Owner review" icon={Clock} color="amber"/>
-            <StatCard title="Total Staff" value={stats.totalStaff} icon={Users} color="slate"/>
-            <StatCard title="Total Books" value={stats.totalBooks} subtitle={`${stats.availableBooks} Avail · ${stats.issuedBooks} Issued`} icon={BookOpen} color="violet"/>
-            <StatCard title="Study Hall Seats" value={stats.totalSeats} subtitle={`${stats.availableSeats} Avail · ${stats.occupiedSeats} Occupied`} icon={Armchair} color="blue"/>
-            <StatCard title="Memberships" value={stats.activeMemberships} subtitle={`${stats.expiredMemberships} Expired`} icon={CreditCard} color="indigo"/>
-            <StatCard title="Total Income" value={`₹${stats.totalIncome.toLocaleString("en-IN")}`} icon={TrendingUp} color="emerald"/>
-            <StatCard title="Total Expenses" value={`₹${stats.totalExpenses.toLocaleString("en-IN")}`} icon={TrendingUp} color="rose"/>
-            <StatCard title="Net Profit" value={`₹${stats.netProfit.toLocaleString("en-IN")}`} icon={TrendingUp} color={stats.netProfit >= 0 ? "emerald" : "rose"}/>
-          </div>
+        {loading ? <LoadingState label="Loading live metrics from Supabase..." /> : <>
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <DashboardKpiCard title="Total Books" value={stats.totalBooks.toLocaleString("en-IN")} subtitle={`${stats.availableBooks} available · ${stats.issuedBooks} issued`} icon={BookOpen} tone="teal" />
+            <DashboardKpiCard title="Total Students" value={stats.totalStudents.toLocaleString("en-IN")} subtitle={`${stats.activeStudents} currently active`} icon={GraduationCap} tone="mint" />
+            <DashboardKpiCard title="Total Branches" value={stats.totalBranches} subtitle="Across the library network" icon={Building2} tone="blue" />
+            <DashboardKpiCard title="Total Staff" value={stats.totalStaff} subtitle="Library team members" icon={Users} tone="violet" />
+          </section>
 
-          {/* Charts */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {/* 1. Line Chart */}
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Revenue & expense trend</h2>
-                <p className="text-xs text-slate-500">Daily cashflow across all branches</p>
+          <section className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+            <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5 xl:col-span-3">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div><h2 className="text-sm font-bold text-slate-900">Library Overview</h2><p className="mt-1 text-xs text-slate-500">Income and expenses in the selected period</p></div>
+                <Link href="/admin/finance" className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F5144] hover:underline">View details <ArrowRight className="h-3.5 w-3.5" /></Link>
               </div>
-              <div className="h-64">
-                {trendData.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-xs text-slate-400">No financial transactions in selected period.</div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={trendData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0"/>
-                      <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
-                      <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
-                      <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
-                      <Legend wrapperStyle={{ fontSize: 12 }}/>
-                      <Line type="monotone" dataKey="income" name="Income (₹)" stroke="#01526D" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }}/>
-                      <Line type="monotone" dataKey="expenses" name="Expenses (₹)" stroke="#0EA5E9" strokeWidth={2.5} dot={{ r: 4 }}/>
-                    </LineChart>
-                  </ResponsiveContainer>
-                )}
+              <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl bg-[#F5F9F7] p-3">
+                <div><p className="text-[10px] font-medium text-slate-500">Income</p><p className="mt-1 truncate text-sm font-bold text-[#0B3D32]">₹{stats.totalIncome.toLocaleString("en-IN")}</p></div>
+                <div><p className="text-[10px] font-medium text-slate-500">Expenses</p><p className="mt-1 truncate text-sm font-bold text-slate-700">₹{stats.totalExpenses.toLocaleString("en-IN")}</p></div>
+                <div><p className="text-[10px] font-medium text-slate-500">Net</p><p className="mt-1 truncate text-sm font-bold text-emerald-700">₹{stats.netProfit.toLocaleString("en-IN")}</p></div>
               </div>
-            </div>
+              <div className="h-56 sm:h-64">
+                {trendData.length === 0 ? <div className="flex h-full items-center justify-center text-xs text-slate-400">No financial transactions in this period.</div> : <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={trendData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E7EEEB" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#71817B" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: "#71817B" }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E2ECE7", boxShadow: "0 8px 24px rgba(12,54,42,0.08)" }} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Line type="monotone" dataKey="income" name="Income (₹)" stroke="#0B3D32" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                    <Line type="monotone" dataKey="expenses" name="Expenses (₹)" stroke="#8FC8B5" strokeWidth={2.5} dot={{ r: 3 }} />
+                  </LineChart>
+                </ResponsiveContainer>}
+              </div>
+            </article>
 
-            {/* 2. Column Chart */}
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Branch income & expenses</h2>
-                <p className="text-xs text-slate-500">Branch-by-branch financial comparison</p>
+            <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5 xl:col-span-2">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div><h2 className="text-sm font-bold text-slate-900">Branch Performance</h2><p className="mt-1 text-xs text-slate-500">Active students and book copies by branch</p></div>
+                <Link href="/admin/branches" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#0F5144] hover:underline">View details <ArrowRight className="h-3.5 w-3.5" /></Link>
               </div>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={branchChartData} barSize={28}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false}/>
-                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
-                    <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
-                    <Legend wrapperStyle={{ fontSize: 12 }}/>
-                    <Bar dataKey="income" name="Income (₹)" fill="#01526D" radius={[6, 6, 0, 0]}/>
-                    <Bar dataKey="expenses" name="Expenses (₹)" fill="#0EA5E9" radius={[6, 6, 0, 0]}/>
+              <div className="h-[286px]">
+                {branchChartData.length === 0 ? <div className="flex h-full items-center justify-center text-xs text-slate-400">No branch data available.</div> : <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={branchChartData.slice(0, 5)} barSize={20} margin={{ top: 8, right: 4, left: -18, bottom: 2 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E7EEEB" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#71817B" }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#71817B" }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E2ECE7" }} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="students" name="Students" fill="#0B3D32" radius={[5, 5, 0, 0]} />
+                    <Bar dataKey="books" name="Books" fill="#A8D7C8" radius={[5, 5, 0, 0]} />
                   </BarChart>
-                </ResponsiveContainer>
+                </ResponsiveContainer>}
               </div>
-            </div>
+            </article>
+          </section>
 
-            {/* 3. Horizontal Bar Chart */}
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Branch members & seat usage</h2>
-                <p className="text-xs text-slate-500">Active capacity utilization per branch</p>
-              </div>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={branchChartData} layout="vertical" barSize={16}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false}/>
-                    <XAxis type="number" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false}/>
-                    <YAxis type="category" dataKey="name" width={70} tick={{ fontSize: 12, fill: "#0F172A" }} axisLine={false} tickLine={false}/>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}/>
-                    <Legend wrapperStyle={{ fontSize: 12 }}/>
-                    <Bar dataKey="students" name="Active Students" fill="#01526D" radius={[0, 6, 6, 0]}/>
-                    <Bar dataKey="occupiedSeats" name="Occupied Seats" fill="#0EA5E9" radius={[0, 6, 6, 0]}/>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* 4. Donut Pie Chart */}
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-              <div className="mb-4">
-                <h2 className="text-sm font-semibold text-slate-900">Resource & occupancy share</h2>
-                <p className="text-xs text-slate-500">Seats and library book inventory status</p>
-              </div>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={[
-                        { name: "Available Seats", value: stats.availableSeats },
-                        { name: "Occupied Seats", value: stats.occupiedSeats },
-                        { name: "Available Books", value: stats.availableBooks },
-                        { name: "Issued Books", value: stats.issuedBooks },
-                      ].filter((d) => d.value > 0)}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="46%"
-                      innerRadius={52}
-                      outerRadius={82}
-                      paddingAngle={3}
-                    >
-                      <Cell fill="#01526D" stroke="#fff" strokeWidth={2} />
-                      <Cell fill="#0EA5E9" stroke="#fff" strokeWidth={2} />
-                      <Cell fill="#38BDF8" stroke="#fff" strokeWidth={2} />
-                      <Cell fill="#F59E0B" stroke="#fff" strokeWidth={2} />
-                    </Pie>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }}/>
-                    <Legend wrapperStyle={{ fontSize: 12 }}/>
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom 3 Columns: Pending Registrations, Recent Activities, Notifications */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* Pending/Recent Registrations */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">Pending Student Approvals</h2>
-                <Link href="/admin/students" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
-                  All requests <ArrowRight className="h-3 w-3"/>
-                </Link>
-              </div>
-              {approvalError && <p role="alert" className="mb-2 rounded-md bg-rose-50 px-2.5 py-2 text-xs text-rose-700">{approvalError}</p>}
+          <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-slate-900">Recent Activities</h2><Link href="/admin/settings" className="text-xs font-semibold text-[#0F5144] hover:underline">View all</Link></div>
               <div className="divide-y divide-slate-100">
-                {recentRegistrations.length === 0 ? (<p className="py-6 text-center text-xs text-slate-500">No pending student registrations.</p>) : (recentRegistrations.map((r) => (<div key={r.id} className="flex flex-col gap-2 py-3">
-                      <div>
-                        <p className="text-xs font-semibold text-slate-800">
-                          {r.students?.users?.full_name ?? "Student"}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {r.students?.enrollment_no} · {r.branches?.code}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => reviewRegistration(r, "approved")}
-                          disabled={processingRequestId === r.id}
-                          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => reviewRegistration(r, "rejected")}
-                          disabled={processingRequestId === r.id}
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                        >
-                          <XCircle className="h-3.5 w-3.5" /> Reject
-                        </button>
-                      </div>
-                    </div>)))}
+                {recentActivities.length === 0 ? <p className="py-6 text-center text-xs text-slate-400">No recent audit activity.</p> : recentActivities.slice(0, 4).map((activity) => <div key={activity.id} className="flex gap-3 py-3">
+                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#0F5144] ring-4 ring-[#E7F2ED]" />
+                  <div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-800">{activity.action} · {activity.table_name}</p><p className="mt-1 text-[10px] text-slate-500">by {activity.users?.full_name ?? "Library Owner"} · {new Date(activity.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</p></div>
+                </div>)}
               </div>
-            </div>
+            </article>
 
-            {/* Recent Audit Activities */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">Recent Activities</h2>
-                <Link href="/admin/settings" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
-                  Audit Logs <ArrowRight className="h-3 w-3"/>
-                </Link>
+            <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
+              <div className="mb-3"><h2 className="text-sm font-bold text-slate-900">Quick Actions</h2><p className="mt-1 text-xs text-slate-500">Jump into common tasks</p></div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {[["Add Book", "/admin/books", BookOpen, "bg-[#E5F2ED]"], ["Add Member", "/admin/students", GraduationCap, "bg-[#EAF1FA]"], ["Book Seat", "/admin/study-halls", Armchair, "bg-[#FBF2DF]"], ["View Reports", "/admin/reports", TrendingUp, "bg-[#F0ECF8]"]].map(([label, href, Icon, tone]) => <Link key={href} href={href} className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-xl border border-transparent bg-slate-50/70 p-3 text-center transition hover:border-[#D4E5DD] hover:bg-emerald-50">
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone} text-[#0B3D32]`}><Icon className="h-5 w-5" /></span><span className="text-[11px] font-semibold text-slate-700">{label}</span>
+                </Link>)}
               </div>
-              <div className="divide-y divide-slate-100">
-                {recentActivities.length === 0 ? (<p className="py-6 text-center text-xs text-slate-500">No recent audit logs recorded yet.</p>) : (recentActivities.map((a) => (<div key={a.id} className="py-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-800">
-                          {a.action} · {a.table_name}
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {new Date(a.created_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        By {a.users?.full_name ?? "Owner"} {a.branches?.code ? `(${a.branches.code})` : ""}
-                      </p>
-                    </div>)))}
-              </div>
-            </div>
+            </article>
 
-            {/* Notifications */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">Announcements & Alerts</h2>
-                <Link href="/admin/notifications" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
-                  Manage <ArrowRight className="h-3 w-3"/>
-                </Link>
+            <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
+              <div className="mb-2"><h2 className="text-sm font-bold text-slate-900">Seat & Book Utilization</h2><p className="mt-1 text-xs text-slate-500">Current availability across the network</p></div>
+              <div className="grid min-h-[204px] grid-cols-[1fr_1fr] items-center gap-1">
+                <div className="h-[190px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{ name: "Available Seats", value: stats.availableSeats }, { name: "Occupied Seats", value: stats.occupiedSeats }, { name: "Available Books", value: stats.availableBooks }, { name: "Issued Books", value: stats.issuedBooks }].filter((entry) => entry.value > 0)} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={48} outerRadius={73} paddingAngle={3}><Cell fill="#0B3D32" /><Cell fill="#6FB69A" /><Cell fill="#A8D7C8" /><Cell fill="#D5B36C" /></Pie><Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #E2ECE7" }} /></PieChart></ResponsiveContainer></div>
+                <div className="space-y-3 text-[11px]">{[["Available seats", stats.availableSeats, "bg-[#0B3D32]"], ["Occupied seats", stats.occupiedSeats, "bg-[#6FB69A]"], ["Available books", stats.availableBooks, "bg-[#A8D7C8]"], ["Issued books", stats.issuedBooks, "bg-[#D5B36C]"]].map(([label, value, color]) => <div key={label} className="flex items-center gap-2"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${color}`} /><span className="min-w-0 flex-1 text-slate-500">{label}</span><strong className="text-slate-800">{value}</strong></div>)}</div>
               </div>
-              <div className="divide-y divide-slate-100">
-                {notifications.length === 0 ? (<div className="flex flex-col items-center py-6 text-slate-400">
-                    <Bell className="h-6 w-6"/>
-                    <p className="mt-1 text-xs">No announcements yet.</p>
-                  </div>) : (notifications.map((n) => (<div key={n.id} className="py-2.5">
-                      <p className="text-xs font-semibold text-slate-800">{n.title}</p>
-                      <p className="line-clamp-2 text-[11px] text-slate-500">{n.message}</p>
-                    </div>)))}
-              </div>
-            </div>
-          </div>
-        </>)}
-    </div>);
+            </article>
+          </section>
+
+          <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
+              <div className="mb-3 flex items-center justify-between"><div><h2 className="text-sm font-bold text-slate-900">Pending Student Approvals</h2><p className="mt-1 text-xs text-slate-500">{stats.pendingApprovals} requests awaiting review</p></div><Link href="/admin/students" className="text-xs font-semibold text-[#0F5144] hover:underline">View all</Link></div>
+              {approvalError && <p role="alert" className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{approvalError}</p>}
+              <div className="divide-y divide-slate-100">{recentRegistrations.length === 0 ? <p className="py-5 text-center text-xs text-slate-400">No pending student registrations.</p> : recentRegistrations.map((request) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div><p className="text-xs font-semibold text-slate-800">{request.students?.users?.full_name ?? "Student"}</p><p className="mt-1 text-[10px] text-slate-500">{request.students?.enrollment_no} · {request.branches?.code}</p></div>
+                <div className="flex gap-2"><button type="button" onClick={() => reviewRegistration(request, "approved")} disabled={processingRequestId === request.id} className="rounded-lg bg-[#0B3D32] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0F5144] disabled:opacity-50"><CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />Approve</button><button type="button" onClick={() => reviewRegistration(request, "rejected")} disabled={processingRequestId === request.id} className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-semibold text-rose-700 disabled:opacity-50"><XCircle className="mr-1 inline h-3.5 w-3.5" />Reject</button></div>
+              </div>)}</div>
+            </article>
+            <article className="rounded-2xl border border-[#E6ECEA] bg-white p-4 shadow-[0_5px_18px_rgba(14,51,43,0.045)] sm:p-5">
+              <div className="mb-3 flex items-center justify-between"><div><h2 className="text-sm font-bold text-slate-900">Announcements & Alerts</h2><p className="mt-1 text-xs text-slate-500">Recent library updates</p></div><Link href="/admin/notifications" className="text-xs font-semibold text-[#0F5144] hover:underline">Manage</Link></div>
+              <div className="divide-y divide-slate-100">{notifications.length === 0 ? <p className="py-5 text-center text-xs text-slate-400">No announcements yet.</p> : notifications.slice(0, 4).map((notice) => <div key={notice.id} className="py-3"><p className="text-xs font-semibold text-slate-800">{notice.title}</p><p className="mt-1 line-clamp-2 text-[11px] leading-5 text-slate-500">{notice.message}</p></div>)}</div>
+            </article>
+          </section>
+        </>}
+      </div>
+    );
 }

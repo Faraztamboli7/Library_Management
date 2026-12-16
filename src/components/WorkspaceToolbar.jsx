@@ -1,9 +1,18 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronDown, Menu, Moon, Search, Sun } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  LogOut,
+  Menu,
+  Moon,
+  Search,
+  Sun,
+  UserCircle,
+} from "lucide-react";
 
 export default function WorkspaceToolbar({
   title,
@@ -15,11 +24,14 @@ export default function WorkspaceToolbar({
   userRole,
   leading,
   onMenuClick,
+  onSignOut,
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
 
   const results = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -45,6 +57,16 @@ export default function WorkspaceToolbar({
     document.documentElement.classList.toggle("dark", enabled);
   }, []);
 
+  useEffect(() => {
+    const handleOutside = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
   const toggleTheme = () => {
     const nextDarkMode = !darkMode;
     setDarkMode(nextDarkMode);
@@ -62,7 +84,7 @@ export default function WorkspaceToolbar({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E5EEEE] bg-white px-4 transition-colors dark:border-[#1E3534] dark:bg-[#112222] sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between gap-3 border-b border-[#E5EEEE] bg-white px-4 transition-colors dark:border-[#1E3534] dark:bg-[#112222] sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -72,7 +94,7 @@ export default function WorkspaceToolbar({
         >
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="truncate text-sm font-semibold text-[#101828] dark:text-white sm:text-base">
+        <h1 className="truncate text-sm font-semibold text-[#101828] dark:text-white sm:text-base lg:hidden">
           {title}
         </h1>
       </div>
@@ -150,23 +172,55 @@ export default function WorkspaceToolbar({
           )}
         </button>
 
-        <Link
-          href={profileHref}
-          className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition hover:bg-[#F0F8F8] dark:hover:bg-[#1A3130] sm:gap-2.5"
-        >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D9F0EC] text-xs font-bold text-[#005F5B] dark:bg-[#1A3B39] dark:text-[#A8DCD5]">
-            {initials || "LO"}
-          </span>
-          <span className="hidden min-w-0 text-left sm:block">
-            <span className="block max-w-28 truncate text-xs font-semibold text-[#101828] dark:text-white">
-              {userName}
+        <div ref={profileRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setProfileOpen((prev) => !prev)}
+            aria-expanded={profileOpen}
+            className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition hover:bg-[#F0F8F8] dark:hover:bg-[#1A3130] sm:gap-2"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D9F0EC] text-xs font-bold text-[#005F5B] dark:bg-[#1A3B39] dark:text-[#A8DCD5]">
+              {initials || "LO"}
             </span>
-            <span className="block text-[10px] text-slate-500 dark:text-slate-400">
-              {userRole}
-            </span>
-          </span>
-          <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
-        </Link>
+            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+          </button>
+
+          {profileOpen && (
+            <div className="absolute right-0 top-12 z-50 w-52 overflow-hidden rounded-2xl border border-[#E5EEEE] bg-white shadow-xl dark:border-[#1E3534] dark:bg-[#112222]">
+              <div className="border-b border-[#E5EEEE] px-4 py-3 dark:border-[#1E3534]">
+                <p className="truncate text-xs font-semibold text-[#101828] dark:text-white">
+                  {userName}
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {userRole}
+                </p>
+              </div>
+              <div className="p-1.5">
+                <Link
+                  href={profileHref}
+                  onClick={() => setProfileOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#101828] hover:bg-[#F0F8F8] dark:text-slate-200 dark:hover:bg-[#182E2D]"
+                >
+                  <UserCircle className="h-4 w-4 text-[#005F5B] dark:text-[#A8DCD5]" />
+                  My Profile
+                </Link>
+                {onSignOut && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onSignOut();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sign Out
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

@@ -160,7 +160,7 @@ export default function AdminShell({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
+    <div className="min-h-screen overflow-x-hidden bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
       <RoleSidebar
         brandName="Sahyadri Library"
         brandSubtitle="Library Management System"
@@ -174,7 +174,7 @@ export default function AdminShell({ children }) {
 
       <div
         className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
-          collapsed ? "lg:pl-[80px]" : "lg:pl-[248px]"
+          collapsed ? "lg:pl-[80px]" : "lg:pl-[270px]"
         }`}
       >
         <WorkspaceToolbar
@@ -185,6 +185,7 @@ export default function AdminShell({ children }) {
           profileHref="/admin/profile"
           userName={ownerName}
           userRole="Library Owner"
+          onSignOut={handleSignOut}
           onMenuClick={() =>
             window.matchMedia("(min-width: 1024px)").matches
               ? setCollapsed((value) => !value)

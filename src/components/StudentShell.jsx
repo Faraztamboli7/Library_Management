@@ -127,7 +127,7 @@ export default function StudentShell({ children }) {
 
   return (
     <StudentCtx.Provider value={{ ctx, refreshCtx: loadCtx }}>
-      <div className="min-h-screen bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
+      <div className="min-h-screen overflow-x-hidden bg-[#F0F8F8] text-[#101828] dark:bg-[#0B1616] dark:text-slate-100 lg:flex">
         <RoleSidebar
           brandName="Sahyadri Library"
           brandSubtitle="Library Management System"
@@ -141,7 +141,7 @@ export default function StudentShell({ children }) {
 
         <div
           className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
-            collapsed ? "lg:pl-[80px]" : "lg:pl-[248px]"
+            collapsed ? "lg:pl-[80px]" : "lg:pl-[270px]"
           }`}
         >
           <WorkspaceToolbar
@@ -152,6 +152,7 @@ export default function StudentShell({ children }) {
             profileHref="/student/profile"
             userName={ctx?.fullName ?? "Library Student"}
             userRole={ctx?.enrollmentNo ?? "Student"}
+            onSignOut={handleLogout}
             onMenuClick={() =>
               window.matchMedia("(min-width: 1024px)").matches
                 ? setCollapsed((value) => !value)

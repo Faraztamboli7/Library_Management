@@ -30,8 +30,8 @@ export default function RoleSidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col overflow-hidden bg-gradient-to-b from-[#003F3D] via-[#004A47] to-[#005C58] text-white shadow-xl transition-all duration-200 ease-out ${
-          collapsed ? "lg:w-[80px]" : "lg:w-[248px]"
+        className={`fixed inset-y-0 left-0 z-50 flex w-[270px] flex-col overflow-hidden bg-gradient-to-b from-[#003F3D] via-[#004A47] to-[#005C58] text-white shadow-xl transition-all duration-200 ease-out ${
+          collapsed ? "lg:w-[80px]" : "lg:w-[270px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
         {/* Decorative bottom wave matching reference UI */}

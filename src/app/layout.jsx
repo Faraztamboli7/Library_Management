@@ -1,10 +1,23 @@
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
 export const metadata = {
-    title: "Sahyadri Library & MPSC Study Hall",
-    description: "Sign in or register for the Sahyadri Library and MPSC Study Hall.",
+  title: "LibraryPro — Modern Library Management System",
+  description: "Modern Library Management System Dashboard",
 };
+
 export default function RootLayout({ children }) {
-    return (<html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900">{children}</body>
-    </html>);
+  return (
+    <html lang="en" className={inter.variable}>
+      <body className="min-h-screen bg-[#F0F8F8] font-sans text-[#101828] antialiased">
+        {children}
+      </body>
+    </html>
+  );
 }

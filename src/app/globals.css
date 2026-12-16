@@ -41,6 +41,47 @@ body {
   color: #01526D;
 }
 
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #0D1815;
+  --bg-card: #15231F;
+  --text-primary: #E5EFEB;
+  --text-secondary: #A5B7B0;
+  --border-subtle: #2A4038;
+}
+
+html[data-theme="dark"] body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] main {
+  background-color: var(--bg-page) !important;
+}
+
+html[data-theme="dark"] main .bg-white,
+html[data-theme="dark"] main .bg-white\/95,
+html[data-theme="dark"] main .bg-slate-50 {
+  background-color: var(--bg-card) !important;
+}
+
+html[data-theme="dark"] main .text-slate-900,
+html[data-theme="dark"] main .text-slate-800,
+html[data-theme="dark"] main .text-\[\#0F172A\] {
+  color: #E5EFEB !important;
+}
+
+html[data-theme="dark"] main .text-slate-700,
+html[data-theme="dark"] main .text-slate-600,
+html[data-theme="dark"] main .text-slate-500 {
+  color: #A5B7B0 !important;
+}
+
+html[data-theme="dark"] main [class*="border-slate-"],
+html[data-theme="dark"] main [class*="border-[#E"] {
+  border-color: var(--border-subtle) !important;
+}
+
 /* Global accessible focus ring in primary brand color */
 input:focus,
 select:focus,

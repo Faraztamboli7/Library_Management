@@ -13,18 +13,15 @@ import {
   UserCheck,
   Wallet,
   Lock,
-  Bell,
   FileBarChart,
   UserCircle,
-  Menu,
   X,
-  ChevronLeft,
-  ChevronRight,
   LogOut,
   Building2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getStaffBranchContext } from "@/lib/staff-context";
+import WorkspaceToolbar from "@/components/WorkspaceToolbar";
 
 const StaffCtx = createContext({ ctx: null, branchId: "", setBranchId: () => {} });
 export const useStaffContext = () => useContext(StaffCtx);
@@ -67,6 +64,7 @@ export default function StaffShell({ children }) {
   const [branchId, setBranchId] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [notificationCount, setNotificationCount] = useState(0);
   const activeItem = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     item.href === "/staff" ? pathname === item.href : pathname.startsWith(item.href)
   );
@@ -83,6 +81,8 @@ export default function StaffShell({ children }) {
       setCtx(res);
       setBranchId(res.activeBranchId);
       setLoading(false);
+      createClient().from("notification_recipients").select("id", { count: "exact", head: true }).eq("user_id", res.userId).eq("is_read", false)
+        .then(({ count, error }) => { if (!error) setNotificationCount(count ?? 0); }).catch(() => {});
     }).catch(() => {
       if (cancelled) return;
       setLoadError("We couldn't load your workspace. Check your connection and retry.");
@@ -117,7 +117,7 @@ export default function StaffShell({ children }) {
 
   return (
     <StaffCtx.Provider value={{ ctx, branchId, setBranchId }}>
-      <div className="min-h-screen bg-[#F1F5F9] lg:flex">
+      <div className="min-h-screen bg-[#F4F7FE] lg:flex">
         {mobileOpen && (
           <button
             aria-label="Close navigation"
@@ -127,45 +127,35 @@ export default function StaffShell({ children }) {
         )}
 
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col border-r border-[#01445B] bg-[#01526D] text-white transition-all duration-200 ${
+          className={`fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col border-r border-slate-200 bg-white text-slate-700 transition-all duration-200 ${
             collapsed ? "lg:w-[80px]" : "lg:w-[240px]"
           } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
         >
-          <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-white/15 px-5">
+          <div className="shrink-0 px-3 pb-2 pt-3">
             {!collapsed && (
-              <Link href="/staff" className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white">
-                  <BookOpen className="h-5 w-5" />
-                </span>
-                <span>
-                  <span className="block text-sm font-bold tracking-tight text-white">Sahyadri Library</span>
-                  <span className="block text-[11px] font-medium text-sky-100/80">Librarian workspace</span>
+              <Link href="/staff" className="flex min-h-[82px] items-center gap-3 rounded-2xl bg-[#0B3D32] px-3.5 py-3 text-white shadow-sm">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white"><BookOpen className="h-6 w-6" /></span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold tracking-tight">Sahyadri Library</span>
+                  <span className="mt-0.5 block text-[10px] font-medium text-emerald-50/75">Library Management System</span>
                 </span>
               </Link>
             )}
             {collapsed && (
-              <Link href="/staff" aria-label="Sahyadri Library home" className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white">
+              <Link href="/staff" aria-label="Sahyadri Library home" className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3D32] text-white">
                 <BookOpen className="h-5 w-5" />
               </Link>
             )}
             <button
-              onClick={() => setCollapsed(!collapsed)}
-              className="hidden rounded-lg p-2 text-sky-100/80 transition hover:bg-white/10 hover:text-white lg:inline-flex"
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </button>
-            <button
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg p-2 text-sky-100/80 hover:bg-white/10 hover:text-white lg:hidden"
+              className="absolute right-3 top-3 rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
               aria-label="Close navigation"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          <nav className="hide-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4">
+          <nav className="hide-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
             {NAV_GROUPS.map((group) => (
               <div key={group.label}>
                 <div className="space-y-0.5">
@@ -182,12 +172,12 @@ export default function StaffShell({ children }) {
                         title={collapsed ? item.label : undefined}
                         aria-current={active ? "page" : undefined}
                         className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                          active
-                            ? "bg-[#0EA5E9] font-semibold text-white shadow-sm"
-                            : "font-medium text-sky-50/85 hover:bg-white/10 hover:text-white"
+                        active
+                            ? "bg-[#0B3D32] font-semibold text-white shadow-sm"
+                            : "font-medium text-slate-500 hover:bg-emerald-50 hover:text-[#0B3D32]"
                         } ${collapsed ? "justify-center" : ""}`}
                       >
-                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-white" : "text-sky-100/80"}`} />
+                        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-white" : "text-slate-400"}`} />
                         {!collapsed && <span className="truncate">{item.label}</span>}
                       </Link>
                     );
@@ -197,10 +187,10 @@ export default function StaffShell({ children }) {
             ))}
           </nav>
 
-          <div className="border-t border-white/15 p-3">
+          <div className="border-t border-slate-200 p-3">
             <button
               onClick={handleSignOut}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sky-50/85 transition hover:bg-rose-500/20 hover:text-white ${
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 ${
                 collapsed ? "justify-center" : ""
               }`}
             >
@@ -213,51 +203,23 @@ export default function StaffShell({ children }) {
         <div className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
           collapsed ? "lg:pl-[80px]" : "lg:pl-[240px]"
         }`}>
-          <header className="sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur sm:px-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                onClick={() => setMobileOpen(true)}
-                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
-                aria-label="Open navigation"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#0F172A] sm:text-base">{activeItem?.label ?? "Library workspace"}</p>
-              </div>
-            </div>
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-2 sm:px-3">
-                <Building2 className="h-4 w-4 shrink-0 text-[#01526D]" />
-                <PillSelect
-                  value={branchId}
-                  onChange={(event) => setBranchId(event.target.value)}
-                  className="max-w-[130px] truncate bg-transparent text-xs font-medium text-[#0F172A] focus:outline-none sm:max-w-[190px]"
-                  aria-label="Select active branch"
-                >
-                  {(ctx?.branches ?? []).map((branch) => (
-                    <option key={branch.id} value={branch.id}>{branch.code} — {branch.name}</option>
-                  ))}
-                </PillSelect>
-              </div>
-              <Link
-                href="/staff/notifications"
-                className="rounded-xl border border-[#E2E8F0] p-2.5 text-slate-500 transition hover:bg-slate-50 hover:text-[#01526D]"
-                title="Notifications"
-                aria-label="Notifications"
-              >
-                <Bell className="h-[17px] w-[17px]" />
-              </Link>
-              <div className="hidden h-8 w-px bg-[#E2E8F0] sm:block" />
-              <div className="hidden text-right sm:block">
-                <p className="text-xs font-semibold text-[#0F172A]">{ctx?.fullName}</p>
-                <p className="max-w-[160px] truncate text-[10px] text-[#64748B]">
-                  {activeBranch?.code ?? ctx?.employeeCode}
-                </p>
-              </div>
-            </div>
-          </header>
-          <main className="flex-1 bg-[#F1F5F9] p-3 sm:p-4 lg:p-5">{children}</main>
+          <WorkspaceToolbar
+            title={activeItem?.label ?? "Dashboard"}
+            modules={NAV_GROUPS.flatMap((group) => group.items)}
+            notificationHref="/staff/notifications"
+            notificationCount={notificationCount}
+            profileHref="/staff/profile"
+            userName={ctx?.fullName ?? "Library Staff"}
+            userRole={activeBranch?.code ?? ctx?.employeeCode ?? "Librarian"}
+            onMenuClick={() => window.matchMedia("(min-width: 1024px)").matches ? setCollapsed((value) => !value) : setMobileOpen(true)}
+            leading={<div className="hidden min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 lg:flex">
+              <Building2 className="h-4 w-4 shrink-0 text-[#0F5144]" />
+              <PillSelect value={branchId} onChange={(event) => setBranchId(event.target.value)} className="max-w-[150px] truncate bg-transparent text-xs font-medium text-slate-700 focus:outline-none xl:max-w-[190px]" aria-label="Select active branch">
+                {(ctx?.branches ?? []).map((branch) => <option key={branch.id} value={branch.id}>{branch.code} — {branch.name}</option>)}
+              </PillSelect>
+            </div>}
+          />
+          <main className="flex-1 bg-[#F4F7FE] p-3 sm:p-5 lg:p-6">{children}</main>
         </div>
       </div>
     </StaffCtx.Provider>

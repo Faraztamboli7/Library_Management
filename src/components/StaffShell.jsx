@@ -15,6 +15,7 @@ import {
   Lock,
   FileBarChart,
   UserCircle,
+  Bell,
   X,
   LogOut,
   Building2,

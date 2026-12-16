@@ -4,6 +4,7 @@ import { CreditCard, RefreshCw, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function StaffMembershipsPage() {
     const { branchId, ctx } = useStaffContext();
@@ -127,6 +128,23 @@ export default function StaffMembershipsPage() {
             notes: "Renewed by Librarian",
         });
         if (historyError) return;
+        await Promise.allSettled([
+            triggerNotificationEvent({
+                eventType: "membership_renewed",
+                title: "Membership renewed",
+                message: `Your ${m.membership_plans?.name ?? "library"} membership has been extended until ${newEnd}.`,
+                branchId,
+                studentId: m.student_id,
+                targetRoleCode: "student",
+            }),
+            triggerNotificationEvent({
+                eventType: "membership_renewed",
+                title: `Membership renewed – ${m.students?.users?.full_name ?? "Student"}`,
+                message: `Extended ${m.membership_plans?.name ?? "plan"} until ${newEnd}.`,
+                branchId,
+                targetRoleCode: "owner",
+            }),
+        ]);
         loadData();
     };
     return (<div className="space-y-6">

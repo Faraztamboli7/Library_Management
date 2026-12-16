@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ArrowRightLeft, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { PageHeader, StatusBadge, LoadingState, PillSelect } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
 import SeatMapFilters from "@/components/SeatMapFilters";
@@ -104,6 +105,13 @@ export default function StudentSeatBookingPage() {
       return;
     }
     setMsg(`Seat ${selectedSeat.seat_number} booked successfully!`);
+    await triggerNotificationEvent({
+      eventType: "seat_booked",
+      title: `Seat ${selectedSeat.seat_number} booked`,
+      message: `${ctx.fullName ?? "Student"} booked Seat ${selectedSeat.seat_number} (${bookDates.start_date} to ${bookDates.end_date}).`,
+      branchId: ctx.branchId,
+      targetRoleCode: "staff",
+    });
     setSelectedSeat(null);
     loadData();
   };
@@ -145,6 +153,13 @@ export default function StudentSeatBookingPage() {
       return;
     }
     setShowChangeModal(false);
+    await triggerNotificationEvent({
+      eventType: "seat_change_requested",
+      title: `Seat change request – ${ctx.fullName ?? "Student"}`,
+      message: `${ctx.fullName ?? "Student"} requested Seat ${selectedSeat.seat_number}: ${changeReason.trim()}`,
+      branchId: ctx.branchId,
+      targetRoleCode: "staff",
+    });
     setSelectedSeat(null);
     setChangeReason("");
     setMsg("Seat change request submitted to your Librarian.");

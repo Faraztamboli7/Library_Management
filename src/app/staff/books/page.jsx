@@ -4,6 +4,7 @@ import { Plus, Search, BookMarked, RotateCcw, ShoppingCart, ChevronDown, Chevron
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
+import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
 export default function StaffBooksPage() {
     const { branchId, ctx } = useStaffContext();
@@ -123,6 +124,14 @@ export default function StaffBooksPage() {
                 .update({ availability_status: issueForm.circulation_type === "rental" ? "rented" : "issued" })
                 .eq("id", issueForm.book_copy_id);
             await logAudit({ branchId, action: "INSERT", tableName: "book_circulations", recordId: circ.id });
+            await triggerNotificationEvent({
+                eventType: "book_issued",
+                title: "Book issued to your account",
+                message: `Due date: ${issueForm.due_date}. Please return on time to avoid overdue fines.`,
+                branchId,
+                studentId: issueForm.student_id,
+                targetRoleCode: "student",
+            });
         }
         setShowIssue(false);
         loadData();
@@ -159,6 +168,16 @@ export default function StaffBooksPage() {
                 tableName: "book_circulations",
                 recordId: returnedBook.id,
                 newValues: { return_condition: condition, fine: fineAmount },
+            });
+            await triggerNotificationEvent({
+                eventType: fineAmount > 0 ? "fine_imposed" : "book_returned",
+                title: fineAmount > 0 ? `Book returned with overdue fine (₹${fineAmount})` : "Book returned successfully",
+                message: fineAmount > 0
+                    ? `${returnedBook.book_copies?.books?.title ?? "Book"} returned (${condition}). Overdue fine of ₹${fineAmount} recorded.`
+                    : `${returnedBook.book_copies?.books?.title ?? "Book"} returned and marked ${condition}.`,
+                branchId,
+                studentId: returnedBook.student_id,
+                targetRoleCode: "student",
             });
             setReturningCirculation(null);
             setReturnNotice(fineAmount > 0

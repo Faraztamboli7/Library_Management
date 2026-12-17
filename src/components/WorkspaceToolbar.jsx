@@ -175,7 +175,12 @@ export default function WorkspaceToolbar({
       await markAsRead(n.id);
     }
     setNotifOpen(false);
-    router.push(n.action_url || notificationHref);
+    const fallbackHref = notificationHref?.replace(/\/notifications\/?$/, "") || "/";
+    const destination =
+      n.action_url && n.action_url !== notificationHref
+        ? n.action_url
+        : fallbackHref;
+    router.push(destination);
   };
 
   const openFirstResult = (event) => {

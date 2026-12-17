@@ -104,7 +104,6 @@ export default function StudentsPage() {
                 setRejectModal(null);
                 setRejectReason("");
             }
-            setActionNotice(result.message ?? `Student registration ${status}.`);
             await loadData();
         } catch (error) {
             setActionError(error.message ?? "Unable to update this registration.");

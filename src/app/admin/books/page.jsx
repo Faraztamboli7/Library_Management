@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BookOpen, BookCopy, BookCheck, TriangleAlert, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader, StatusBadge, LoadingState, EmptyState, StyledDropdown, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, LoadingState, EmptyState } from "@/components/ui";
 import DashboardKpiCard from "@/components/DashboardKpiCard";
 
 const TABS = [
@@ -78,51 +78,69 @@ export default function BooksMonitoringPage() {
         <DashboardKpiCard title="Needs attention" value={damagedLostCount.toLocaleString("en-IN")} subtitle="Damaged or lost" icon={TriangleAlert} tone="amber" />
       </section>
 
+      <section aria-label="Filter inventory by branch" className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#dce3e0] bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
+        <button
+          type="button"
+          aria-pressed={branchFilter === "all"}
+          onClick={() => setBranchFilter("all")}
+          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            branchFilter === "all"
+              ? "border-[#0B3D33] bg-[#0B3D33] text-white"
+              : "border-[#cfe3dd] bg-white text-[#0B3D33] hover:bg-[#eff7f4]"
+          }`}
+        >
+          All branches
+        </button>
+        {branches.map((branch) => (
+          <button
+            key={branch.id}
+            type="button"
+            aria-pressed={branchFilter === branch.id}
+            onClick={() => setBranchFilter(branch.id)}
+            title={branch.name}
+            className={`max-w-full rounded-full border px-3 py-1.5 text-left text-xs font-medium transition-colors ${
+              branchFilter === branch.id
+                ? "border-[#0B3D33] bg-[#0B3D33] text-white"
+                : "border-[#cfe3dd] bg-white text-[#0B3D33] hover:bg-[#eff7f4]"
+            }`}
+          >
+            {branch.code} · {branch.name}
+          </button>
+        ))}
+      </section>
+
       <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
-        <div className="border-b border-slate-100 px-4 pt-4 sm:px-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Book records">
-              {TABS.map((item) => (
-                <button
-                  key={item.id}
-                  role="tab"
-                  aria-selected={tab === item.id}
-                  onClick={() => setTab(item.id)}
-                  className={`shrink-0 rounded-t-lg border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-4 ${
-                    tab === item.id
-                      ? "border-[#01526D] text-[#01526D]"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-col gap-2 pb-3 sm:flex-row lg:pb-2">
-              <label className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-[#fbfdfc] px-3 py-2 sm:w-64">
-                <Search className="h-4 w-4 shrink-0 text-slate-400" />
-                <input
-                  type="search"
-                  placeholder={tab === "copies" ? "Search title or barcode" : "Search title, author or ISBN"}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none"
-                  aria-label="Search book records"
-                />
-              </label>
-              <PillSelect
-                value={branchFilter}
-                onChange={(event) => setBranchFilter(event.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
-                aria-label="Filter by branch"
+        <div className="border-b border-slate-100 px-3 pt-3 sm:px-5 sm:pt-4">
+          <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Book records">
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                role="tab"
+                aria-selected={tab === item.id}
+                onClick={() => setTab(item.id)}
+                className={`shrink-0 rounded-t-lg border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:px-4 ${
+                  tab === item.id
+                    ? "border-[#01526D] text-[#01526D]"
+                    : "border-transparent text-slate-500 hover:text-slate-800"
+                }`}
               >
-                <option value="all">All branches</option>
-                {branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>{branch.code} · {branch.name}</option>
-                ))}
-              </PillSelect>
-            </div>
+                {item.label}
+              </button>
+            ))}
           </div>
+        </div>
+        <div className="p-3 sm:p-4">
+          <label className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-[#fbfdfc] px-3 py-2.5">
+            <Search className="h-4 w-4 shrink-0 text-slate-400" />
+            <input
+              type="search"
+              placeholder={tab === "copies" ? "Search title or barcode" : "Search title, author or ISBN"}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
+              aria-label="Search book records"
+            />
+          </label>
         </div>
       </section>
 

@@ -2,6 +2,16 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { getNotificationAuthContext } from "@/lib/notifications/auth-context";
 import { createServiceAdmin, dispatchNotificationEvent } from "@/lib/notifications/service";
 
+function notificationResultResponse(result) {
+  if (result.error) {
+    return Response.json({ error: result.error }, { status: 500 });
+  }
+  if (result.skipped && result.reason === "missing_config_or_payload") {
+    return Response.json({ error: "Notification service is not configured." }, { status: 503 });
+  }
+  return Response.json({ ok: true, ...result });
+}
+
 export async function POST(request) {
   let body;
   try {
@@ -23,7 +33,7 @@ export async function POST(request) {
     metadata = {},
   } = body ?? {};
 
-  if (!title || !message) {
+  if (typeof title !== "string" || !title.trim() || typeof message !== "string" || !message.trim()) {
     return Response.json({ error: "title and message are required" }, { status: 400 });
   }
 
@@ -49,7 +59,7 @@ export async function POST(request) {
       metadata,
       clientOverride: admin,
     });
-    return Response.json({ ok: true, ...result });
+    return notificationResultResponse(result);
   }
 
   // Enforce branch permission for staff & students
@@ -89,5 +99,5 @@ export async function POST(request) {
     clientOverride: ctx.admin,
   });
 
-  return Response.json({ ok: true, ...result });
+  return notificationResultResponse(result);
 }

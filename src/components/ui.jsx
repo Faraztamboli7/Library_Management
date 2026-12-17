@@ -222,7 +222,7 @@ export function PageHeader({ title, subtitle, description, actions, dashboardSty
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>);
 }
-export function StyledDropdown({ value, options, onChange, label, className = "", triggerClassName = "", required = false }) {
+export function StyledDropdown({ value, options, onChange, label, className = "", triggerClassName = "", required = false, disabled = false }) {
     const [open, setOpen] = useState(false);
     const [invalid, setInvalid] = useState(false);
     const containerRef = useRef(null);
@@ -230,7 +230,7 @@ export function StyledDropdown({ value, options, onChange, label, className = ""
     const selectedOption = options.find((option) => option.value === value) ?? options[0];
 
     useEffect(() => {
-        if (!open) return undefined;
+        if (!open || disabled) return undefined;
         const selectedElement = containerRef.current?.querySelector('[role="option"][aria-selected="true"]');
         (selectedElement ?? containerRef.current?.querySelector('[role="option"]'))?.focus();
         const handlePointerDown = (event) => {
@@ -248,7 +248,7 @@ export function StyledDropdown({ value, options, onChange, label, className = ""
             document.removeEventListener("pointerdown", handlePointerDown);
             document.removeEventListener("keydown", handleKeyDown);
         };
-    }, [open]);
+    }, [open, disabled]);
 
     return (
       <div ref={containerRef} className={`relative ${className}`}>
@@ -260,6 +260,7 @@ export function StyledDropdown({ value, options, onChange, label, className = ""
           aria-expanded={open}
           aria-required={required || undefined}
           aria-invalid={invalid || undefined}
+          disabled={disabled}
           onClick={() => setOpen((current) => !current)}
           onKeyDown={(event) => {
               if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
@@ -273,7 +274,7 @@ export function StyledDropdown({ value, options, onChange, label, className = ""
               : open
               ? "border-[#0B3D33] ring-2 ring-[#0B3D33]/15"
               : "border-[#d5e2dd] hover:border-[#9bbdb1]"
-          }`}
+          } disabled:cursor-not-allowed disabled:bg-[#F0F8F8] disabled:text-slate-400`}
         >
           <span className="truncate">{selectedOption?.label ?? ""}</span>
           <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-[#0B3D33] transition-transform ${open ? "rotate-180" : ""}`} />
@@ -284,6 +285,7 @@ export function StyledDropdown({ value, options, onChange, label, className = ""
             className="sr-only"
             tabIndex={-1}
             required
+            disabled={disabled}
             value={value}
             onChange={(event) => {
                 onChange(event.target.value);
@@ -300,7 +302,7 @@ export function StyledDropdown({ value, options, onChange, label, className = ""
             ))}
           </select>
         )}
-        {open && (
+        {open && !disabled && (
           <div
             role="listbox"
             aria-label={label}

@@ -101,7 +101,9 @@ export default function StudentSeatBookingPage() {
     });
 
     if (error) {
-      setErr(error.message.includes("exclude") ? "This seat is already booked for overlapping dates." : error.message);
+      setErr(error.code === "23P01" || /exclusion constraint/i.test(error.message)
+        ? "This seat is already booked for overlapping dates."
+        : error.message);
       return;
     }
     setMsg(`Seat ${selectedSeat.seat_number} booked successfully!`);

@@ -4,7 +4,7 @@ import { Plus, IndianRupee, TrendingDown, TrendingUp, FileSpreadsheet, FileText 
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
 import { exportToExcel, exportToPDF } from "@/lib/export";
-import { PageHeader, StatusBadge, Modal, LoadingState, StyledDropdown, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, StyledDropdown } from "@/components/ui";
 import DashboardKpiCard from "@/components/DashboardKpiCard";
 
 export default function FinancePage() {
@@ -254,29 +254,50 @@ export default function FinancePage() {
         <form onSubmit={addPayment} className="finance-form space-y-4 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
-            <PillSelect required value={payForm.branch_id} onChange={(e) => setPayForm({ ...payForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
-            </PillSelect>
+            <StyledDropdown
+              required
+              label="Branch"
+              value={payForm.branch_id}
+              onChange={(value) => setPayForm({ ...payForm, branch_id: value })}
+              className="w-full"
+              options={branches.map((branch) => ({ value: branch.id, label: `${branch.code} — ${branch.name}` }))}
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Student (Optional)</label>
-            <PillSelect value={payForm.student_id} onChange={(e) => setPayForm({ ...payForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-              <option value="">Select Student...</option>
-              {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-            </PillSelect>
+            <StyledDropdown
+              label="Student"
+              value={payForm.student_id}
+              onChange={(value) => setPayForm({ ...payForm, student_id: value })}
+              className="w-full"
+              options={[
+                { value: "", label: "Select Student..." },
+                ...students.map((student) => ({
+                  value: student.id,
+                  label: `${student.users?.full_name ?? "Student"} (${student.enrollment_no})`,
+                })),
+              ]}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Purpose *</label>
-              <PillSelect value={payForm.payment_for} onChange={(e) => setPayForm({ ...payForm, payment_for: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="membership">Membership Fee</option>
-                <option value="seat">Seat Charge</option>
-                <option value="locker">Locker Charge</option>
-                <option value="book_sale">Book Sale</option>
-                <option value="book_rental">Book Rental</option>
-                <option value="book_fine">Late Fine</option>
-                <option value="other">Other Income</option>
-              </PillSelect>
+              <StyledDropdown
+                required
+                label="Purpose"
+                value={payForm.payment_for}
+                onChange={(value) => setPayForm({ ...payForm, payment_for: value })}
+                className="w-full"
+                options={[
+                  { value: "membership", label: "Membership Fee" },
+                  { value: "seat", label: "Seat Charge" },
+                  { value: "locker", label: "Locker Charge" },
+                  { value: "book_sale", label: "Book Sale" },
+                  { value: "book_rental", label: "Book Rental" },
+                  { value: "book_fine", label: "Late Fine" },
+                  { value: "other", label: "Other Income" },
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Amount (₹) *</label>
@@ -286,16 +307,26 @@ export default function FinancePage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Method</label>
-              <PillSelect value={payForm.payment_method_id} onChange={(e) => setPayForm({ ...payForm, payment_method_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                {methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </PillSelect>
+              <StyledDropdown
+                label="Payment method"
+                value={payForm.payment_method_id}
+                onChange={(value) => setPayForm({ ...payForm, payment_method_id: value })}
+                className="w-full"
+                options={methods.map((method) => ({ value: String(method.id), label: method.name }))}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Mode</label>
-              <PillSelect value={payForm.payment_mode} onChange={(e) => setPayForm({ ...payForm, payment_mode: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="online">Online</option>
-                <option value="offline">Offline</option>
-              </PillSelect>
+              <StyledDropdown
+                label="Payment mode"
+                value={payForm.payment_mode}
+                onChange={(value) => setPayForm({ ...payForm, payment_mode: value })}
+                className="w-full"
+                options={[
+                  { value: "online", label: "Online" },
+                  { value: "offline", label: "Offline" },
+                ]}
+              />
             </div>
           </div>
           <div>
@@ -314,22 +345,33 @@ export default function FinancePage() {
         <form onSubmit={addExpense} className="finance-form space-y-4 text-sm">
           <div>
             <label className="mb-1 block text-xs font-medium">Branch *</label>
-            <PillSelect required value={expForm.branch_id} onChange={(e) => setExpForm({ ...expForm, branch_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
-            </PillSelect>
+            <StyledDropdown
+              required
+              label="Branch"
+              value={expForm.branch_id}
+              onChange={(value) => setExpForm({ ...expForm, branch_id: value })}
+              className="w-full"
+              options={branches.map((branch) => ({ value: branch.id, label: `${branch.code} — ${branch.name}` }))}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">Category</label>
-              <PillSelect value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-                <option value="rent">Rent</option>
-                <option value="electricity">Electricity</option>
-                <option value="wifi">Wi-Fi</option>
-                <option value="maintenance">Maintenance</option>
-                <option value="books">Book Purchases</option>
-                <option value="salary">Staff Salary</option>
-                <option value="misc">Other</option>
-              </PillSelect>
+              <StyledDropdown
+                label="Category"
+                value={expForm.category}
+                onChange={(value) => setExpForm({ ...expForm, category: value })}
+                className="w-full"
+                options={[
+                  { value: "rent", label: "Rent" },
+                  { value: "electricity", label: "Electricity" },
+                  { value: "wifi", label: "Wi-Fi" },
+                  { value: "maintenance", label: "Maintenance" },
+                  { value: "books", label: "Book Purchases" },
+                  { value: "salary", label: "Staff Salary" },
+                  { value: "misc", label: "Other" },
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Amount (₹) *</label>

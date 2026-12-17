@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { LogIn, LogOut, QrCode, Search } from "lucide-react";
+import { LogIn, LogOut, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
@@ -14,7 +14,6 @@ export default function StaffAttendancePage() {
     const [search, setSearch] = useState("");
     const [selectedStudentId, setSelectedStudentId] = useState("");
     const [selectedSeatId, setSelectedSeatId] = useState("");
-    const [method, setMethod] = useState("qr");
     const [errorMsg, setErrorMsg] = useState("");
     const loadData = useCallback(async () => {
         if (!branchId)
@@ -67,7 +66,7 @@ export default function StaffAttendancePage() {
             branch_id: branchId,
             student_id: stu.id,
             seat_id: selectedSeatId || null,
-            check_in_method: method,
+            check_in_method: "manual",
             status: "checked_in",
             recorded_by: ctx?.userId,
         })
@@ -102,38 +101,58 @@ export default function StaffAttendancePage() {
     return (<div className="space-y-6">
       <PageHeader
         title="Attendance Management"
-        description="QR & ID-based student check-in/check-out with automatic seat status sync and study hour calculation"
+        description="Student ID-based check-in/check-out with automatic seat status sync and study hour calculation"
         actions={
-          <div className="flex flex-col items-end gap-2">
-            <button type="submit" form="quick-student-check-in" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
-              <LogIn className="h-4 w-4"/> Check In
-            </button>
-            <PillSelect value={method} onChange={(e) => setMethod(e.target.value)}>
-              <option value="qr">QR Scan</option>
-              <option value="manual">Manual ID</option>
-              <option value="biometric">Biometric</option>
-            </PillSelect>
-          </div>
+          <button type="submit" form="quick-student-check-in" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
+            <LogIn className="h-4 w-4"/> Check In
+          </button>
         }
       />
 
       <form id="quick-student-check-in" onSubmit={handleCheckIn} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex items-center gap-2 text-xs font-bold uppercase text-emerald-700">
-          <QrCode className="h-4 w-4"/> Quick Student Check-In
+          <LogIn className="h-4 w-4"/> Quick Student Check-In
         </div>
         {errorMsg && <div className="rounded bg-rose-50 p-2 text-xs text-rose-700">{errorMsg}</div>}
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:items-start">
+        <div className="w-full space-y-3">
           <div className="min-w-0">
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">Student</label>
             <PillSelect required value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)}>
               <option value="">Select Student (ID / Name)...</option>
               {students.map((s) => (<option key={s.id} value={s.id}>{s.enrollment_no} — {s.users?.full_name}</option>))}
             </PillSelect>
           </div>
           <div className="min-w-0">
-            <PillSelect value={selectedSeatId} onChange={(e) => setSelectedSeatId(e.target.value)}>
-              <option value="">Optional Seat...</option>
-              {seats.filter((s) => s.current_status !== "maintenance").map((s) => (<option key={s.id} value={s.id}>{s.seat_number} ({s.current_status})</option>))}
-            </PillSelect>
+            <p className="mb-1.5 text-xs font-medium text-slate-600">Optional seat</p>
+            <div aria-label="Optional seat" className="flex flex-wrap justify-start gap-2">
+              <button
+                type="button"
+                aria-pressed={!selectedSeatId}
+                onClick={() => setSelectedSeatId("")}
+                className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  !selectedSeatId
+                    ? "border-[#01526D] bg-[#E0F2FE] font-semibold text-[#01526D]"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+                }`}
+              >
+                No seat
+              </button>
+              {seats.filter((seat) => seat.current_status !== "maintenance").map((seat) => (
+                <button
+                  key={seat.id}
+                  type="button"
+                  aria-pressed={selectedSeatId === seat.id}
+                  onClick={() => setSelectedSeatId(seat.id)}
+                  className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                    selectedSeatId === seat.id
+                      ? "border-[#01526D] bg-[#E0F2FE] font-semibold text-[#01526D]"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  {seat.seat_number} ({seat.current_status})
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </form>

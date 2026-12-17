@@ -4,7 +4,7 @@ import { Plus, Search, Eye, Edit2, ImagePlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, PillSelect, StyledDropdown } from "@/components/ui";
 
 const getStudentSaveError = (error) => {
     const message = error?.message ?? "Could not save student.";
@@ -41,6 +41,7 @@ export default function StaffStudentsPage() {
     const [profile, setProfile] = useState(null);
     const [profileError, setProfileError] = useState("");
     const [registrationNotice, setRegistrationNotice] = useState("");
+    const [registrationError, setRegistrationError] = useState("");
     const profileRequestId = useRef(0);
     const [formError, setFormError] = useState("");
     const [profilePhoto, setProfilePhoto] = useState(null);
@@ -93,6 +94,7 @@ export default function StaffStudentsPage() {
     }, [loadData]);
     const openRegister = () => {
         setRegistrationNotice("");
+        setRegistrationError("");
         setEditing(null);
         setForm({
             full_name: "",
@@ -238,6 +240,19 @@ export default function StaffStudentsPage() {
                     tableName: "students",
                     recordId: registrationResult?.student_id ?? null,
                 });
+                try {
+                    const response = await fetch("/api/staff/students/password-setup", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ studentId: registrationResult.student_id }),
+                    });
+                    const result = await response.json();
+                    if (!response.ok) {
+                        setRegistrationError(`Student registered and approved, but the login setup email could not be sent: ${result.error ?? "Please try again later."}`);
+                    }
+                } catch {
+                    setRegistrationError("Student registered and approved, but the login setup email could not be sent. Please try again later.");
+                }
             } else {
                 setRegistrationNotice("This student already has a pending registration in this branch. No duplicate was created; the existing record is shown below.");
             }
@@ -287,10 +302,11 @@ export default function StaffStudentsPage() {
         return matchQ && matchB && matchS;
     });
     return (<div className="space-y-6">
-      <PageHeader title="Branch Student Management" description="Register students (sent to Owner for approval), manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
+      <PageHeader title="Branch Student Management" description="Register approved students directly, manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
             <Plus className="h-4 w-4"/> Register Student
           </button>}/>
       {registrationNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{registrationNotice}</p>}
+      {registrationError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{registrationError}</p>}
 
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -354,7 +370,7 @@ export default function StaffStudentsPage() {
           </table>
         </div>)}
 
-      <Modal open={showForm} onClose={() => setShowForm(false)} title={editing ? "Edit Student" : "Register New Student (Submits for Owner Approval)"} maxWidth="max-w-3xl">
+      <Modal open={showForm} onClose={() => setShowForm(false)} title={editing ? "Edit Student" : "Register New Student"} maxWidth="max-w-3xl">
         <form onSubmit={handleSubmit} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1 text-sm">
           {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
           <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
@@ -375,7 +391,8 @@ export default function StaffStudentsPage() {
                 setProfilePhoto(file);
               }}/>
             </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-xs font-medium text-slate-600">Full name *
                 <input required placeholder="Student's full name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
               </label>
@@ -393,16 +410,30 @@ export default function StaffStudentsPage() {
               </label>
               <div className="space-y-1 text-xs font-medium text-slate-600">
                 <p>Gender</p>
-                <PillSelect aria-label="Gender" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full">
-                  <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
-                </PillSelect>
+                <StyledDropdown
+                  label="Gender"
+                  value={form.gender}
+                  onChange={(value) => setForm({ ...form, gender: value })}
+                  className="w-full"
+                  options={[
+                    { value: "male", label: "Male" },
+                    { value: "female", label: "Female" },
+                    { value: "other", label: "Other" },
+                  ]}
+                />
               </div>
               <div className="space-y-1 text-xs font-medium text-slate-600">
                 <p>Batch</p>
-                <PillSelect aria-label="Batch" value={form.batch_id} onChange={(e) => setForm({ ...form, batch_id: e.target.value })} className="w-full">
-                  <option value="">Select batch (optional)</option>
-                  {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </PillSelect>
+                <StyledDropdown
+                  label="Batch"
+                  value={form.batch_id}
+                  onChange={(value) => setForm({ ...form, batch_id: value })}
+                  className="w-full"
+                  options={[
+                    { value: "", label: "Select batch (optional)" },
+                    ...batches.map((batch) => ({ value: batch.id, label: batch.name })),
+                  ]}
+                />
               </div>
               <label className="space-y-1 text-xs font-medium text-slate-600">Exam category
                 <input required placeholder="Exam category" value={form.target_exam} onChange={(e) => setForm({ ...form, target_exam: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
@@ -416,20 +447,42 @@ export default function StaffStudentsPage() {
               <label className="space-y-1 text-xs font-medium text-slate-600 sm:col-span-2">Address
                 <textarea rows={2} placeholder="Full address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
               </label>
+              </div>
+              {!editing && (
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-xs font-medium text-slate-600 sm:col-span-2">Requested membership plan (optional)
+                  <StyledDropdown
+                    label="Requested membership plan"
+                    value={form.requested_plan_id}
+                    onChange={(value) => setForm({ ...form, requested_plan_id: value })}
+                    className="w-full"
+                    options={[
+                      { value: "", label: "Select membership plan (optional)" },
+                      ...plans.map((plan) => ({ value: plan.id, label: plan.name })),
+                    ]}
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-medium text-slate-600">Document type
+                  <StyledDropdown
+                    label="Document type"
+                    value={form.doc_type}
+                    onChange={(value) => setForm({ ...form, doc_type: value })}
+                    className="w-full"
+                    options={[
+                      { value: "aadhaar", label: "Aadhaar" },
+                      { value: "id_card", label: "ID card" },
+                      { value: "marksheet", label: "Marksheet" },
+                      { value: "other", label: "Other" },
+                    ]}
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-medium text-slate-600">Document URL (optional)
+                  <input type="url" placeholder="Document URL" value={form.doc_url} onChange={(e) => setForm({ ...form, doc_url: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+                </label>
+              </div>
+              )}
             </div>
           </div>
-          {!editing && (<div className="grid grid-cols-2 gap-3">
-              <PillSelect value={form.requested_plan_id} onChange={(e) => setForm({ ...form, requested_plan_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <option value="">Requested membership plan (optional)</option>
-                {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </PillSelect>
-              <div className="grid grid-cols-[auto_1fr] gap-2">
-                <PillSelect value={form.doc_type} onChange={(e) => setForm({ ...form, doc_type: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-2 text-xs">
-                  <option value="aadhaar">Aadhaar</option><option value="id_card">ID card</option><option value="marksheet">Marksheet</option><option value="other">Other</option>
-                </PillSelect>
-                <input type="url" placeholder="Document URL (optional)" value={form.doc_url} onChange={(e) => setForm({ ...form, doc_url: e.target.value })} className="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
-              </div>
-            </div>)}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
             <button type="submit" className="rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Submit for Approval"}</button>

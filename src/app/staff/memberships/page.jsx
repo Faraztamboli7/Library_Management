@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
 import { triggerNotificationEvent } from "@/lib/notifications/client";
-import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, StyledDropdown } from "@/components/ui";
 export default function StaffMembershipsPage() {
     const { branchId, ctx } = useStaffContext();
     const [plans, setPlans] = useState([]);
@@ -189,23 +189,63 @@ export default function StaffMembershipsPage() {
         </div>)}
 
       <Modal open={showAssign} onClose={() => setShowAssign(false)} title="Activate Membership (Approved Students Only)" maxWidth="max-w-md">
-        <form onSubmit={assignAndActivate} className="space-y-3 text-sm">
-          {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
-          <PillSelect required value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">Select Approved Student...</option>
-            {approvedStudents.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </PillSelect>
-          <PillSelect required value={form.plan_id} onChange={(e) => setForm({ ...form, plan_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">Select Plan...</option>
-            {plans.map((p) => <option key={p.id} value={p.id}>{p.name} — ₹{p.price}</option>)}
-          </PillSelect>
-          <div className="grid grid-cols-2 gap-3">
-            <PillSelect value={form.payment_method_id} onChange={(e) => setForm({ ...form, payment_method_id: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
-              {methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </PillSelect>
-            <input type="date" required value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
+        <form onSubmit={assignAndActivate} className="space-y-4 text-sm">
+          {formError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700">{formError}</div>}
+          <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+            Approved student
+            <StyledDropdown
+              required
+              label="Approved student"
+              value={form.student_id}
+              onChange={(value) => setForm({ ...form, student_id: value })}
+              className="w-full"
+              options={[
+                { value: "", label: "Select approved student..." },
+                ...approvedStudents.map((student) => ({
+                  value: student.id,
+                  label: `${student.users?.full_name ?? "Student"} — ${student.enrollment_no}`,
+                })),
+              ]}
+            />
+          </label>
+          <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+            Membership plan
+            <StyledDropdown
+              required
+              label="Membership plan"
+              value={form.plan_id}
+              onChange={(value) => setForm({ ...form, plan_id: value })}
+              className="w-full"
+              options={[
+                { value: "", label: "Select plan..." },
+                ...plans.map((plan) => ({
+                  value: plan.id,
+                  label: `${plan.name} — ₹${plan.price}`,
+                })),
+              ]}
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+              Payment method
+              <StyledDropdown
+                required
+                label="Payment method"
+                value={form.payment_method_id}
+                onChange={(value) => setForm({ ...form, payment_method_id: value })}
+                className="w-full"
+                options={methods.map((method) => ({
+                  value: String(method.id),
+                  label: method.name,
+                }))}
+              />
+            </label>
+            <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+              Start date
+              <input type="date" required value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="min-h-11 w-full rounded-xl border border-[#d5e2dd] bg-white px-3 py-2 text-sm text-[#0B3D33]"/>
+            </label>
           </div>
-          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#005F5B] py-2 text-xs font-semibold text-white">
+          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#005F5B] py-3 text-sm font-semibold text-white transition hover:bg-[#004A47]">
             <CreditCard className="h-4 w-4"/> Collect & Activate
           </button>
         </form>

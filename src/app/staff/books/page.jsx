@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
 import { triggerNotificationEvent } from "@/lib/notifications/client";
-import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect, StyledDropdown } from "@/components/ui";
 export default function StaffBooksPage() {
     const { branchId, ctx } = useStaffContext();
     const [tab, setTab] = useState("copies");
@@ -374,24 +374,67 @@ export default function StaffBooksPage() {
         </div>)}
 
       <Modal open={showIssue} onClose={() => setShowIssue(false)} title="Issue / Rent Book" maxWidth="max-w-md">
-        <form onSubmit={issueBook} className="space-y-3 text-sm">
-          {errorMsg && <div className="rounded bg-rose-50 p-2 text-xs text-rose-700">{errorMsg}</div>}
-          <PillSelect required value={issueForm.student_id} onChange={(e) => setIssueForm({ ...issueForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">Select Approved Student...</option>
-            {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </PillSelect>
-          <PillSelect required value={issueForm.book_copy_id} onChange={(e) => setIssueForm({ ...issueForm, book_copy_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">Select Available Book Copy...</option>
-            {copies.filter((c) => c.availability_status === "available").map((c) => (<option key={c.id} value={c.id}>{c.barcode} — {c.books?.title}</option>))}
-          </PillSelect>
-          <div className="grid grid-cols-2 gap-3">
-            <PillSelect value={issueForm.circulation_type} onChange={(e) => setIssueForm({ ...issueForm, circulation_type: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2">
-              <option value="issue">Standard Issue</option>
-              <option value="rental">Paid Rental</option>
-            </PillSelect>
-            <input type="date" required value={issueForm.due_date} onChange={(e) => setIssueForm({ ...issueForm, due_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
+        <form onSubmit={issueBook} className="space-y-4 text-sm">
+          {errorMsg && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700">{errorMsg}</div>}
+          <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+            Approved student
+            <StyledDropdown
+              required
+              label="Approved student"
+              value={issueForm.student_id}
+              onChange={(value) => {
+                setErrorMsg("");
+                setIssueForm({ ...issueForm, student_id: value });
+              }}
+              className="w-full"
+              options={[
+                { value: "", label: "Select approved student..." },
+                ...students.map((student) => ({
+                  value: student.id,
+                  label: `${student.users?.full_name ?? "Student"} — ${student.enrollment_no}`,
+                })),
+              ]}
+            />
+          </label>
+          <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+            Available book copy
+            <StyledDropdown
+              required
+              label="Available book copy"
+              value={issueForm.book_copy_id}
+              onChange={(value) => setIssueForm({ ...issueForm, book_copy_id: value })}
+              className="w-full"
+              options={[
+                { value: "", label: "Select available book copy..." },
+                ...copies
+                  .filter((copy) => copy.availability_status === "available")
+                  .map((copy) => ({
+                    value: copy.id,
+                    label: `${copy.barcode} — ${copy.books?.title ?? "Untitled book"}`,
+                  })),
+              ]}
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+              Issue type
+              <StyledDropdown
+                label="Issue type"
+                value={issueForm.circulation_type}
+                onChange={(value) => setIssueForm({ ...issueForm, circulation_type: value })}
+                className="w-full"
+                options={[
+                  { value: "issue", label: "Standard Issue" },
+                  { value: "rental", label: "Paid Rental" },
+                ]}
+              />
+            </label>
+            <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+              Due date
+              <input type="date" required value={issueForm.due_date} onChange={(e) => setIssueForm({ ...issueForm, due_date: e.target.value })} className="min-h-11 w-full rounded-xl border border-[#d5e2dd] bg-white px-3 py-2 text-sm text-[#0B3D33]"/>
+            </label>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-[#005F5B] py-2 text-xs font-semibold text-white">Issue Book</button>
+          <button type="submit" className="w-full rounded-xl bg-[#005F5B] py-3 text-sm font-semibold text-white transition hover:bg-[#004A47]">Issue Book</button>
         </form>
       </Modal>
 

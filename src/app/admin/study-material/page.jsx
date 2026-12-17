@@ -107,7 +107,7 @@ export default function StudyMaterialPage() {
             setShowSubModal(false);
             setEditingSubject(null);
             setSubForm({ name: "", exam_category: "Both", description: "" });
-            setActionNotice(editingSubject ? "Subject updated." : "Subject created.");
+            if (editingSubject) setActionNotice("Subject updated.");
             await loadData();
         }
         setSaving(false);
@@ -142,7 +142,7 @@ export default function StudyMaterialPage() {
             setEditingMaterial(null);
             setMatFile(null);
             setMatForm({ subject_id: subjects[0]?.id ?? "", topic_id: "", title: "", material_type: "pdf", file_url: "" });
-            setActionNotice(editingMaterial ? "Study material updated." : "Study material uploaded.");
+            if (editingMaterial) setActionNotice("Study material updated.");
             await loadData();
         } catch (error) {
             setActionError(error.message ?? "Could not save study material.");
@@ -190,7 +190,7 @@ export default function StudyMaterialPage() {
             setEditingSyllabus(null);
             setSylFile(null);
             setSylForm({ subject_id: subjects[0]?.id ?? "", title: "", exam_stage: "Prelims", version_year: "2026", topic_title: "", syllabus_url: "", is_active: true });
-            setActionNotice(editingSyllabus ? "Syllabus updated." : "Syllabus added.");
+            if (editingSyllabus) setActionNotice("Syllabus updated.");
             await loadData();
         } catch (error) {
             setActionError(error.message ?? "Could not save syllabus.");
@@ -228,7 +228,7 @@ export default function StudyMaterialPage() {
             setEditingPaper(null);
             setPypFile(null);
             setPypForm({ subject_id: subjects[0]?.id ?? "", exam_name: "MPSC Rajyaseva Prelims", exam_year: "2025", paper_number: "GS-1", file_url: "" });
-            setActionNotice(editingPaper ? "Previous year paper updated." : "Previous year paper uploaded.");
+            if (editingPaper) setActionNotice("Previous year paper updated.");
             await loadData();
         } catch (error) {
             setActionError(error.message ?? "Could not save previous year paper.");

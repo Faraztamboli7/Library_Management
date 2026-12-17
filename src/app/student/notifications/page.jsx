@@ -85,9 +85,7 @@ export default function StudentNotificationsPage() {
               key={n.id}
               onClick={() => {
                 if (!n.is_read) markRead(n.id);
-                if (n.action_url && n.action_url !== "/student/notifications") {
-                  router.push(n.action_url);
-                }
+                router.push(n.action_url || "/student");
               }}
               className={`flex cursor-pointer items-start justify-between gap-4 rounded-2xl border p-4 transition ${
                 n.is_read

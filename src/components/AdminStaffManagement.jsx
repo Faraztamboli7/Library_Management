@@ -6,9 +6,6 @@ import { logAudit } from "@/lib/audit";
 import { PageHeader, StatCard, StatusBadge, Modal, LoadingState, EmptyState, StyledDropdown } from "@/components/ui";
 const DESIGNATIONS = [
     { value: "Librarian", label: "Librarian" },
-    { value: "Assistant Librarian", label: "Assistant Librarian" },
-    { value: "Accounts Staff", label: "Accountant / Accounts Staff" },
-    { value: "Study Hall Supervisor", label: "Receptionist / Study Hall Supervisor" },
 ];
 export default function AdminStaffManagement() {
     const [staffList, setStaffList] = useState([]);
@@ -93,7 +90,7 @@ export default function AdminStaffManagement() {
             address: s.users?.address ?? "",
             password: "",
             employee_code: s.employee_code,
-            designation: s.designation,
+            designation: "Librarian",
             primary_branch_id: s.primary_branch_id,
             joining_date: s.joining_date,
             base_salary: String(s.base_salary),
@@ -266,7 +263,6 @@ export default function AdminStaffManagement() {
                 if (!response.ok) {
                     throw new Error(result.error ?? "Staff profile created, but the login could not be set up.");
                 }
-                setActionNotice("Staff profile created. " + result.message);
             } catch (error) {
                 setActionError(error.message ?? "Staff profile created, but the login could not be set up.");
             }

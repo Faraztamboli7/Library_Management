@@ -1,6 +1,16 @@
 import { dispatchNotificationEvent, createServiceAdmin } from "@/lib/notifications/service";
 import { verifyWebhookSignature } from "@/lib/notifications/webhooks";
 
+function notificationResultResponse(result) {
+  if (result.error) {
+    return Response.json({ error: result.error }, { status: 500 });
+  }
+  if (result.skipped && result.reason === "missing_config_or_payload") {
+    return Response.json({ error: "Notification service is not configured." }, { status: 503 });
+  }
+  return Response.json({ ok: true, ...result });
+}
+
 export async function POST(request) {
   const rawBody = await request.text();
   const signature = request.headers.get("x-librarypro-signature");
@@ -21,6 +31,18 @@ export async function POST(request) {
     return Response.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
 
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    typeof body.title !== "string" ||
+    !body.title.trim() ||
+    typeof body.message !== "string" ||
+    !body.message.trim()
+  ) {
+    return Response.json({ error: "title and message are required" }, { status: 400 });
+  }
+
   const admin = createServiceAdmin();
   if (admin) {
     try {
@@ -39,19 +61,15 @@ export async function POST(request) {
     }
   }
 
-  if (body.title && body.message) {
-    const result = await dispatchNotificationEvent({
-      eventType: body.eventType || "system",
-      title: body.title,
-      message: body.message,
-      branchId: body.branchId || null,
-      targetRoleCode: body.targetRoleCode || null,
-      targetUserIds: body.targetUserIds || [],
-      dedupeKey: body.dedupeKey || `webhook:${timestamp}:${body.eventType}:${body.title}`,
-      metadata: body.metadata || {},
-    });
-    return Response.json({ ok: true, ...result });
-  }
-
-  return Response.json({ ok: true });
+  const result = await dispatchNotificationEvent({
+    eventType: body.eventType || "system",
+    title: body.title,
+    message: body.message,
+    branchId: body.branchId || null,
+    targetRoleCode: body.targetRoleCode || null,
+    targetUserIds: body.targetUserIds || [],
+    dedupeKey: body.dedupeKey || `webhook:${timestamp}:${body.eventType}:${body.title}`,
+    metadata: body.metadata || {},
+  });
+  return notificationResultResponse(result);
 }

@@ -115,9 +115,7 @@ export default function StaffNotificationsPage() {
               key={n.id}
               onClick={() => {
                 if (!n.is_read) markRead(n.id);
-                if (n.action_url && n.action_url !== "/staff/notifications") {
-                  router.push(n.action_url);
-                }
+                router.push(n.action_url || "/staff");
               }}
               className={`flex cursor-pointer items-start justify-between gap-3 rounded-2xl border p-4 transition ${
                 n.is_read

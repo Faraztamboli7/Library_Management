@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { triggerNotificationEvent } from "@/lib/notifications/client";
+import { StyledDropdown } from "@/components/ui";
 
 export default function StudentRegistrationPage() {
   const router = useRouter();
@@ -18,18 +19,19 @@ export default function StudentRegistrationPage() {
 
   useEffect(() => {
     const loadBranches = async () => {
-      const { data, error: branchError } = await createClient()
-        .from("branches")
-        .select("id, code, name, city")
-        .eq("is_active", true)
-        .is("deleted_at", null)
-        .order("code");
-      if (branchError) {
-        setError("We couldn't load available branches. Please refresh and try again.");
-      } else {
-        setBranches(data ?? []);
+      try {
+        const response = await fetch("/api/public/branches", { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error ?? "We couldn't load available branches.");
+        }
+        setBranches(result.branches ?? []);
+      } catch (branchError) {
+        console.error("Unable to load public registration branches:", branchError);
+        setError(branchError.message ?? "We couldn't load available branches. Please refresh and try again.");
+      } finally {
+        setLoadingBranches(false);
       }
-      setLoadingBranches(false);
     };
     loadBranches();
   }, []);
@@ -138,12 +140,25 @@ export default function StudentRegistrationPage() {
 
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-slate-700">Choose your branch</span>
-                <select className={inputClass} name="branchId" required value={form.branchId} onChange={updateField} disabled={loadingBranches || branches.length === 0}>
-                  <option value="">{loadingBranches ? "Loading branches..." : branches.length ? "Select a branch" : "No active branches available"}</option>
-                  {branches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>{branch.code} — {branch.name}{branch.city ? `, ${branch.city}` : ""}</option>
-                  ))}
-                </select>
+                <StyledDropdown
+                  required
+                  label="Choose your branch"
+                  value={form.branchId}
+                  onChange={(branchId) => setForm((current) => ({ ...current, branchId }))}
+                  disabled={loadingBranches || branches.length === 0}
+                  className="w-full"
+                  triggerClassName="rounded-lg border-slate-300 text-slate-900 focus:border-[#01526D] focus:ring-2 focus:ring-[#01526D]/15"
+                  options={[
+                    {
+                      value: "",
+                      label: loadingBranches ? "Loading branches..." : branches.length ? "Select a branch" : "No active branches available",
+                    },
+                    ...branches.map((branch) => ({
+                      value: branch.id,
+                      label: `${branch.code} — ${branch.name}${branch.city ? `, ${branch.city}` : ""}`,
+                    })),
+                  ]}
+                />
               </label>
 
               <label className="block">

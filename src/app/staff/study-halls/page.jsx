@@ -5,9 +5,13 @@ import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
 import { triggerNotificationEvent } from "@/lib/notifications/client";
-import { PageHeader, StatusBadge, Modal, LoadingState, PillSelect } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, StyledDropdown } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
 import SeatMapFilters from "@/components/SeatMapFilters";
+
+const isSeatDateConflict = (error) =>
+    error?.code === "23P01" || /exclusion constraint/i.test(error?.message ?? "");
+
 export default function StaffStudyHallsPage() {
     const { branchId, ctx } = useStaffContext();
     const [halls, setHalls] = useState([]);
@@ -63,8 +67,27 @@ export default function StaffStudyHallsPage() {
     const allocateSeat = async (e) => {
         e.preventDefault();
         setErrorMsg("");
+        const today = new Date().toISOString().slice(0, 10);
+        if (!allocForm.start_date || !allocForm.end_date || allocForm.end_date < allocForm.start_date) {
+            setErrorMsg("End date must be on or after the start date.");
+            return;
+        }
+        if (allocForm.start_date < today) {
+            setErrorMsg("Start date cannot be in the past.");
+            return;
+        }
+        const hasOverlap = allocations.some((allocation) =>
+            allocation.seat_id === allocForm.seat_id
+            && ["booked", "active"].includes(allocation.status)
+            && allocation.start_date <= allocForm.end_date
+            && allocation.end_date >= allocForm.start_date
+        );
+        if (hasOverlap) {
+            setErrorMsg("This seat is already allocated for overlapping dates. Choose another seat or date range.");
+            return;
+        }
         const stu = students.find((s) => s.id === allocForm.student_id);
-        const hasMem = (stu?.memberships ?? []).some((m) => m.status === "active" && m.end_date >= new Date().toISOString().slice(0, 10));
+        const hasMem = (stu?.memberships ?? []).some((m) => m.status === "active" && m.end_date >= today);
         if (!hasMem) {
             setErrorMsg("Only students with an active membership can be allocated a seat.");
             return;
@@ -80,7 +103,9 @@ export default function StaffStudyHallsPage() {
             status: "active",
         });
         if (error) {
-            setErrorMsg(error.message.includes("exclude") ? "Double-booking prevented: Seat is already booked for overlapping dates." : error.message);
+            setErrorMsg(isSeatDateConflict(error)
+                ? "This seat is already allocated for overlapping dates. Choose another seat or date range."
+                : error.message);
             return;
         }
         await supabase.from("seats").update({ current_status: "reserved" }).eq("id", allocForm.seat_id);
@@ -166,7 +191,7 @@ export default function StaffStudyHallsPage() {
               />
             </div>
 
-            <aside className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.06)] xl:sticky xl:top-4">
+            <aside className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.06)] xl:sticky xl:top-[68px] xl:mt-[52px]">
               <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
                 <h2 className="text-sm font-semibold text-slate-800">
                   {selectedSeat ? `Seat ${selectedSeat.seat_number}` : "Seat Details"}
@@ -214,21 +239,55 @@ export default function StaffStudyHallsPage() {
       </>}
 
       <Modal open={showAlloc} onClose={() => setShowAlloc(false)} title="Allocate Seat (Active Members Only)" maxWidth="max-w-md">
-        <form onSubmit={allocateSeat} className="space-y-3 text-sm">
-          {errorMsg && <div className="rounded bg-rose-50 p-2 text-xs text-rose-700">{errorMsg}</div>}
-          <PillSelect required value={allocForm.seat_id} onChange={(e) => setAllocForm({ ...allocForm, seat_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">Select Seat...</option>
-            {seats.filter((s) => s.current_status !== "maintenance").map((s) => (<option key={s.id} value={s.id}>{s.seat_number} ({s.study_halls?.name})</option>))}
-          </PillSelect>
-          <PillSelect required value={allocForm.student_id} onChange={(e) => setAllocForm({ ...allocForm, student_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
-            <option value="">Select Approved Student...</option>
-            {students.map((s) => <option key={s.id} value={s.id}>{s.users?.full_name} ({s.enrollment_no})</option>)}
-          </PillSelect>
-          <div className="grid grid-cols-2 gap-3">
-            <input type="date" required value={allocForm.start_date} onChange={(e) => setAllocForm({ ...allocForm, start_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
-            <input type="date" required value={allocForm.end_date} onChange={(e) => setAllocForm({ ...allocForm, end_date: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-2"/>
+        <form onSubmit={allocateSeat} className="space-y-4 text-sm">
+          {errorMsg && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700">{errorMsg}</div>}
+          <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+            Seat
+            <StyledDropdown
+              required
+              label="Seat"
+              value={allocForm.seat_id}
+              onChange={(value) => setAllocForm({ ...allocForm, seat_id: value })}
+              className="w-full"
+              options={[
+                { value: "", label: "Select seat..." },
+                ...seats
+                  .filter((seat) => seat.current_status !== "maintenance")
+                  .map((seat) => ({
+                    value: seat.id,
+                    label: `${seat.seat_number} (${seat.study_halls?.name ?? "Study hall"})`,
+                  })),
+              ]}
+            />
+          </label>
+          <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+            Approved student
+            <StyledDropdown
+              required
+              label="Approved student"
+              value={allocForm.student_id}
+              onChange={(value) => setAllocForm({ ...allocForm, student_id: value })}
+              className="w-full"
+              options={[
+                { value: "", label: "Select approved student..." },
+                ...students.map((student) => ({
+                  value: student.id,
+                  label: `${student.users?.full_name ?? "Student"} (${student.enrollment_no})`,
+                })),
+              ]}
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+              Start date
+              <input type="date" required value={allocForm.start_date} onChange={(e) => setAllocForm({ ...allocForm, start_date: e.target.value })} className="min-h-11 w-full rounded-xl border border-[#d5e2dd] bg-white px-3 py-2 text-sm text-[#0B3D33]"/>
+            </label>
+            <label className="block min-w-0 space-y-1.5 text-xs font-medium text-slate-600">
+              End date
+              <input type="date" required value={allocForm.end_date} onChange={(e) => setAllocForm({ ...allocForm, end_date: e.target.value })} className="min-h-11 w-full rounded-xl border border-[#d5e2dd] bg-white px-3 py-2 text-sm text-[#0B3D33]"/>
+            </label>
           </div>
-          <button type="submit" className="w-full rounded-lg bg-[#005F5B] py-2 text-xs font-semibold text-white">Confirm Allocation</button>
+          <button type="submit" className="w-full rounded-xl bg-[#005F5B] py-3 text-sm font-semibold text-white transition hover:bg-[#004A47]">Confirm Allocation</button>
         </form>
       </Modal>
     </div>);

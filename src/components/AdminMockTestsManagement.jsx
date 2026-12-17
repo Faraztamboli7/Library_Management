@@ -96,7 +96,7 @@ export default function AdminMockTestsManagement() {
             setShowTestModal(false);
             setEditingTest(null);
             setTestForm({ title: "", description: "", subject_id: subjects[0]?.id ?? "", duration_minutes: "60", total_marks: "100", negative_marking: "0.25", passing_marks: "40", scheduled_at: "" });
-            setActionNotice(editingTest ? "Mock test updated." : "Mock test created.");
+            if (editingTest) setActionNotice("Mock test updated.");
             await loadData();
         }
         setSaving(false);
@@ -129,6 +129,7 @@ export default function AdminMockTestsManagement() {
             return;
         setSaving(true);
         setActionError("");
+        setActionNotice("");
         const supabase = createClient();
         const questionPayload = {
             test_id: showQModal.id,
@@ -171,7 +172,7 @@ export default function AdminMockTestsManagement() {
         setShowQuestionForm(false);
         setEditingQuestion(null);
         setQForm({ question_text: "", marks: "2", negative_marks: String(showQModal?.negative_marking ?? 0.5), explanation: "", topic_id: "", optA: "", optB: "", optC: "", optD: "", correct: "A" });
-        setActionNotice(editingQuestion ? "Question updated." : "Question added.");
+        if (editingQuestion) setActionNotice("Question updated.");
         await loadData();
         const { data: updatedTest, error: detailError } = await supabase
             .from("tests")

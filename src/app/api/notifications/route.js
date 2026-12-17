@@ -26,9 +26,9 @@ export async function GET(request) {
     .order("published_at", { ascending: false })
     .limit(limit);
 
+  const roleFilter = `target_role_code.is.null,target_role_code.eq.${ctx.role}`;
+  query = query.or(roleFilter);
   if (ctx.role !== "owner") {
-    const roleFilter = `target_role_code.is.null,target_role_code.eq.${ctx.role}`;
-    query = query.or(roleFilter);
     if (ctx.branchIds.length > 0) {
       query = query.or(`branch_id.is.null,branch_id.in.(${ctx.branchIds.join(",")})`);
     } else {
@@ -67,7 +67,10 @@ export async function GET(request) {
         ...n,
         is_read: isRead,
         read_at: rec?.read_at ?? null,
-        action_url: resolveNotificationLink(ctx.role, n.notification_type),
+        action_url: resolveNotificationLink(
+          ctx.role,
+          n.event_type || n.notification_type
+        ),
       };
     });
 

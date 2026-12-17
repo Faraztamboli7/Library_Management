@@ -182,7 +182,10 @@ export default function NotificationsPage() {
           {notifications.length === 0 ? (<div className="rounded-2xl border border-dashed border-[#cbded7] bg-white p-10 text-center text-xs text-slate-500 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
               <Bell className="mx-auto mb-2 h-6 w-6 text-slate-400"/>
               No announcements published yet.
-            </div>) : (notifications.map((n) => (<div key={n.id} className="notification-card flex items-start justify-between gap-4 rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+            </div>) : (notifications.map((n) => (<div key={n.id} onClick={() => {
+                if (!n.is_read) markRead(n.id);
+                router.push(n.action_url || "/admin");
+              }} className="notification-card flex cursor-pointer items-start justify-between gap-4 rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.045)] transition hover:border-[#9ac7bd]">
                 <div className="flex items-start gap-3">
                   <div className="rounded-xl bg-[#e2f1ec] p-2.5 text-[#0b6b57]">
                     <Megaphone className="h-4 w-4"/>

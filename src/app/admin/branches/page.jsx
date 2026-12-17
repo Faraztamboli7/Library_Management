@@ -250,6 +250,11 @@ export default function BranchesPage() {
     useEffect(() => {
         loadBranches();
     }, [loadBranches]);
+    useEffect(() => {
+        if (!saveNotice) return undefined;
+        const timeoutId = window.setTimeout(() => setSaveNotice(""), 4000);
+        return () => window.clearTimeout(timeoutId);
+    }, [saveNotice]);
     const openCreate = () => {
         setEditing(null);
         setSaveError("");
@@ -654,7 +659,7 @@ export default function BranchesPage() {
         setSaving(false);
         if (!saveFailed) {
             setShowForm(false);
-            setSaveNotice(editing ? "Branch and facility details updated successfully." : "Branch created successfully.");
+            if (editing) setSaveNotice("Branch and facility details updated successfully.");
             await loadBranches();
         }
     };

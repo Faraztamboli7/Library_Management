@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Building2,
@@ -7,6 +7,8 @@ import {
   Users,
   BookOpen,
   Armchair,
+  ClipboardCheck,
+  CreditCard,
   BarChart3,
   BarChart2,
   MapPin,
@@ -15,6 +17,8 @@ import {
   Zap,
   ArrowRight,
   UserPlus,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -28,16 +32,169 @@ import {
   CartesianGrid,
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
-import { LoadingState, PillSelect } from "@/components/ui";
+import { LoadingState, StyledDropdown } from "@/components/ui";
 import DashboardKpiCard from "@/components/DashboardKpiCard";
 import DashboardWelcome from "@/components/DashboardWelcome";
 
-const MONTHS = [
-  { key: 8, label: "Sep" },
-  { key: 9, label: "Oct" },
-  { key: 10, label: "Nov" },
-  { key: 11, label: "Dec" },
-];
+const PAGE_SIZE = 1000;
+
+function toLocalDateString(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function shiftDate(dateString, days) {
+  const date = new Date(`${dateString}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return toLocalDateString(date);
+}
+
+function getRangeBounds(activeRange) {
+  const today = toLocalDateString(new Date());
+  if (activeRange.preset === "all") {
+    return { preset: "all", start: null, endExclusive: null, startDate: null, endDate: today };
+  }
+
+  let startDate;
+  let endDate = today;
+  if (activeRange.preset === "today") {
+    startDate = today;
+  } else if (activeRange.preset === "weekly") {
+    const monday = new Date(`${today}T00:00:00`);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    startDate = toLocalDateString(monday);
+  } else if (activeRange.preset === "monthly") {
+    startDate = `${today.slice(0, 7)}-01`;
+  } else {
+    startDate = activeRange.start;
+    endDate = activeRange.end;
+  }
+
+  const start = new Date(`${startDate}T00:00:00`);
+  const endExclusive = new Date(`${shiftDate(endDate, 1)}T00:00:00`);
+  return {
+    preset: activeRange.preset,
+    start: start.toISOString(),
+    endExclusive: endExclusive.toISOString(),
+    startDate,
+    endDate,
+  };
+}
+
+function applyTimestampRange(query, column, range) {
+  if (range.start) query = query.gte(column, range.start);
+  if (range.endExclusive) query = query.lt(column, range.endExclusive);
+  return query;
+}
+
+function applyDateRange(query, column, range) {
+  if (range.startDate) query = query.gte(column, range.startDate);
+  if (range.endDate && range.preset !== "all") query = query.lte(column, range.endDate);
+  return query;
+}
+
+async function fetchAllRows(makeQuery) {
+  const rows = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await makeQuery().range(offset, offset + PAGE_SIZE - 1);
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Supabase returned an invalid dashboard result.");
+    rows.push(...data);
+    if (data.length < PAGE_SIZE) return rows;
+  }
+}
+
+function getBucketKey(value, granularity) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  if (granularity === "hour") {
+    const hour = String(Math.floor(date.getHours() / 3) * 3).padStart(2, "0");
+    return `${toLocalDateString(date)}T${hour}`;
+  }
+  if (granularity === "day") return toLocalDateString(date);
+  if (granularity === "month") {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  }
+  return String(date.getFullYear());
+}
+
+function formatBucketLabel(key, granularity) {
+  if (granularity === "hour") return `${key.slice(-2)}:00`;
+  if (granularity === "year") return key;
+  const date = new Date(`${key.length === 7 ? `${key}-01` : key}T00:00:00`);
+  return date.toLocaleDateString("en-IN", granularity === "month"
+    ? { month: "short", year: "2-digit" }
+    : { day: "2-digit", month: "short" });
+}
+
+function buildOverviewSeries(circulations, students, range) {
+  const datedRows = [
+    ...circulations.map((row) => row.issued_at),
+    ...students.map((row) => row.created_at),
+  ].filter(Boolean);
+  let startDate = range.startDate;
+  if (!startDate) {
+    const earliest = datedRows
+      .map((value) => toLocalDateString(new Date(value)))
+      .sort()[0];
+    if (earliest) {
+      startDate = earliest;
+    } else {
+      const fallback = new Date(`${range.endDate}T00:00:00`);
+      fallback.setMonth(fallback.getMonth() - 11);
+      startDate = toLocalDateString(fallback);
+    }
+  }
+
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${range.endDate}T00:00:00`);
+  const elapsedDays = Math.max(1, Math.floor((end - start) / 86400000) + 1);
+  const granularity = range.preset === "today"
+    ? "hour"
+    : elapsedDays <= 62
+      ? "day"
+      : elapsedDays <= 1095
+        ? "month"
+        : "year";
+  const keys = [];
+
+  if (granularity === "hour") {
+    for (let hour = 0; hour < 24; hour += 3) {
+      keys.push(`${range.endDate}T${String(hour).padStart(2, "0")}`);
+    }
+  } else if (granularity === "day") {
+    for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+      keys.push(toLocalDateString(date));
+    }
+  } else if (granularity === "month") {
+    const date = new Date(start.getFullYear(), start.getMonth(), 1);
+    while (date <= end) {
+      keys.push(getBucketKey(date, "month"));
+      date.setMonth(date.getMonth() + 1);
+    }
+  } else {
+    for (let year = start.getFullYear(); year <= end.getFullYear(); year += 1) {
+      keys.push(String(year));
+    }
+  }
+
+  const counts = new Map(keys.map((key) => [key, { issued: 0, newMembers: 0 }]));
+  for (const row of circulations) {
+    const key = getBucketKey(row.issued_at, granularity);
+    if (counts.has(key)) counts.get(key).issued += 1;
+  }
+  for (const row of students) {
+    const key = getBucketKey(row.created_at, granularity);
+    if (counts.has(key)) counts.get(key).newMembers += 1;
+  }
+
+  return keys.map((key) => ({
+    month: formatBucketLabel(key, granularity),
+    ...counts.get(key),
+  }));
+}
 
 export default function AdminDashboardPage() {
   const [preset, setPreset] = useState("monthly");
@@ -45,122 +202,192 @@ export default function AdminDashboardPage() {
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [dateRangeError, setDateRangeError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
+  const requestId = useRef(0);
   const [stats, setStats] = useState({
     totalBranches: 0,
-    activeBranches: 0,
     totalStudents: 0,
-    activeStudents: 0,
     totalStaff: 0,
-    activeStaff: 0,
     totalBooks: 0,
-    availableBooks: 0,
+    pendingApprovals: 0,
+    studyHallSeats: 0,
+    occupiedSeats: 0,
+    memberships: 0,
+    netProfit: 0,
+    totalExpenses: 0,
   });
   const [overviewData, setOverviewData] = useState([]);
   const [branchChartData, setBranchChartData] = useState([]);
   const [recentActivities, setRecentActivities] = useState([]);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
 
-  const getDateRange = useCallback(() => {
-    const now = new Date();
-    if (activeRange.preset === "all") {
-      return { start: null, end: null };
-    }
-    let start;
-    let end = new Date(now);
-    if (activeRange.preset === "today") {
-      start = new Date(now);
-    } else if (activeRange.preset === "weekly") {
-      start = new Date(now);
-      start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-    } else if (activeRange.preset === "monthly") {
-      start = new Date(now.getFullYear(), now.getMonth(), 1);
-    } else {
-      start = new Date(`${activeRange.start}T00:00:00`);
-      end = new Date(`${activeRange.end}T00:00:00`);
-    }
-    start.setHours(0, 0, 0, 0);
-    end.setHours(23, 59, 59, 999);
-    return { start: start.toISOString(), end: end.toISOString() };
-  }, [activeRange]);
+  const getDateRange = useCallback(() => getRangeBounds(activeRange), [activeRange]);
 
   const loadDashboard = useCallback(async () => {
+    const currentRequestId = ++requestId.current;
     setLoading(true);
+    setLoadError("");
     const supabase = createClient();
-    const { start, end } = getDateRange();
+    const range = getDateRange();
+    const countCreated = (table, additionalFilter, hasDeletedAt = true) => {
+      let query = supabase.from(table).select("id", { count: "exact", head: true });
+      if (hasDeletedAt) query = query.is("deleted_at", null);
+      if (additionalFilter) query = additionalFilter(query);
+      return applyTimestampRange(query, "created_at", range);
+    };
 
-    const [
-      branchesRes,
-      studentsRes,
-      staffRes,
-      copiesRes,
-      circRes,
-      auditRes,
-      notifRes,
-    ] = await Promise.all([
-      supabase.from("branches").select("id, code, name, is_active").is("deleted_at", null),
-      supabase.from("students").select("id, branch_id, status, created_at").is("deleted_at", null),
-      supabase.from("staff").select("id, employment_status").is("deleted_at", null),
-      supabase.from("book_copies").select("id, branch_id, availability_status").is("deleted_at", null),
-      start && end
-        ? supabase.from("book_circulations").select("id, issued_at").gte("issued_at", start).lte("issued_at", end)
-        : supabase.from("book_circulations").select("id, issued_at"),
-      supabase
-        .from("audit_logs")
-        .select("id, action, table_name, created_at, branches(code), users(full_name)")
-        .order("created_at", { ascending: false })
-        .limit(4),
-      supabase
-        .from("notifications")
-        .select("id, title, message, notification_type, published_at")
-        .order("published_at", { ascending: false })
-        .limit(4),
-    ]);
+    try {
+      const [
+        branchesCountRes,
+        staffCountRes,
+        studentsCountRes,
+        booksCountRes,
+        pendingCountRes,
+        seatsCountRes,
+        occupiedCountRes,
+        membershipsCountRes,
+        activityRes,
+        notificationsRes,
+        branchRows,
+        studentRows,
+        copyRows,
+        circulationRows,
+        paymentRows,
+        expenseRows,
+      ] = await Promise.all([
+        countCreated("branches"),
+        countCreated("staff"),
+        countCreated("students"),
+        countCreated("book_copies"),
+        countCreated("students", (query) => query.eq("status", "pending")),
+        countCreated("seats"),
+        supabase.from("seats").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("current_status", "occupied"),
+        countCreated("memberships", null, false),
+        applyTimestampRange(
+          supabase
+            .from("audit_logs")
+            .select("id, action, table_name, created_at, branches(code), users(full_name)")
+            .order("created_at", { ascending: false })
+            .limit(3),
+          "created_at",
+          range
+        ),
+        applyTimestampRange(
+          supabase
+            .from("notifications")
+            .select("id, title, message, notification_type, published_at")
+            .order("published_at", { ascending: false })
+            .limit(4),
+          "published_at",
+          range
+        ),
+        fetchAllRows(() => supabase.from("branches").select("id, code, name").is("deleted_at", null).order("id")),
+        fetchAllRows(() => applyTimestampRange(
+          supabase.from("students").select("id, branch_id, status, created_at").is("deleted_at", null).order("id"),
+          "created_at",
+          range
+        )),
+        fetchAllRows(() => applyTimestampRange(
+          supabase.from("book_copies").select("id, branch_id, created_at").is("deleted_at", null).order("id"),
+          "created_at",
+          range
+        )),
+        fetchAllRows(() => applyTimestampRange(
+          supabase.from("book_circulations").select("id, issued_at").order("id"),
+          "issued_at",
+          range
+        )),
+        fetchAllRows(() => applyTimestampRange(
+          supabase.from("payments").select("id, amount, paid_at").eq("status", "completed").order("id"),
+          "paid_at",
+          range
+        )),
+        fetchAllRows(() => applyDateRange(
+          supabase.from("expenses").select("id, amount, expense_date").order("id"),
+          "expense_date",
+          range
+        )),
+      ]);
 
-    const branches = branchesRes.data ?? [];
-    const students = studentsRes.data ?? [];
-    const staff = staffRes.data ?? [];
-    const copies = copiesRes.data ?? [];
-    const circulations = circRes.data ?? [];
+      const failedQuery = [
+        branchesCountRes,
+        staffCountRes,
+        studentsCountRes,
+        booksCountRes,
+        pendingCountRes,
+        seatsCountRes,
+        occupiedCountRes,
+        membershipsCountRes,
+        activityRes,
+        notificationsRes,
+      ].find((result) => result.error);
+      if (failedQuery) throw failedQuery.error;
+      const countResults = [
+        branchesCountRes,
+        staffCountRes,
+        studentsCountRes,
+        booksCountRes,
+        pendingCountRes,
+        seatsCountRes,
+        occupiedCountRes,
+        membershipsCountRes,
+      ];
+      if (countResults.some((result) => !Number.isInteger(result.count))) {
+        throw new Error("Supabase did not return all dashboard counts.");
+      }
+      if (!Array.isArray(activityRes.data) || !Array.isArray(notificationsRes.data)) {
+        throw new Error("Supabase returned invalid activity or event data.");
+      }
+      if (currentRequestId !== requestId.current) return;
 
-    setStats({
-      totalBranches: branches.length,
-      activeBranches: branches.filter((b) => b.is_active !== false).length,
-      totalStudents: students.length,
-      activeStudents: students.filter((s) => s.status === "approved").length,
-      totalStaff: staff.length,
-      activeStaff: staff.filter((s) => s.employment_status === "active").length,
-      totalBooks: copies.length,
-      availableBooks: copies.filter((c) => c.availability_status === "available").length,
-    });
+      const totalIncome = paymentRows.reduce((total, payment) => total + Number(payment.amount), 0);
+      const totalExpenses = expenseRows.reduce((total, expense) => total + Number(expense.amount), 0);
+      setStats({
+        totalBranches: branchesCountRes.count,
+        totalStaff: staffCountRes.count,
+        totalStudents: studentsCountRes.count,
+        totalBooks: booksCountRes.count,
+        pendingApprovals: pendingCountRes.count,
+        studyHallSeats: seatsCountRes.count,
+        occupiedSeats: occupiedCountRes.count,
+        memberships: membershipsCountRes.count,
+        netProfit: totalIncome - totalExpenses,
+        totalExpenses,
+      });
 
-    const monthlySeries = MONTHS.map(({ key, label }) => ({
-      month: label,
-      issued: circulations.filter((c) => {
-        if (!c.issued_at) return false;
-        return new Date(c.issued_at).getMonth() === key;
-      }).length,
-      newMembers: students.filter((s) => {
-        if (!s.created_at) return false;
-        return new Date(s.created_at).getMonth() === key;
-      }).length,
-    }));
-    setOverviewData(monthlySeries);
-
-    const branchSeries = branches.map((b) => ({
-      name: b.name || b.code,
-      students: students.filter((s) => s.branch_id === b.id && s.status === "approved").length,
-      books: copies.filter((c) => c.branch_id === b.id).length,
-    }));
-    setBranchChartData(branchSeries);
-
-    setRecentActivities(auditRes.data ?? []);
-    setUpcomingEvents(notifRes.data ?? []);
-    setLoading(false);
+      setOverviewData(buildOverviewSeries(circulationRows, studentRows, range));
+      const studentsByBranch = new Map();
+      const booksByBranch = new Map();
+      for (const student of studentRows) {
+        if (student.status === "approved") {
+          studentsByBranch.set(student.branch_id, (studentsByBranch.get(student.branch_id) ?? 0) + 1);
+        }
+      }
+      for (const copy of copyRows) {
+        booksByBranch.set(copy.branch_id, (booksByBranch.get(copy.branch_id) ?? 0) + 1);
+      }
+      setBranchChartData(branchRows.map((branch) => ({
+        name: branch.name || branch.code,
+        students: studentsByBranch.get(branch.id) ?? 0,
+        books: booksByBranch.get(branch.id) ?? 0,
+      })));
+      setRecentActivities(activityRes.data);
+      setUpcomingEvents(notificationsRes.data);
+    } catch (error) {
+      if (currentRequestId === requestId.current) {
+        setLoadError(error?.message ?? "Could not load dashboard data.");
+      }
+    } finally {
+      if (currentRequestId === requestId.current) setLoading(false);
+    }
   }, [getDateRange]);
 
   useEffect(() => {
     loadDashboard();
+    return () => {
+      requestId.current += 1;
+    };
   }, [loadDashboard]);
 
   const handlePresetChange = (nextPreset) => {
@@ -186,21 +413,22 @@ export default function AdminDashboardPage() {
     <div className="mx-auto w-full max-w-[1440px] space-y-5">
       <DashboardWelcome
         title="Dashboard"
-        subtitle="Welcome back! Here's what's happening in your library today."
         actions={
           <div className="flex flex-wrap items-end gap-2">
-            <PillSelect
-              id="dashboard-date-range"
+            <StyledDropdown
+              label="Dashboard date range"
               value={preset}
-              onChange={(event) => handlePresetChange(event.target.value)}
-              className="rounded-xl border border-[#E5EEEE] bg-white px-3.5 py-2 text-xs font-semibold text-[#101828] shadow-xs outline-none focus:border-[#005F5B] dark:border-[#1E3534] dark:bg-[#112222] dark:text-white"
-            >
-              <option value="today">Today</option>
-              <option value="weekly">This Week</option>
-              <option value="monthly">This Month</option>
-              <option value="all">All Time</option>
-              <option value="custom">Custom Range</option>
-            </PillSelect>
+              onChange={handlePresetChange}
+              className="w-[150px] shrink-0"
+              triggerClassName="!min-h-9 rounded-xl border-[#E5EEEE] bg-white px-3 py-2 text-xs font-semibold text-[#101828] shadow-xs dark:border-[#1E3534] dark:bg-[#112222] dark:text-white"
+              options={[
+                { value: "today", label: "Today" },
+                { value: "weekly", label: "This Week" },
+                { value: "monthly", label: "This Month" },
+                { value: "all", label: "All Time" },
+                { value: "custom", label: "Custom Range" },
+              ]}
+            />
             {preset === "custom" && (
               <>
                 <input
@@ -239,42 +467,87 @@ export default function AdminDashboardPage() {
         </p>
       )}
 
-      {loading ? (
-        <LoadingState label="Loading live metrics from Supabase..." />
-      ) : (
+      {loadError && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          Dashboard data could not be loaded: {loadError}
+        </p>
+      )}
+
+      {loading ? <LoadingState label="Loading live metrics from Supabase..." /> : loadError ? null : (
         <>
-          {/* 4 Statistics Cards */}
           <section
             aria-label="Library statistics"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
           >
-            <DashboardKpiCard
-              title="Total Books"
-              value={stats.totalBooks.toLocaleString("en-IN")}
-              subtitle={`↑ ${stats.availableBooks} available copies`}
-              icon={BookOpen}
-              tone="teal"
-            />
-            <DashboardKpiCard
-              title="Total Students"
-              value={stats.totalStudents.toLocaleString("en-IN")}
-              subtitle={`↑ ${stats.activeStudents} active students`}
-              icon={GraduationCap}
-              tone="mint"
-            />
             <DashboardKpiCard
               title="Total Branches"
               value={stats.totalBranches.toLocaleString("en-IN")}
-              subtitle={`↑ ${stats.activeBranches} active branches`}
               icon={Building2}
-              tone="blue"
+              tone="teal"
+              href="/admin/branches?tab=branches"
             />
             <DashboardKpiCard
               title="Total Staff"
               value={stats.totalStaff.toLocaleString("en-IN")}
-              subtitle={`↑ ${stats.activeStaff} active staff`}
               icon={Users}
+              tone="mint"
+              href="/admin/branches?tab=staff"
+            />
+            <DashboardKpiCard
+              title="Total Students"
+              value={stats.totalStudents.toLocaleString("en-IN")}
+              icon={GraduationCap}
+              tone="blue"
+              href="/admin/students"
+            />
+            <DashboardKpiCard
+              title="Total Books"
+              value={stats.totalBooks.toLocaleString("en-IN")}
+              icon={BookOpen}
               tone="violet"
+              href="/admin/books"
+            />
+            <DashboardKpiCard
+              title="Pending Approvals"
+              value={stats.pendingApprovals.toLocaleString("en-IN")}
+              icon={ClipboardCheck}
+              tone="amber"
+              href="/admin/students?status=pending"
+            />
+            <DashboardKpiCard
+              title="Study Hall Seats"
+              value={stats.studyHallSeats.toLocaleString("en-IN")}
+              icon={Armchair}
+              tone="teal"
+              href="/admin/study-halls"
+            />
+            <DashboardKpiCard
+              title="Occupied Seats"
+              value={stats.occupiedSeats.toLocaleString("en-IN")}
+              icon={Users}
+              tone="rose"
+              href="/admin/study-halls?status=occupied"
+            />
+            <DashboardKpiCard
+              title="Memberships"
+              value={stats.memberships.toLocaleString("en-IN")}
+              icon={CreditCard}
+              tone="blue"
+              href="/admin/memberships"
+            />
+            <DashboardKpiCard
+              title="Net Profit"
+              value={`₹${stats.netProfit.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}
+              icon={TrendingUp}
+              tone="mint"
+              href="/admin/finance"
+            />
+            <DashboardKpiCard
+              title="Total Expenses"
+              value={`₹${stats.totalExpenses.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}
+              icon={TrendingDown}
+              tone="rose"
+              href="/admin/finance?tab=expenses"
             />
           </section>
 

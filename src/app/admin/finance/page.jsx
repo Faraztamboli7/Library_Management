@@ -55,6 +55,12 @@ export default function FinancePage() {
     useEffect(() => {
         loadData();
     }, [loadData]);
+    useEffect(() => {
+        const requestedTab = new URLSearchParams(window.location.search).get("tab");
+        if (["payments", "expenses", "transactions", "pending", "refunds"].includes(requestedTab)) {
+            setTab(requestedTab);
+        }
+    }, []);
     const addPayment = async (e) => {
         e.preventDefault();
         const supabase = createClient();

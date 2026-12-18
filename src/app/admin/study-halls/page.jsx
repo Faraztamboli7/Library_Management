@@ -14,6 +14,7 @@ export default function StudyHallsPage() {
     const [loading, setLoading] = useState(true);
     const [branchFilter, setBranchFilter] = useState("all");
     const [hallFilter, setHallFilter] = useState("all");
+    const [seatStatusFilter, setSeatStatusFilter] = useState("all");
     const [selectedSeat, setSelectedSeat] = useState(null);
     const loadData = useCallback(async () => {
         setLoading(true);
@@ -41,6 +42,10 @@ export default function StudyHallsPage() {
         setAllocations(alRes.data ?? []);
         setAttendance(attRes.data ?? []);
         setLoading(false);
+    }, []);
+    useEffect(() => {
+        const requestedStatus = new URLSearchParams(window.location.search).get("status");
+        if (requestedStatus === "occupied") setSeatStatusFilter("occupied");
     }, []);
     useEffect(() => {
         loadData();
@@ -93,6 +98,13 @@ export default function StudyHallsPage() {
     const availableSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "available").length;
     const occupiedSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "occupied").length;
     const maintenanceSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "maintenance").length;
+    const mapSeats = seatStatusFilter === "occupied"
+        ? filteredSeats.filter((seat) => getSeatVisualState(seat) === "occupied")
+        : filteredSeats;
+    const mapHallIds = new Set(mapSeats.map((seat) => seat.study_hall_id));
+    const mapHalls = seatStatusFilter === "occupied"
+        ? filteredHalls.filter((hall) => mapHallIds.has(hall.id))
+        : filteredHalls;
     const selectedAlloc = selectedSeat ? allocations.find((a) => a.seat_id === selectedSeat.id) : null;
     const selectedCheckIn = selectedSeat ? attendance.find((a) => a.seat_id === selectedSeat.id) : null;
     const pillClass = (selected) => `shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6b57] ${
@@ -131,7 +143,17 @@ export default function StudyHallsPage() {
       </section>
 
       <section aria-label="Study hall selection" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">
-        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Study Halls</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Study Halls</h2>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter seats by occupancy">
+            <button type="button" aria-pressed={seatStatusFilter === "all"} onClick={() => { setSeatStatusFilter("all"); setSelectedSeat(null); }} className={pillClass(seatStatusFilter === "all")}>
+              All Seats
+            </button>
+            <button type="button" aria-pressed={seatStatusFilter === "occupied"} onClick={() => { setSeatStatusFilter("occupied"); setSelectedSeat(null); }} className={pillClass(seatStatusFilter === "occupied")}>
+              Occupied Seats ({occupiedSeatCount})
+            </button>
+          </div>
+        </div>
         <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pt-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button type="button" aria-pressed={hallFilter === "all"} onClick={() => setHallFilter("all")} className={pillClass(hallFilter === "all")}>
             All Halls <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${hallFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{relevantHalls.length}</span>
@@ -148,12 +170,14 @@ export default function StudyHallsPage() {
         <LoadingState />
       ) : filteredHalls.length === 0 ? (
         <EmptyState title="No study halls found" description={relevantHalls.length === 0 ? "There are no study halls for the selected branch." : "No study halls match the current selection."} />
+      ) : seatStatusFilter === "occupied" && mapHalls.length === 0 ? (
+        <EmptyState title="No occupied seats found" description="No currently occupied seats match the selected branch and study hall." />
       ) : (
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.9fr)]">
           <div className="min-w-0">
             <SeatFloorMap
-              halls={filteredHalls}
-              seats={seats}
+              halls={mapHalls}
+              seats={mapSeats}
               getVisualState={getSeatVisualState}
               selectedSeatId={selectedSeat?.id}
               onSeatSelect={(seat, visualState) => setSelectedSeat({ ...seat, visualState })}

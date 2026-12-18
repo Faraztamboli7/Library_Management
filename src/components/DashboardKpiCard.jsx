@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 
 const TONES = {
   teal: "bg-[#E6F4F2] text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]",
@@ -9,9 +10,9 @@ const TONES = {
   violet: "bg-[#E6F4F2] text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]",
 };
 
-export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, tone = "teal", valueClassName = "", valueWeightClassName = "font-bold" }) {
-  return (
-    <article className="dashboard-kpi-card relative flex min-w-0 items-center gap-4 overflow-hidden rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-6px_rgba(0,63,61,0.12)] dark:border-[#1E3534] dark:bg-[#112222]">
+export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, tone = "teal", valueClassName = "", valueWeightClassName = "font-bold", href }) {
+  const content = (
+    <>
       {/* Subtle decorative teal wave in bottom-right corner */}
       <svg
         aria-hidden="true"
@@ -24,11 +25,13 @@ export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, t
       </svg>
 
       <span
-        className={`relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
+        className={`relative z-10 flex shrink-0 items-center justify-center rounded-full ${
+          href ? "h-12 w-12" : "h-14 w-14"
+        } ${
           TONES[tone] ?? TONES.teal
         }`}
       >
-        <Icon className="h-6 w-6" strokeWidth={2} />
+        <Icon className={href ? "h-5 w-5" : "h-6 w-6"} strokeWidth={2} />
       </span>
 
       <div className="relative z-10 min-w-0">
@@ -44,6 +47,20 @@ export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, t
           </p>
         )}
       </div>
-    </article>
+    </>
   );
+
+  const className = `dashboard-kpi-card relative flex min-w-0 items-center gap-4 overflow-hidden rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-6px_rgba(0,63,61,0.12)] dark:border-[#1E3534] dark:bg-[#112222] ${
+    href ? "h-full min-h-[124px] !p-4 cursor-pointer hover:border-[#B7D8D2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005F5B]" : ""
+  }`;
+
+  if (href) {
+    return (
+      <Link href={href} aria-label={`${title}: ${value}. Open ${title}`} className={className}>
+        {content}
+      </Link>
+    );
+  }
+
+  return <article className={className}>{content}</article>;
 }

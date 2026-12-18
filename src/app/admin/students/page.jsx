@@ -39,6 +39,12 @@ export default function StudentsPage() {
     useEffect(() => {
         loadData();
     }, [loadData]);
+    useEffect(() => {
+        const requestedStatus = new URLSearchParams(window.location.search).get("status");
+        if (["all", "approved", "pending", "rejected"].includes(requestedStatus)) {
+            setStatusFilter(requestedStatus);
+        }
+    }, []);
     const openProfile = async (s) => {
         const requestId = ++profileRequestId.current;
         setSelectedStudent(s);

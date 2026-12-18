@@ -353,6 +353,12 @@ export default function BranchesPage() {
         loadBranches();
     }, [loadBranches]);
     useEffect(() => {
+        const requestedTab = new URLSearchParams(window.location.search).get("tab");
+        if (requestedTab === "branches" || requestedTab === "staff") {
+            setActiveTab(requestedTab);
+        }
+    }, []);
+    useEffect(() => {
         if (!saveNotice) return undefined;
         const timeoutId = window.setTimeout(() => setSaveNotice(""), 4000);
         return () => window.clearTimeout(timeoutId);

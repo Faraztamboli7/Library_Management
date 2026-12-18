@@ -30,6 +30,11 @@ export default function StaffPaymentsPage() {
             return;
         setLoading(true);
         const supabase = createClient();
+        try {
+            await supabase.rpc("sync_overdue_book_fines", { p_branch_id: branchId, p_student_id: null });
+        } catch {
+            // Ignore if migration 025 has not been applied yet
+        }
         const [pRes, fRes, sRes, mRes] = await Promise.all([
             supabase.from("payments").select("*, students(enrollment_no, users(full_name)), payment_methods(name)").eq("branch_id", branchId).order("paid_at", { ascending: false }),
             supabase.from("book_fines").select("*, students(enrollment_no, users(full_name))").eq("branch_id", branchId).eq("status", "unpaid"),

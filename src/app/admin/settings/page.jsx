@@ -91,7 +91,7 @@ export default function SettingsPage() {
                 }} className="w-full rounded border border-slate-300 px-2.5 py-1.5"/>
                 </div>
                 <div>
-                  <label className="mb-1 block text-slate-500">Loan Duration (Days)</label>
+                  <label className="mb-1 block text-slate-500">Borrowing Period (Days)</label>
                   <input type="number" value={bs.loan_duration_days} onChange={(e) => {
                     const copy = [...branchSettings];
                     copy[idx].loan_duration_days = e.target.value;

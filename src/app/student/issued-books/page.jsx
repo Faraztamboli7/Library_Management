@@ -16,6 +16,11 @@ export default function StudentIssuedBooksPage() {
     if (!ctx?.studentId) return;
     setLoading(true);
     const supabase = createClient();
+    try {
+      await supabase.rpc("sync_overdue_book_fines", { p_branch_id: null, p_student_id: ctx.studentId });
+    } catch {
+      // Ignore if migration 025 has not been applied yet
+    }
     const [cRes, rRes, fRes] = await Promise.all([
       supabase.from("book_circulations").select("*, book_copies(barcode, books(title, isbn))").eq("student_id", ctx.studentId).order("issued_at", { ascending: false }),
       supabase.from("book_reservations").select("*, books(title)").eq("student_id", ctx.studentId).order("reserved_at", { ascending: false }),

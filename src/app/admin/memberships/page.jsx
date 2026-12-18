@@ -369,7 +369,7 @@ export default function MembershipsPage() {
               <input value={planForm.book_limit} onChange={(e) => setPlanForm({ ...planForm, book_limit: e.target.value })} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"/>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Loan Days</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">Borrowing Days</label>
               <input value={planForm.loan_days} onChange={(e) => setPlanForm({ ...planForm, loan_days: e.target.value })} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"/>
             </div>
             <div>

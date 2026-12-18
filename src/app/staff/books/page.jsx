@@ -15,7 +15,7 @@ export default function StaffBooksPage() {
     const [purchases, setPurchases] = useState([]);
     const [reservations, setReservations] = useState([]);
     const [students, setStudents] = useState([]);
-    const [dailyFine, setDailyFine] = useState(10);
+    const [dailyFine, setDailyFine] = useState(200);
     const [loanDays, setLoanDays] = useState(14);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
@@ -37,6 +37,11 @@ export default function StaffBooksPage() {
             return;
         setLoading(true);
         const supabase = createClient();
+        try {
+            await supabase.rpc("sync_overdue_book_fines", { p_branch_id: branchId, p_student_id: null });
+        } catch {
+            // Ignore if migration 025 has not been applied yet
+        }
         const [cpRes, bkRes, ciRes, puRes, reRes, stRes, bsRes] = await Promise.all([
             supabase.from("book_copies").select("*, books(id, title, isbn, authors(name))").eq("branch_id", branchId).is("deleted_at", null).order("created_at", { ascending: false }),
             supabase.from("books").select("id, title, isbn").is("deleted_at", null).order("title"),
@@ -54,7 +59,7 @@ export default function StaffBooksPage() {
         setReservations(reRes.data ?? []);
         setStudents(stRes.data ?? []);
         const lDays = bsRes.data?.loan_duration_days ?? 14;
-        setDailyFine(Number(bsRes.data?.daily_fine_amount ?? 10));
+        setDailyFine(Number(bsRes.data?.daily_fine_amount ?? 200));
         setLoanDays(lDays);
         const due = new Date();
         due.setDate(due.getDate() + lDays);
@@ -237,7 +242,7 @@ export default function StaffBooksPage() {
         });
     };
     return (<div className="space-y-4">
-      <PageHeader title="Branch Book Operations" description={`Manage inventory, purchases, issues & returns with automatic ₹${dailyFine}/day overdue fine (${loanDays}d loan)`} actions={<div className="flex flex-wrap gap-2">
+      <PageHeader title="Branch Book Operations" description={`Manage inventory, purchases, issues & returns with automatic ₹${dailyFine}/day overdue fine (${loanDays}d borrowing period)`} actions={<div className="flex flex-wrap gap-2">
             <button onClick={() => setShowPurchase(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               <ShoppingCart className="h-3.5 w-3.5"/> Record Purchase
             </button>
@@ -468,7 +473,7 @@ export default function StaffBooksPage() {
                   <option value="lost">Lost — keep out of circulation</option>
                 </PillSelect>
                 {(returnCondition === "damaged" || returnCondition === "lost") && (
-                  <p className="mt-1.5 text-xs text-amber-700">This copy will be marked unavailable and won’t be offered for another loan.</p>
+                  <p className="mt-1.5 text-xs text-amber-700">This copy will be marked unavailable and won’t be offered for another issue.</p>
                 )}
               </div>
               <div className="rounded-lg border border-slate-200 p-3 text-xs">

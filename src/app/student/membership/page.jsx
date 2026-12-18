@@ -6,13 +6,17 @@ import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { exportToPDF } from "@/lib/export";
 import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import { startRazorpayCheckout } from "@/lib/razorpay-client";
+import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 
 export default function StudentMembershipPage() {
-  const { ctx } = useStudentContext();
+  const { ctx, refreshCtx } = useStudentContext();
   const [plans, setPlans] = useState([]);
   const [memberships, setMemberships] = useState([]);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [payingId, setPayingId] = useState(null);
+  const [receipt, setReceipt] = useState(null);
   const [msg, setMsg] = useState("");
 
   const loadData = useCallback(async () => {
@@ -34,17 +38,34 @@ export default function StudentMembershipPage() {
     loadData();
   }, [loadData]);
 
-  const purchasePlan = async () => {
+  const startPlanPayment = async (planId, action, busyKey) => {
     setMsg("");
     if (ctx.status !== "approved") {
-      setMsg("Your registration must be approved by Owner/Admin before purchasing a membership.");
+      setMsg("Your registration must be approved before purchasing a membership.");
       return;
     }
-    setMsg("Online payments are not configured. Contact branch staff to purchase this plan.");
+    setPayingId(busyKey);
+    await startRazorpayCheckout({
+      paymentFor: "membership",
+      referenceId: planId,
+      action,
+      onSuccess: async (confirmedReceipt) => {
+        setReceipt(confirmedReceipt);
+        await loadData();
+        refreshCtx?.();
+      },
+      onError: (errMsg) => setMsg(errMsg),
+    });
+    setPayingId(null);
   };
 
-  const renewCurrent = async () => {
-    setMsg("Online payments are not configured. Contact branch staff to renew your membership.");
+  const purchasePlan = (plan) => startPlanPayment(plan.id, "purchase", plan.id);
+  const renewCurrent = (membership) => {
+    if (!membership?.plan_id) {
+      setMsg("Could not identify the current plan to renew.");
+      return;
+    }
+    startPlanPayment(membership.plan_id, "renew", membership.id);
   };
 
   const downloadReceipt = (m) => {
@@ -60,7 +81,7 @@ export default function StudentMembershipPage() {
     <div className="space-y-6">
       <PageHeader
         title="My Membership & Plans"
-        description="Compare plans and view membership history. Contact branch staff for purchases and renewals."
+        description="Compare plans, pay securely via Razorpay UPI/QR or card, and download receipts."
       />
 
       {msg && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800">{msg}</div>}
@@ -81,8 +102,8 @@ export default function StudentMembershipPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge status={m.status} />
-                    <button onClick={renewCurrent} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-700 hover:bg-emerald-100">
-                      Renew
+                    <button onClick={() => renewCurrent(m)} disabled={payingId === m.id} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50">
+                      {payingId === m.id ? "Processing..." : "Renew"}
                     </button>
                     <button onClick={() => downloadReceipt(m)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50">
                       <Printer className="h-3.5 w-3.5" /> Receipt
@@ -115,10 +136,11 @@ export default function StudentMembershipPage() {
                     </ul>
                   </div>
                   <button
-                    onClick={purchasePlan}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#005F5B] py-2 text-xs font-semibold text-white hover:bg-[#004A47]"
+                    onClick={() => purchasePlan(p)}
+                    disabled={payingId === p.id}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#005F5B] py-2 text-xs font-semibold text-white hover:bg-[#004A47] disabled:opacity-50"
                   >
-                    <CreditCard className="h-3.5 w-3.5" /> Purchase Plan
+                    <CreditCard className="h-3.5 w-3.5" /> {payingId === p.id ? "Opening Razorpay..." : "Pay & Subscribe"}
                   </button>
                 </div>
               ))}
@@ -141,6 +163,12 @@ export default function StudentMembershipPage() {
           )}
         </>
       )}
+
+      <PaymentSuccessModal
+        receipt={receipt}
+        studentName={ctx?.fullName}
+        onClose={() => setReceipt(null)}
+      />
     </div>
   );
 }

@@ -5,12 +5,16 @@ import { Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import { startRazorpayCheckout } from "@/lib/razorpay-client";
+import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 
 export default function StudentLockerPage() {
   const { ctx } = useStudentContext();
   const [lockers, setLockers] = useState([]);
   const [myAllocations, setMyAllocations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [payingLockerId, setPayingLockerId] = useState(null);
+  const [receipt, setReceipt] = useState(null);
   const [msg, setMsg] = useState("");
 
   const loadData = useCallback(async () => {
@@ -31,19 +35,19 @@ export default function StudentLockerPage() {
   }, [loadData]);
 
   const requestLocker = async (locker) => {
-    const supabase = createClient();
-    const start = new Date().toISOString().slice(0, 10);
-    const end = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-    await supabase.from("locker_allocations").insert({
-      branch_id: ctx.branchId,
-      locker_id: locker.id,
-      student_id: ctx.studentId,
-      start_date: start,
-      end_date: end,
-      status: "active",
+    setMsg("");
+    setPayingLockerId(locker.id);
+    await startRazorpayCheckout({
+      paymentFor: "locker",
+      referenceId: locker.id,
+      onSuccess: async (confirmedReceipt) => {
+        setReceipt(confirmedReceipt);
+        setMsg(`Locker ${locker.locker_number} booked! Contact your Librarian for key handover.`);
+        await loadData();
+      },
+      onError: (errMsg) => setMsg(errMsg),
     });
-    setMsg(`Requested Locker ${locker.locker_number} (₹${locker.monthly_fee}/mo). Contact your Librarian for key handover.`);
-    loadData();
+    setPayingLockerId(null);
   };
 
   return (
@@ -64,8 +68,8 @@ export default function StudentLockerPage() {
                   </div>
                   <p className="mt-1 text-slate-500">{l.size} · ₹{l.monthly_fee}/mo</p>
                   {l.status === "available" && (
-                    <button onClick={() => requestLocker(l)} className="mt-2 w-full rounded bg-[#005F5B] py-1 font-semibold text-white hover:bg-[#004A47]">
-                      Request
+                    <button onClick={() => requestLocker(l)} disabled={payingLockerId === l.id} className="mt-2 w-full rounded bg-[#005F5B] py-1 font-semibold text-white hover:bg-[#004A47] disabled:opacity-50">
+                      {payingLockerId === l.id ? "Opening Razorpay..." : `Pay ₹${l.monthly_fee} & Book`}
                     </button>
                   )}
                 </div>
@@ -87,6 +91,12 @@ export default function StudentLockerPage() {
           </div>
         </div>
       )}
+
+      <PaymentSuccessModal
+        receipt={receipt}
+        studentName={ctx?.fullName}
+        onClose={() => setReceipt(null)}
+      />
     </div>
   );
 }

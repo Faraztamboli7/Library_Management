@@ -6,12 +6,16 @@ import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { exportToPDF } from "@/lib/export";
 import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
+import { startRazorpayCheckout } from "@/lib/razorpay-client";
+import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 
 export default function StudentPaymentsPage() {
   const { ctx } = useStudentContext();
   const [payments, setPayments] = useState([]);
   const [fines, setFines] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [payingFineId, setPayingFineId] = useState(null);
+  const [receipt, setReceipt] = useState(null);
   const [msg, setMsg] = useState("");
 
   const loadData = useCallback(async () => {
@@ -31,8 +35,19 @@ export default function StudentPaymentsPage() {
     loadData();
   }, [loadData]);
 
-  const payFine = () => {
-    setMsg("Online payments are not configured. Contact branch staff to pay this fine.");
+  const payFine = async (fine) => {
+    setMsg("");
+    setPayingFineId(fine.id);
+    await startRazorpayCheckout({
+      paymentFor: "book_fine",
+      referenceId: fine.id,
+      onSuccess: async (confirmedReceipt) => {
+        setReceipt(confirmedReceipt);
+        await loadData();
+      },
+      onError: (errMsg) => setMsg(errMsg),
+    });
+    setPayingFineId(null);
   };
 
   const downloadReceipt = (p) => {
@@ -48,7 +63,7 @@ export default function StudentPaymentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Payments & Receipts"
-        description="View payment history and receipts. Contact branch staff to pay pending fines."
+        description="Pay pending book fines online via Razorpay UPI/QR or card, and download receipts."
       />
 
       {msg && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800">{msg}</div>}
@@ -59,7 +74,9 @@ export default function StudentPaymentsPage() {
           {fines.map((f) => (
             <div key={f.id} className="flex items-center justify-between rounded bg-white p-3 text-xs">
               <span className="capitalize">{f.fine_reason} fine — <strong>₹{f.amount}</strong></span>
-              <button onClick={payFine} className="rounded bg-indigo-600 px-3 py-1 font-semibold text-white">Payment unavailable</button>
+              <button onClick={() => payFine(f)} disabled={payingFineId === f.id} className="rounded bg-[#0B3D33] px-3 py-1.5 font-semibold text-white hover:bg-[#125548] disabled:opacity-50">
+                {payingFineId === f.id ? "Opening Razorpay..." : `Pay ₹${f.amount}`}
+              </button>
             </div>
           ))}
         </div>
@@ -99,6 +116,12 @@ export default function StudentPaymentsPage() {
           </table>
         </div>
       )}
+
+      <PaymentSuccessModal
+        receipt={receipt}
+        studentName={ctx?.fullName}
+        onClose={() => setReceipt(null)}
+      />
     </div>
   );
 }

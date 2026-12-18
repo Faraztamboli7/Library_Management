@@ -7,8 +7,6 @@ import {
   Users,
   BookOpen,
   Armchair,
-  ClipboardCheck,
-  CreditCard,
   BarChart3,
   BarChart2,
   MapPin,
@@ -199,6 +197,8 @@ function buildOverviewSeries(circulations, students, range) {
 export default function AdminDashboardPage() {
   const [preset, setPreset] = useState("monthly");
   const [activeRange, setActiveRange] = useState({ preset: "monthly" });
+  const [selectedBranchId, setSelectedBranchId] = useState("all");
+  const [branches, setBranches] = useState([]);
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [dateRangeError, setDateRangeError] = useState("");
@@ -207,13 +207,11 @@ export default function AdminDashboardPage() {
   const requestId = useRef(0);
   const [stats, setStats] = useState({
     totalBranches: 0,
-    totalStudents: 0,
     totalStaff: 0,
+    totalStudents: 0,
     totalBooks: 0,
-    pendingApprovals: 0,
     studyHallSeats: 0,
     occupiedSeats: 0,
-    memberships: 0,
     netProfit: 0,
     totalExpenses: 0,
   });
@@ -230,84 +228,131 @@ export default function AdminDashboardPage() {
     setLoadError("");
     const supabase = createClient();
     const range = getDateRange();
+    const selectedBranchIdForQuery = selectedBranchId;
     const countCreated = (table, additionalFilter, hasDeletedAt = true) => {
       let query = supabase.from(table).select("id", { count: "exact", head: true });
       if (hasDeletedAt) query = query.is("deleted_at", null);
       if (additionalFilter) query = additionalFilter(query);
+      if (selectedBranchIdForQuery !== "all") {
+        const branchColumn = {
+          branches: "id",
+          staff: "primary_branch_id",
+          students: "branch_id",
+          book_copies: "branch_id",
+          seats: "branch_id",
+        }[table];
+        if (branchColumn) query = query.eq(branchColumn, selectedBranchIdForQuery);
+      }
       return applyTimestampRange(query, "created_at", range);
     };
 
     try {
+      const { data: branchRows, error: branchError } = await supabase
+        .from("branches")
+        .select("id, code, name")
+        .is("deleted_at", null)
+        .order("id");
+      if (branchError) throw branchError;
+      if (!Array.isArray(branchRows)) throw new Error("Supabase returned invalid branch data.");
+      if (currentRequestId !== requestId.current) return;
+      setBranches(branchRows);
+
+      const selectedBranchExists = branchRows.some((branch) => branch.id === selectedBranchIdForQuery);
+      if (selectedBranchIdForQuery !== "all" && !selectedBranchExists) {
+        setSelectedBranchId("all");
+        return;
+      }
+      const scopeBranch = (query, column = "branch_id") => (
+        selectedBranchIdForQuery === "all" ? query : query.eq(column, selectedBranchIdForQuery)
+      );
+      const scopedTimestampRows = (table, columns, timestampColumn, branchColumn = "branch_id") =>
+        fetchAllRows(() => applyTimestampRange(
+          scopeBranch(supabase.from(table).select(columns).order("id"), branchColumn),
+          timestampColumn,
+          range
+        ));
+      const scopedDateRows = (table, columns, dateColumn) =>
+        fetchAllRows(() => applyDateRange(
+          scopeBranch(supabase.from(table).select(columns).order("id")),
+          dateColumn,
+          range
+        ));
+
       const [
         branchesCountRes,
         staffCountRes,
         studentsCountRes,
         booksCountRes,
-        pendingCountRes,
         seatsCountRes,
         occupiedCountRes,
-        membershipsCountRes,
         activityRes,
         notificationsRes,
-        branchRows,
         studentRows,
         copyRows,
+        staffRows,
+        staffAssignmentRows,
         circulationRows,
         paymentRows,
         expenseRows,
       ] = await Promise.all([
-        countCreated("branches"),
+        selectedBranchIdForQuery === "all"
+          ? countCreated("branches")
+          : Promise.resolve({ count: 1, error: null }),
         countCreated("staff"),
         countCreated("students"),
         countCreated("book_copies"),
-        countCreated("students", (query) => query.eq("status", "pending")),
         countCreated("seats"),
-        supabase.from("seats").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("current_status", "occupied"),
-        countCreated("memberships", null, false),
+        scopeBranch(supabase.from("seats").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("current_status", "occupied")),
         applyTimestampRange(
-          supabase
+          scopeBranch(supabase
             .from("audit_logs")
             .select("id, action, table_name, created_at, branches(code), users(full_name)")
             .order("created_at", { ascending: false })
-            .limit(3),
+            .limit(3)),
           "created_at",
           range
         ),
         applyTimestampRange(
-          supabase
+          (selectedBranchIdForQuery === "all"
+            ? supabase
             .from("notifications")
             .select("id, title, message, notification_type, published_at")
             .order("published_at", { ascending: false })
-            .limit(4),
+            .limit(4)
+            : supabase
+              .from("notifications")
+              .select("id, title, message, notification_type, published_at")
+              .or(`branch_id.is.null,branch_id.eq.${selectedBranchIdForQuery}`)
+              .order("published_at", { ascending: false })
+              .limit(4)),
           "published_at",
           range
         ),
-        fetchAllRows(() => supabase.from("branches").select("id, code, name").is("deleted_at", null).order("id")),
+        scopedTimestampRows("students", "id, branch_id, status, created_at", "created_at"),
+        scopedTimestampRows("book_copies", "id, branch_id, created_at", "created_at"),
         fetchAllRows(() => applyTimestampRange(
-          supabase.from("students").select("id, branch_id, status, created_at").is("deleted_at", null).order("id"),
+          supabase.from("staff").select("id, primary_branch_id, created_at").is("deleted_at", null).order("id"),
           "created_at",
           range
         )),
+        selectedBranchIdForQuery === "all"
+          ? Promise.resolve([])
+          : fetchAllRows(() => supabase
+            .from("staff_branch_assignments")
+            .select("staff_id")
+            .eq("branch_id", selectedBranchIdForQuery)
+            .eq("is_active", true)
+            .order("id")),
+        scopedTimestampRows("book_circulations", "id, branch_id, issued_at", "issued_at"),
         fetchAllRows(() => applyTimestampRange(
-          supabase.from("book_copies").select("id, branch_id, created_at").is("deleted_at", null).order("id"),
-          "created_at",
-          range
-        )),
-        fetchAllRows(() => applyTimestampRange(
-          supabase.from("book_circulations").select("id, issued_at").order("id"),
-          "issued_at",
-          range
-        )),
-        fetchAllRows(() => applyTimestampRange(
-          supabase.from("payments").select("id, amount, paid_at").eq("status", "completed").order("id"),
+          scopeBranch(supabase.from("payments")
+            .select("id, branch_id, amount, paid_at")
+            .eq("status", "completed")
+            .order("id")),
           "paid_at",
           range
         )),
-        fetchAllRows(() => applyDateRange(
-          supabase.from("expenses").select("id, amount, expense_date").order("id"),
-          "expense_date",
-          range
-        )),
+        scopedDateRows("expenses", "id, branch_id, amount, expense_date", "expense_date"),
       ]);
 
       const failedQuery = [
@@ -315,10 +360,8 @@ export default function AdminDashboardPage() {
         staffCountRes,
         studentsCountRes,
         booksCountRes,
-        pendingCountRes,
         seatsCountRes,
         occupiedCountRes,
-        membershipsCountRes,
         activityRes,
         notificationsRes,
       ].find((result) => result.error);
@@ -328,10 +371,8 @@ export default function AdminDashboardPage() {
         staffCountRes,
         studentsCountRes,
         booksCountRes,
-        pendingCountRes,
         seatsCountRes,
         occupiedCountRes,
-        membershipsCountRes,
       ];
       if (countResults.some((result) => !Number.isInteger(result.count))) {
         throw new Error("Supabase did not return all dashboard counts.");
@@ -343,15 +384,18 @@ export default function AdminDashboardPage() {
 
       const totalIncome = paymentRows.reduce((total, payment) => total + Number(payment.amount), 0);
       const totalExpenses = expenseRows.reduce((total, expense) => total + Number(expense.amount), 0);
+      const assignedStaffIds = new Set(staffAssignmentRows.map((assignment) => assignment.staff_id));
+      const staffIds = new Set(staffRows
+        .filter((staffMember) => staffMember.primary_branch_id === selectedBranchIdForQuery
+          || assignedStaffIds.has(staffMember.id))
+        .map((staffMember) => staffMember.id));
       setStats({
         totalBranches: branchesCountRes.count,
-        totalStaff: staffCountRes.count,
+        totalStaff: selectedBranchIdForQuery === "all" ? staffCountRes.count : staffIds.size,
         totalStudents: studentsCountRes.count,
         totalBooks: booksCountRes.count,
-        pendingApprovals: pendingCountRes.count,
         studyHallSeats: seatsCountRes.count,
         occupiedSeats: occupiedCountRes.count,
-        memberships: membershipsCountRes.count,
         netProfit: totalIncome - totalExpenses,
         totalExpenses,
       });
@@ -367,7 +411,10 @@ export default function AdminDashboardPage() {
       for (const copy of copyRows) {
         booksByBranch.set(copy.branch_id, (booksByBranch.get(copy.branch_id) ?? 0) + 1);
       }
-      setBranchChartData(branchRows.map((branch) => ({
+      const visibleBranches = selectedBranchIdForQuery === "all"
+        ? branchRows
+        : branchRows.filter((branch) => branch.id === selectedBranchIdForQuery);
+      setBranchChartData(visibleBranches.map((branch) => ({
         name: branch.name || branch.code,
         students: studentsByBranch.get(branch.id) ?? 0,
         books: booksByBranch.get(branch.id) ?? 0,
@@ -381,7 +428,7 @@ export default function AdminDashboardPage() {
     } finally {
       if (currentRequestId === requestId.current) setLoading(false);
     }
-  }, [getDateRange]);
+  }, [getDateRange, selectedBranchId]);
 
   useEffect(() => {
     loadDashboard();
@@ -458,6 +505,40 @@ export default function AdminDashboardPage() {
         }
       />
 
+      <div
+        className="flex min-w-0 gap-2 overflow-x-auto pb-1"
+        role="group"
+        aria-label="Filter dashboard by branch"
+      >
+        <button
+          type="button"
+          aria-pressed={selectedBranchId === "all"}
+          onClick={() => setSelectedBranchId("all")}
+          className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
+            selectedBranchId === "all"
+              ? "border-[#005F5B] bg-[#005F5B] text-white shadow-sm"
+              : "border-[#D5E2DD] bg-white text-[#0B3D33] hover:border-[#9BBDB1] hover:bg-[#F3F8F6]"
+          }`}
+        >
+          All Branches
+        </button>
+        {branches.map((branch) => (
+          <button
+            key={branch.id}
+            type="button"
+            aria-pressed={selectedBranchId === branch.id}
+            onClick={() => setSelectedBranchId(branch.id)}
+            className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              selectedBranchId === branch.id
+                ? "border-[#005F5B] bg-[#005F5B] text-white shadow-sm"
+                : "border-[#D5E2DD] bg-white text-[#0B3D33] hover:border-[#9BBDB1] hover:bg-[#F3F8F6]"
+            }`}
+          >
+            {branch.name || branch.code}
+          </button>
+        ))}
+      </div>
+
       {dateRangeError && (
         <p
           role="alert"
@@ -477,7 +558,7 @@ export default function AdminDashboardPage() {
         <>
           <section
             aria-label="Library statistics"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
           >
             <DashboardKpiCard
               title="Total Branches"
@@ -508,13 +589,6 @@ export default function AdminDashboardPage() {
               href="/admin/books"
             />
             <DashboardKpiCard
-              title="Pending Approvals"
-              value={stats.pendingApprovals.toLocaleString("en-IN")}
-              icon={ClipboardCheck}
-              tone="amber"
-              href="/admin/students?status=pending"
-            />
-            <DashboardKpiCard
               title="Study Hall Seats"
               value={stats.studyHallSeats.toLocaleString("en-IN")}
               icon={Armchair}
@@ -527,13 +601,6 @@ export default function AdminDashboardPage() {
               icon={Users}
               tone="rose"
               href="/admin/study-halls?status=occupied"
-            />
-            <DashboardKpiCard
-              title="Memberships"
-              value={stats.memberships.toLocaleString("en-IN")}
-              icon={CreditCard}
-              tone="blue"
-              href="/admin/memberships"
             />
             <DashboardKpiCard
               title="Net Profit"

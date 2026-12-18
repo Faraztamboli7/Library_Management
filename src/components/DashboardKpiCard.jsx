@@ -10,7 +10,8 @@ const TONES = {
   violet: "bg-[#E6F4F2] text-[#005F5B] dark:bg-[#183534] dark:text-[#A8DCD5]",
 };
 
-export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, tone = "teal", valueClassName = "", valueWeightClassName = "font-bold", href }) {
+export default function DashboardKpiCard({ title, value, icon: Icon, tone = "teal", valueClassName = "", valueWeightClassName = "font-bold", href, compact = false }) {
+  const compactStyle = href || compact;
   const content = (
     <>
       {/* Subtle decorative teal wave in bottom-right corner */}
@@ -26,12 +27,12 @@ export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, t
 
       <span
         className={`relative z-10 flex shrink-0 items-center justify-center rounded-full ${
-          href ? "h-12 w-12" : "h-14 w-14"
+          compactStyle ? "h-12 w-12" : "h-14 w-14"
         } ${
           TONES[tone] ?? TONES.teal
         }`}
       >
-        <Icon className={href ? "h-5 w-5" : "h-6 w-6"} strokeWidth={2} />
+        <Icon className={compactStyle ? "h-5 w-5" : "h-6 w-6"} strokeWidth={2} />
       </span>
 
       <div className="relative z-10 min-w-0">
@@ -41,17 +42,14 @@ export default function DashboardKpiCard({ title, value, subtitle, icon: Icon, t
         <p className={`mt-0.5 ${valueClassName || "truncate text-[26px] leading-tight"} ${valueWeightClassName} tracking-tight text-[#101828] dark:text-white`}>
           {value}
         </p>
-        {subtitle && (
-          <p className="mt-1 truncate text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-            {subtitle}
-          </p>
-        )}
       </div>
     </>
   );
 
   const className = `dashboard-kpi-card relative flex min-w-0 items-center gap-4 overflow-hidden rounded-[16px] border border-[#E5EEEE] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,63,61,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-6px_rgba(0,63,61,0.12)] dark:border-[#1E3534] dark:bg-[#112222] ${
-    href ? "h-full min-h-[124px] !p-4 cursor-pointer hover:border-[#B7D8D2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005F5B]" : ""
+    compactStyle ? "h-full min-h-[124px] !p-4" : ""
+  } ${
+    href ? "cursor-pointer hover:border-[#B7D8D2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005F5B]" : ""
   }`;
 
   if (href) {

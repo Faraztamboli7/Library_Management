@@ -117,25 +117,29 @@ export default function StudyHallsPage() {
     return (<div className="study-halls-page space-y-5">
       <PageHeader title="Study Hall & Visual Seat Matrix" description="Real-time multi-branch seat occupancy monitoring with automatic check-in/check-out status updates" dashboardStyle />
 
-      <section aria-label="Branch selection" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Branches</h2>
-          <button onClick={loadData} disabled={loading} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#dce8e4] px-3 py-2 text-xs font-semibold text-[#405e55] transition hover:bg-[#f3f8f6] disabled:opacity-50" title="Refresh branch, hall, and seat data" aria-label="Refresh branch, hall, and seat data">
+      <div>
+        <div className="mb-1 flex justify-end">
+          <button onClick={loadData} disabled={loading} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#dce8e4] px-3 py-1.5 text-xs font-semibold text-[#405e55] transition hover:bg-[#f3f8f6] disabled:opacity-50" title="Refresh branch, hall, and seat data" aria-label="Refresh branch, hall, and seat data">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}/>
             Refresh
           </button>
         </div>
-        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pt-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          <button type="button" aria-pressed={branchFilter === "all"} onClick={() => { setBranchFilter("all"); setHallFilter("all"); }} className={pillClass(branchFilter === "all")}>
-            All Branches <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${branchFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{branches.length}</span>
-          </button>
-          {branches.map((branch) => (
-            <button key={branch.id} type="button" aria-pressed={branchFilter === branch.id} onClick={() => { setBranchFilter(branch.id); setHallFilter("all"); }} className={pillClass(branchFilter === branch.id)} title={branch.code ? `${branch.name} · ${branch.code}` : branch.name}>
-              {branch.name}
+        <section aria-label="Branch selection" className="rounded-2xl border border-[#dce8e4] bg-transparent p-2 shadow-none sm:p-3">
+          <div className="mb-1">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Branches</h2>
+          </div>
+          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-0 pt-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <button type="button" aria-pressed={branchFilter === "all"} onClick={() => { setBranchFilter("all"); setHallFilter("all"); }} className={`${pillClass(branchFilter === "all")} !py-1`}>
+              All Branches <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${branchFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{branches.length}</span>
             </button>
-          ))}
-        </div>
-      </section>
+            {branches.map((branch) => (
+              <button key={branch.id} type="button" aria-pressed={branchFilter === branch.id} onClick={() => { setBranchFilter(branch.id); setHallFilter("all"); }} className={`${pillClass(branchFilter === branch.id)} !py-1`} title={branch.code ? `${branch.name} · ${branch.code}` : branch.name}>
+                {branch.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
 
       <section aria-label="Seat availability summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardKpiCard title="Total Seats" value={loading ? "—" : totalSeatCount} subtitle={branchFilter === "all" ? "Across all branches" : "In selected branch"} icon={Layers} tone="blue" />
@@ -144,31 +148,23 @@ export default function StudyHallsPage() {
         <DashboardKpiCard title="Maintenance Seats" value={loading ? "—" : maintenanceSeatCount} subtitle="Unavailable" icon={Wrench} tone="amber" />
       </section>
 
-      <section aria-label="Study hall selection" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Study Halls</h2>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter seats by occupancy">
-            <button type="button" aria-pressed={seatStatusFilter === "all"} onClick={() => { setSeatStatusFilter("all"); setSelectedSeat(null); }} className={pillClass(seatStatusFilter === "all")}>
-              All Seats
-            </button>
-            <button type="button" aria-pressed={seatStatusFilter === "occupied"} onClick={() => { setSeatStatusFilter("occupied"); setSelectedSeat(null); }} className={pillClass(seatStatusFilter === "occupied")}>
-              Occupied Seats ({occupiedSeatCount})
-            </button>
-          </div>
-        </div>
-        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pt-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          <button type="button" aria-pressed={hallFilter === "all"} onClick={() => setHallFilter("all")} className={pillClass(hallFilter === "all")}>
+      <section aria-label="Study hall selection" className="rounded-2xl border border-[#dce8e4] bg-transparent p-2 shadow-none sm:p-3">
+        <h2 className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Study Halls</h2>
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-0 pt-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <button type="button" aria-pressed={hallFilter === "all"} onClick={() => setHallFilter("all")} className={`${pillClass(hallFilter === "all")} !py-1`}>
             All Halls <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${hallFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{relevantHalls.length}</span>
           </button>
           {relevantHalls.map((hall) => (
-            <button key={hall.id} type="button" aria-pressed={hallFilter === hall.id} onClick={() => setHallFilter(hall.id)} className={pillClass(hallFilter === hall.id)} title={`${hall.branches?.name ?? ""}${hall.branches?.code ? ` · ${hall.branches.code}` : ""}`}>
+            <button key={hall.id} type="button" aria-pressed={hallFilter === hall.id} onClick={() => setHallFilter(hall.id)} className={`${pillClass(hallFilter === hall.id)} !py-1`} title={`${hall.branches?.name ?? ""}${hall.branches?.code ? ` · ${hall.branches.code}` : ""}`}>
               {hall.name}
             </button>
           ))}
         </div>
       </section>
 
-      {loading ? (
+      {branchFilter === "all" && hallFilter === "all" ? (
+        <EmptyState title="Select a branch or study hall" description="Choose a branch to view its floors and seats, or select a specific study hall." />
+      ) : loading ? (
         <LoadingState />
       ) : filteredHalls.length === 0 ? (
         <EmptyState title="No study halls found" description={relevantHalls.length === 0 ? "There are no study halls for the selected branch." : "No study halls match the current selection."} />

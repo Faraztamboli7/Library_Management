@@ -877,17 +877,20 @@ export default function BranchesPage() {
           <button onClick={openCreate} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B3D33] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#082f28]">
             <Plus className="h-4 w-4"/> Add New Branch
           </button>
-        ) : (
+        ) : null}
+      />
+
+      <div className={`flex flex-wrap items-center justify-between gap-3 ${activeTab === "staff" ? "pt-4" : ""}`}>
+        <div role="tablist" aria-label="Branch and staff management sections" className="grid w-full max-w-[320px] grid-cols-2 gap-1 rounded-2xl border border-[#dcefed] bg-white p-1 shadow-[0_3px_12px_rgba(15,118,110,0.06)]">
+          <button type="button" role="tab" aria-selected={activeTab === "branches"} onClick={() => setActiveTab("branches")} className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeTab === "branches" ? "bg-[#0B3D33] text-white shadow-[0_3px_8px_rgba(11,61,51,0.2)]" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}><Building2 className="h-4 w-4"/>Branches</button>
+          <button type="button" role="tab" aria-selected={activeTab === "staff"} onClick={() => setActiveTab("staff")} className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeTab === "staff" ? "bg-[#0B3D33] text-white shadow-[0_3px_8px_rgba(11,61,51,0.2)]" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}><Users className="h-4 w-4"/>Staff</button>
+        </div>
+        {activeTab === "staff" && (
           <button onClick={() => setStaffCreateSignal((count) => count + 1)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B3D33] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#082f28]">
             <Plus className="h-4 w-4"/> Add Staff
           </button>
         )}
-      />
-
-      <div role="tablist" aria-label="Branch and staff management sections" className="grid w-full max-w-[320px] grid-cols-2 gap-1 rounded-2xl border border-[#dcefed] bg-white p-1 shadow-[0_3px_12px_rgba(15,118,110,0.06)]">
-          <button type="button" role="tab" aria-selected={activeTab === "branches"} onClick={() => setActiveTab("branches")} className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeTab === "branches" ? "bg-[#0B3D33] text-white shadow-[0_3px_8px_rgba(11,61,51,0.2)]" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}><Building2 className="h-4 w-4"/>Branches</button>
-          <button type="button" role="tab" aria-selected={activeTab === "staff"} onClick={() => setActiveTab("staff")} className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeTab === "staff" ? "bg-[#0B3D33] text-white shadow-[0_3px_8px_rgba(11,61,51,0.2)]" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}><Users className="h-4 w-4"/>Staff</button>
-        </div>
+      </div>
 
       {saveError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{saveError}</p>}
       {saveNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{saveNotice}</p>}
@@ -908,10 +911,10 @@ export default function BranchesPage() {
         </div>
       </div>
 
-      <div className="grid max-w-[1040px] grid-cols-1 gap-3 sm:grid-cols-3">
-        <DashboardKpiCard title="Total Branches" value={branches.length} subtitle="Library locations" icon={Building2} tone="teal" />
-        <DashboardKpiCard title="Active Branches" value={activeBranches} subtitle="Currently operational" icon={Building2} tone="mint" />
-        <DashboardKpiCard title="Inactive Branches" value={branches.length - activeBranches} subtitle="Currently inactive" icon={Power} tone="rose" />
+      <div className="grid max-w-[920px] grid-cols-1 gap-3 sm:grid-cols-3">
+        <DashboardKpiCard title="Total Branches" value={branches.length} icon={Building2} tone="teal" compact />
+        <DashboardKpiCard title="Active Branches" value={activeBranches} icon={Building2} tone="mint" compact />
+        <DashboardKpiCard title="Inactive Branches" value={branches.length - activeBranches} icon={Power} tone="rose" compact />
       </div>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-[#dce3e0] bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:flex-row sm:items-center">

@@ -427,13 +427,19 @@ export default function StaffStudentsPage() {
               {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </PillSelect>
           </div>
-          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-            <PillSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="all">All Statuses</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </PillSelect>
+          <div className="w-full sm:w-[180px] lg:justify-end">
+            <StyledDropdown
+              label="Filter students by status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              className="w-full"
+              options={[
+                { value: "all", label: "All Statuses" },
+                { value: "pending", label: "Pending" },
+                { value: "approved", label: "Approved" },
+                { value: "rejected", label: "Rejected" },
+              ]}
+            />
           </div>
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FBFB] px-3 py-2.5 focus-within:border-[#005F5B] focus-within:ring-2 focus-within:ring-[#005F5B]/10">

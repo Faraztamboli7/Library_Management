@@ -3,7 +3,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Search, Edit2, Eye, Power, Building2, IndianRupee, KeyRound, Users, UserCheck, UserX } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
-import { PageHeader, StatCard, StatusBadge, Modal, LoadingState, EmptyState, StyledDropdown } from "@/components/ui";
+import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, StyledDropdown } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
 const DESIGNATIONS = [
     { value: "Librarian", label: "Librarian" },
 ];
@@ -380,9 +381,9 @@ export default function AdminStaffManagement({ createSignal = 0 }) {
       {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 
       <div className="grid max-w-[820px] grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard title="Total Staff" value={staffList.length} icon={Users} dashboardStyle/>
-        <StatCard title="Active Staff" value={activeStaffCount} icon={UserCheck} dashboardStyle/>
-        <StatCard title="Inactive Staff" value={inactiveStaffCount} icon={UserX} dashboardStyle/>
+        <DashboardKpiCard title="Total Staff" value={staffList.length} icon={Users} tone="teal" compact />
+        <DashboardKpiCard title="Active Staff" value={activeStaffCount} icon={UserCheck} tone="mint" compact />
+        <DashboardKpiCard title="Inactive Staff" value={inactiveStaffCount} icon={UserX} tone="rose" compact />
       </div>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-[#dcefed] bg-white p-3 shadow-[0_3px_12px_rgba(15,118,110,0.05)] sm:flex-row sm:items-center">

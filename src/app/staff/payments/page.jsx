@@ -222,9 +222,9 @@ export default function StaffPaymentsPage() {
             <div className="mt-3 grid max-h-44 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {students.map((student) => {
                 const selected = form.student_id === student.id;
-                return <button key={student.id} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, student_id: student.id }))} className={`flex min-w-0 items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? "border-[#005F5B] bg-sky-50 text-[#004A47] ring-1 ring-[#005F5B]/15" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
-                  <span className="min-w-0"><span className="block truncate text-xs font-semibold">{student.users?.full_name ?? "Unnamed student"}</span><span className="mt-0.5 block truncate text-[11px] text-slate-500">{student.enrollment_no}</span></span>
-                  {selected && <Check className="h-4 w-4 shrink-0 text-[#005F5B]" />}
+                return <button key={student.id} type="button" aria-pressed={selected} onClick={() => setForm((current) => ({ ...current, student_id: student.id }))} className={`flex min-w-0 items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? "border-[#0B3D33] bg-[#E6F4F2] text-[#0B3D33] ring-1 ring-[#0B3D33]/20" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
+                  <span className="min-w-0"><span className="block truncate text-xs font-semibold">{student.users?.full_name ?? "Unnamed student"}</span><span className={`mt-0.5 block truncate text-[11px] ${selected ? "text-[#355E56]" : "text-slate-500"}`}>{student.enrollment_no}</span></span>
+                  {selected && <Check className="h-4 w-4 shrink-0 text-[#0B3D33]" />}
                 </button>;
               })}
             </div>
@@ -257,10 +257,10 @@ export default function StaffPaymentsPage() {
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[["offline", "Cash / Offline", "Record cash or an offline payment", Banknote], ["online", "UPI / Online", "Record a digital payment", Smartphone]].map(([value, label, description, Icon]) => {
                 const selected = form.payment_mode === value;
-                return <button key={value} type="button" aria-pressed={selected} onClick={() => choosePaymentMode(value)} className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${selected ? "border-[#005F5B] bg-sky-50 ring-1 ring-[#005F5B]/15" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
-                  <span className={`rounded-lg p-2 ${selected ? "bg-[#005F5B] text-white" : "bg-slate-100 text-slate-500"}`}><Icon className="h-4 w-4" /></span>
-                  <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800">{label}</span><span className="mt-0.5 block text-[11px] text-slate-500">{description}</span></span>
-                  {selected && <Check className="h-4 w-4 shrink-0 text-[#005F5B]" />}
+                return <button key={value} type="button" aria-pressed={selected} onClick={() => choosePaymentMode(value)} className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${selected ? "border-[#0B3D33] bg-[#E6F4F2] ring-1 ring-[#0B3D33]/20" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
+                  <span className={`rounded-lg p-2 ${selected ? "bg-[#0B3D33] text-white" : "bg-slate-100 text-slate-600"}`}><Icon className="h-4 w-4" /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-900">{label}</span><span className={`mt-0.5 block text-[11px] ${selected ? "text-[#355E56]" : "text-slate-500"}`}>{description}</span></span>
+                  {selected && <Check className="h-4 w-4 shrink-0 text-[#0B3D33]" />}
                 </button>;
               })}
             </div>

@@ -14,6 +14,7 @@ import {
   Wallet,
   Lock,
   FileText,
+  FolderOpen,
   ListChecks,
   FileSpreadsheet,
   ClipboardCheck,
@@ -38,10 +39,16 @@ const NAV_GROUPS = [
       { label: "Dashboard", href: "/student", icon: LayoutDashboard },
       { label: "Book catalog", href: "/student/books", icon: BookOpen },
       { label: "Issued books", href: "/student/issued-books", icon: BookMarked },
-      { label: "Study materials", href: "/student/study-materials", icon: FileText },
-      { label: "MPSC syllabus", href: "/student/syllabus", icon: ListChecks },
-      { label: "Past exam papers", href: "/student/pyq", icon: FileSpreadsheet },
-      { label: "Mock tests", href: "/student/mock-tests", icon: ClipboardCheck },
+      {
+        label: "Study resource",
+        icon: FolderOpen,
+        children: [
+          { label: "Study materials", href: "/student/study-materials", icon: FileText },
+          { label: "MPSC syllabus", href: "/student/syllabus", icon: ListChecks },
+          { label: "Past exam papers", href: "/student/pyq", icon: FileSpreadsheet },
+          { label: "Mock tests", href: "/student/mock-tests", icon: ClipboardCheck },
+        ],
+      },
       { label: "My progress", href: "/student/performance", icon: TrendingUp },
     ],
   },
@@ -69,7 +76,9 @@ export default function StudentShell({ children }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [notificationCount, setNotificationCount] = useState(0);
-  const activeItem = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
+  const activeItem = NAV_GROUPS.flatMap((group) =>
+    group.items.flatMap((item) => (item.children ? item.children : [item]))
+  ).find((item) =>
     item.href === "/student" ? pathname === item.href : pathname.startsWith(item.href)
   );
 

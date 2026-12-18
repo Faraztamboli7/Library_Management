@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, X } from "lucide-react";
+import { ChevronDown, ChevronRight, LogOut, X } from "lucide-react";
 
 export default function RoleSidebar({
   brandName = "Sahyadri Library",
@@ -17,6 +17,25 @@ export default function RoleSidebar({
   signOutLabel = "Sign Out",
 }) {
   const pathname = usePathname();
+  const [openGroups, setOpenGroups] = useState({});
+
+  useEffect(() => {
+    const activeParents = {};
+    for (const group of navGroups) {
+      for (const item of group.items) {
+        if (item.children?.some((child) => pathname.startsWith(child.href))) {
+          activeParents[item.label] = true;
+        }
+      }
+    }
+    if (Object.keys(activeParents).length > 0) {
+      setOpenGroups((prev) => ({ ...prev, ...activeParents }));
+    }
+  }, [navGroups, pathname]);
+
+  const toggleGroup = (label) => {
+    setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
+  };
 
   return (
     <>
@@ -98,6 +117,74 @@ export default function RoleSidebar({
             <div key={group.label} className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
+                if (item.children?.length) {
+                  const childActive = item.children.some((child) => pathname.startsWith(child.href));
+                  const isOpen = Boolean(openGroups[item.label] ?? childActive);
+
+                  return (
+                    <div key={item.label} className="space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(item.label)}
+                        aria-expanded={isOpen}
+                        title={collapsed ? item.label : undefined}
+                        className={`group flex w-full items-center justify-between gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] transition-all duration-150 ${
+                          childActive
+                            ? "bg-gradient-to-r from-[#A8DCD5]/30 to-[#A8DCD5]/10 font-semibold text-white shadow-[0_2px_12px_rgba(0,0,0,0.14)] ring-1 ring-white/25"
+                            : "font-medium text-white/85 hover:bg-white/10 hover:text-white"
+                        } ${collapsed ? "justify-center px-0" : ""}`}
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <Icon
+                            className={`h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105 ${
+                              childActive ? "text-white" : "text-[#A8DCD5]/90 group-hover:text-white"
+                            }`}
+                            strokeWidth={1.9}
+                          />
+                          {!collapsed && <span className="truncate">{item.label}</span>}
+                        </span>
+                        {!collapsed && (
+                          isOpen ? (
+                            <ChevronDown className="h-4 w-4 shrink-0 text-white/75" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4 shrink-0 text-white/75" />
+                          )
+                        )}
+                      </button>
+
+                      {!collapsed && isOpen && (
+                        <div className="ml-5 space-y-1 border-l border-white/15 pl-3">
+                          {item.children.map((child) => {
+                            const ChildIcon = child.icon;
+                            const isChildActive = pathname.startsWith(child.href);
+                            return (
+                              <Link
+                                key={child.href}
+                                href={child.href}
+                                onClick={onCloseMobile}
+                                aria-current={isChildActive ? "page" : undefined}
+                                className={`group flex items-center gap-2.5 rounded-full px-3 py-2 text-[13px] transition-all duration-150 ${
+                                  isChildActive
+                                    ? "bg-white/15 font-semibold text-white ring-1 ring-white/20"
+                                    : "font-medium text-white/80 hover:bg-white/10 hover:text-white"
+                                }`}
+                              >
+                                <ChildIcon
+                                  className={`h-4 w-4 shrink-0 ${
+                                    isChildActive ? "text-white" : "text-[#A8DCD5]/85 group-hover:text-white"
+                                  }`}
+                                  strokeWidth={1.9}
+                                />
+                                <span className="truncate">{child.label}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
                 const active =
                   item.href === homeHref
                     ? pathname === item.href

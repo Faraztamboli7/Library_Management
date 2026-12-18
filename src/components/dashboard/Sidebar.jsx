@@ -40,7 +40,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile, onSignOut }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[250px] flex-col overflow-hidden bg-gradient-to-b from-[#003F3D] via-[#004A47] to-[#005C58] text-white shadow-xl transition-transform duration-200 ease-out ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[250px] flex-col overflow-hidden bg-[#0B3D33] text-white shadow-xl transition-transform duration-200 ease-out ${
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >

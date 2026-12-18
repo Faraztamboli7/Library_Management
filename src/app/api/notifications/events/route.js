@@ -54,7 +54,7 @@ export async function POST(request) {
       title,
       message,
       branchId,
-      targetRoleCode: "owner",
+      targetRoleCode: "staff",
       dedupeKey,
       metadata,
       clientOverride: admin,

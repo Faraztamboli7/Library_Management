@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Search, Eye, Edit2, ImagePlus } from "lucide-react";
+import { Plus, Search, Eye, Edit2, ImagePlus, CheckCircle2, XCircle, Clock, GraduationCap, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
@@ -28,7 +28,9 @@ const getStudentSaveError = (error) => {
 
 export default function StaffStudentsPage() {
     const { branchId } = useStaffContext();
+    const [tab, setTab] = useState("all");
     const [students, setStudents] = useState([]);
+    const [pendingRequests, setPendingRequests] = useState([]);
     const [batches, setBatches] = useState([]);
     const [plans, setPlans] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -42,6 +44,10 @@ export default function StaffStudentsPage() {
     const [profileError, setProfileError] = useState("");
     const [registrationNotice, setRegistrationNotice] = useState("");
     const [registrationError, setRegistrationError] = useState("");
+    const [actionError, setActionError] = useState("");
+    const [rejectModal, setRejectModal] = useState(null);
+    const [rejectReason, setRejectReason] = useState("");
+    const [processingId, setProcessingId] = useState(null);
     const profileRequestId = useRef(0);
     const [formError, setFormError] = useState("");
     const [profilePhoto, setProfilePhoto] = useState(null);
@@ -74,17 +80,24 @@ export default function StaffStudentsPage() {
             return;
         setLoading(true);
         const supabase = createClient();
-        const [stRes, btRes, plRes] = await Promise.all([
+        const [stRes, reqRes, btRes, plRes] = await Promise.all([
             supabase
                 .from("students")
-                .select("*, users(full_name, email, phone, avatar_url), batches(id, name), memberships(status, end_date, membership_plans(name))")
+                .select("*, users(id, full_name, email, phone, avatar_url, auth_user_id), branches(id, code, name), batches(id, name), memberships(status, end_date, membership_plans(name))")
                 .eq("branch_id", branchId)
                 .is("deleted_at", null)
+                .order("created_at", { ascending: false }),
+            supabase
+                .from("student_registration_requests")
+                .select("*, branches(id, code, name), membership_plans(id, name, duration_days, price), students(*, users(id, full_name, email, phone, avatar_url))")
+                .eq("branch_id", branchId)
+                .eq("status", "pending")
                 .order("created_at", { ascending: false }),
             supabase.from("batches").select("*").eq("branch_id", branchId).eq("is_active", true),
             supabase.from("membership_plans").select("*").eq("is_active", true).is("deleted_at", null),
         ]);
         setStudents(stRes.data ?? []);
+        setPendingRequests(reqRes.data ?? []);
         setBatches(btRes.data ?? []);
         setPlans(plRes.data ?? []);
         setLoading(false);
@@ -249,12 +262,14 @@ export default function StaffStudentsPage() {
                     const result = await response.json();
                     if (!response.ok) {
                         setRegistrationError(`Student registered and approved, but the login setup email could not be sent: ${result.error ?? "Please try again later."}`);
+                    } else {
+                        setRegistrationNotice("Student registered and activated immediately.");
                     }
                 } catch {
                     setRegistrationError("Student registered and approved, but the login setup email could not be sent. Please try again later.");
                 }
             } else {
-                setRegistrationNotice("This student already has a pending registration in this branch. No duplicate was created; the existing record is shown below.");
+                setRegistrationNotice("This student's pending branch registration has been approved and activated immediately.");
             }
         }
         setShowForm(false);
@@ -294,6 +309,60 @@ export default function StaffStudentsPage() {
         setProfile(null);
         setProfileError("");
     };
+    const submitReview = async (request, status, reason = "") => {
+        setProcessingId(request.id);
+        setActionError("");
+        setRegistrationNotice("");
+        try {
+            const response = await fetch("/api/staff/student-registrations", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ requestId: request.id, status, rejectionReason: reason }),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error ?? "Unable to update this registration.");
+            }
+            if (status === "rejected") {
+                setRejectModal(null);
+                setRejectReason("");
+            }
+            setRegistrationNotice(result.message ?? `Student registration ${status}.`);
+            await loadData();
+        } catch (error) {
+            setActionError(error.message ?? "Unable to update this registration.");
+        } finally {
+            setProcessingId(null);
+        }
+    };
+    const sendLoginLink = async (student) => {
+        setProcessingId(student.id);
+        setActionError("");
+        setRegistrationNotice("");
+        try {
+            const response = await fetch("/api/staff/student-registrations", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: "invite", studentId: student.id }),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error ?? "Unable to send the login email.");
+            }
+            setRegistrationNotice(result.message ?? "Password setup email sent.");
+        } catch (error) {
+            setActionError(error.message ?? "Unable to send the login email.");
+        } finally {
+            setProcessingId(null);
+        }
+    };
+    const handleApprove = (req) => submitReview(req, "approved");
+    const handleReject = async (e) => {
+        e.preventDefault();
+        if (!rejectModal)
+            return;
+        await submitReview(rejectModal, "rejected", rejectReason);
+    };
     const filtered = students.filter((s) => {
         const q = search.toLowerCase();
         const matchQ = (s.users?.full_name ?? "").toLowerCase().includes(q) || (s.enrollment_no ?? "").toLowerCase().includes(q) || (s.users?.phone ?? "").toLowerCase().includes(q);
@@ -302,11 +371,53 @@ export default function StaffStudentsPage() {
         return matchQ && matchB && matchS;
     });
     return (<div className="space-y-6">
-      <PageHeader title="Branch Student Management" description="Register approved students directly, manage batches, documents & profiles" actions={<button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
-            <Plus className="h-4 w-4"/> Register Student
-          </button>}/>
+      <PageHeader title="Branch Student Management" description="Register active students immediately, review branch signup requests, and manage profiles" actions={<div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg border border-slate-200 bg-white p-1">
+              <button onClick={() => setTab("all")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${tab === "all" ? "bg-[#005F5B] text-white" : "text-slate-600"}`}>
+                All Students ({students.length})
+              </button>
+              <button onClick={() => setTab("pending")} className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${tab === "pending" ? "bg-amber-500 text-white" : "text-slate-600"}`}>
+                <Clock className="h-3.5 w-3.5"/>
+                Pending Approvals ({pendingRequests.length})
+              </button>
+            </div>
+            <button onClick={openRegister} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
+              <Plus className="h-4 w-4"/> Register Student
+            </button>
+          </div>}/>
+      {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
       {registrationNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{registrationNotice}</p>}
       {registrationError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{registrationError}</p>}
+
+      {tab === "pending" ? (loading ? (<LoadingState />) : pendingRequests.length === 0 ? (<EmptyState title="No pending registration requests" description="New student self-registrations for your branch appear here for review."/>) : (<div className="space-y-3">
+          {pendingRequests.map((req) => (<div key={req.id} className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3">
+                {req.students?.users?.avatar_url ? <img src={req.students.users.avatar_url} alt="" className="h-11 w-11 rounded-full object-cover"/> : <div className="rounded-lg bg-amber-50 p-2.5 text-amber-700">
+                  <GraduationCap className="h-5 w-5"/>
+                </div>}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">{req.students?.users?.full_name}</h3>
+                    <StatusBadge status={req.status}/>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    ID: {req.students?.enrollment_no} · Phone: {req.students?.users?.phone} · Email: {req.students?.users?.email}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Branch: {req.branches?.name} · Requested Plan: <strong>{req.membership_plans?.name ?? "Standard"}</strong>
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => handleApprove(req)} disabled={processingId === req.id} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                  <CheckCircle2 className="h-4 w-4"/> Approve
+                </button>
+                <button onClick={() => setRejectModal(req)} disabled={processingId === req.id} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                  <XCircle className="h-4 w-4"/> Reject
+                </button>
+              </div>
+            </div>))}
+        </div>)) : (<>
 
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -360,6 +471,7 @@ export default function StaffStudentsPage() {
                     <td className="px-4 py-3"><StatusBadge status={s.status}/></td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex gap-1.5">
+                        {s.status === "approved" && <button onClick={() => sendLoginLink(s)} disabled={processingId === s.id} title={s.users?.auth_user_id ? "Resend login link" : "Send login link"} className="rounded border border-slate-200 p-1.5 text-[#01526D] hover:bg-slate-100 disabled:opacity-50"><Mail className="h-3.5 w-3.5"/></button>}
                         <button onClick={() => openProfile(s)} className="rounded border border-slate-200 p-1.5 hover:bg-slate-100"><Eye className="h-3.5 w-3.5"/></button>
                         <button onClick={() => openEdit(s)} className="rounded border border-slate-200 p-1.5 hover:bg-slate-100"><Edit2 className="h-3.5 w-3.5"/></button>
                       </div>
@@ -369,7 +481,20 @@ export default function StaffStudentsPage() {
             </tbody>
           </table>
         </div>)}
+      </>)}
 
+      <Modal open={!!rejectModal} onClose={() => setRejectModal(null)} title="Reject Registration Request" maxWidth="max-w-md">
+        <form onSubmit={handleReject} className="space-y-3">
+          <p className="text-xs text-slate-600">
+            Provide a reason for rejecting <strong>{rejectModal?.students?.users?.full_name}</strong>:
+          </p>
+          <textarea required rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="e.g. Incomplete ID proof document..." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setRejectModal(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+            <button type="submit" className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Confirm Reject</button>
+          </div>
+        </form>
+      </Modal>
       <Modal open={showForm} onClose={() => setShowForm(false)} title={editing ? "Edit Student" : "Register New Student"} maxWidth="max-w-3xl">
         <form onSubmit={handleSubmit} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1 text-sm">
           {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</div>}
@@ -485,7 +610,7 @@ export default function StaffStudentsPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs">Cancel</button>
-            <button type="submit" className="rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Submit for Approval"}</button>
+            <button type="submit" className="rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white">{editing ? "Update" : "Register Student"}</button>
           </div>
         </form>
       </Modal>

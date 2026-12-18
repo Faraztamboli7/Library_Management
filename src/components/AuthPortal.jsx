@@ -35,7 +35,7 @@ export default function AuthPortal() {
     const access = params.get("access");
     const passwordLink = params.get("passwordLink");
     if (access === "pending") {
-      setInfo("Your student account is awaiting Owner approval. You can sign in once approved.");
+      setInfo("Your student account is awaiting branch Librarian approval. You can sign in once approved.");
     } else if (access === "rejected") {
       setError("This registration was declined. Please contact the library for assistance.");
     } else if (access === "inactive") {
@@ -100,7 +100,7 @@ export default function AuthPortal() {
           : student?.status === "rejected"
             ? "Your registration was declined. Please contact the library for assistance."
             : student?.status === "pending"
-              ? "Your student account is pending Owner approval. You can sign in once approved."
+              ? "Your student account is pending branch Librarian approval. You can sign in once approved."
               : "This student account is inactive. Please contact the library for assistance.");
         return;
       }

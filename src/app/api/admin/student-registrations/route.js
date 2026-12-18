@@ -15,10 +15,14 @@ export async function POST(request) {
 
   const isInvite = body.status === "invite";
   const id = isInvite ? body.studentId : body.requestId;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id ?? "") ||
-      (!isInvite && !["approved", "rejected"].includes(body.status)) ||
-      (body.rejectionReason !== undefined && (typeof body.rejectionReason !== "string" || body.rejectionReason.length > 1000))) {
-    return Response.json({ error: "Invalid registration decision." }, { status: 400 });
+  if (!isInvite) {
+    return Response.json(
+      { error: "Student registrations are reviewed by the assigned branch Librarian." },
+      { status: 403 }
+    );
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id ?? "")) {
+    return Response.json({ error: "Invalid student identifier." }, { status: 400 });
   }
 
   const supabase = await createServerSupabase();

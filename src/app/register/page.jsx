@@ -66,9 +66,9 @@ export default function StudentRegistrationPage() {
         await triggerNotificationEvent({
           eventType: "registration_submitted",
           title: `New student registration – ${form.fullName.trim()}`,
-          message: `${form.fullName.trim()} (${form.email.trim().toLowerCase()}) submitted a registration request for approval.`,
+          message: `${form.fullName.trim()} (${form.email.trim().toLowerCase()}) submitted a registration request for branch Librarian approval.`,
           branchId: form.branchId || null,
-          targetRoleCode: "owner",
+          targetRoleCode: "staff",
         });
         setSubmitted(true);
       }
@@ -98,7 +98,7 @@ export default function StudentRegistrationPage() {
             <CheckCircle2 className="mx-auto h-14 w-14 text-[#01526D]" />
             <h1 className="mt-5 text-2xl font-semibold text-slate-900">Request submitted</h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-600">
-              Your student account is pending Owner approval. If email verification is enabled, confirm your email as well. Access is available after approval.
+              Your student account is pending branch Librarian approval. If email verification is enabled, confirm your email as well. Access is available after approval.
             </p>
             <button
               type="button"

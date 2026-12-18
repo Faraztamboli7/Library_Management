@@ -28,7 +28,7 @@ export default function NotificationsPage() {
     const today = new Date().toISOString().slice(0, 10);
     const next7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
 
-    const [apiRes, brRes, expMemRes, overdueRes, pendingRegRes, expLockRes] = await Promise.all([
+    const [apiRes, brRes, expMemRes, overdueRes, expLockRes] = await Promise.all([
       fetch("/api/notifications?limit=60", { cache: "no-store" }).then((r) =>
         r.ok ? r.json() : { notifications: [] }
       ),
@@ -43,17 +43,10 @@ export default function NotificationsPage() {
         .select("id, due_date, students(users(full_name))")
         .eq("status", "issued")
         .lt("due_date", today),
-      supabase.from("student_registration_requests").select("id").eq("status", "pending"),
       supabase.from("locker_allocations").select("id, end_date").eq("status", "active").lte("end_date", next7),
     ]);
 
     const autoAlerts = [];
-    if ((pendingRegRes.data ?? []).length > 0) {
-      autoAlerts.push({
-        type: "Pending Approvals",
-        message: `${pendingRegRes.data.length} student registration request(s) awaiting Owner approval.`,
-      });
-    }
     if ((expMemRes.data ?? []).length > 0) {
       autoAlerts.push({
         type: "Membership Expiry",

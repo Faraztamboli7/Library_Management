@@ -1,12 +1,10 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Search, Eye, CheckCircle2, XCircle, Clock, GraduationCap, Mail } from "lucide-react";
+import { Search, Eye, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, StyledDropdown } from "@/components/ui";
 export default function StudentsPage() {
-    const [tab, setTab] = useState("all");
     const [students, setStudents] = useState([]);
-    const [pendingRequests, setPendingRequests] = useState([]);
     const [branches, setBranches] = useState([]);
     const [batches, setBatches] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -18,29 +16,22 @@ export default function StudentsPage() {
     const [profileData, setProfileData] = useState(null);
     const [profileError, setProfileError] = useState("");
     const profileRequestId = useRef(0);
-    const [rejectModal, setRejectModal] = useState(null);
-    const [rejectReason, setRejectReason] = useState("");
     const [processingId, setProcessingId] = useState(null);
     const [actionError, setActionError] = useState("");
     const [actionNotice, setActionNotice] = useState("");
     const loadData = useCallback(async () => {
         setLoading(true);
         const supabase = createClient();
-        const [stuRes, reqRes, brRes, batRes] = await Promise.all([
+        const [stuRes, brRes, batRes] = await Promise.all([
             supabase
                 .from("students")
                 .select("*, users(id, full_name, email, phone, avatar_url, auth_user_id), branches(id, code, name), batches(id, name), memberships(id, status, end_date, membership_plans(name))")
                 .is("deleted_at", null)
                 .order("created_at", { ascending: false }),
-            supabase
-                .from("student_registration_requests")
-                .select("*, branches(id, code, name), membership_plans(id, name, duration_days, price), students(*, users(id, full_name, email, phone, avatar_url))")
-                .order("created_at", { ascending: false }),
             supabase.from("branches").select("id, code, name").is("deleted_at", null),
             supabase.from("batches").select("id, name, branch_id"),
         ]);
         setStudents(stuRes.data ?? []);
-        setPendingRequests(reqRes.data ?? []);
         setBranches(brRes.data ?? []);
         setBatches(batRes.data ?? []);
         setLoading(false);
@@ -86,31 +77,6 @@ export default function StudentsPage() {
         setProfileData(null);
         setProfileError("");
     };
-    const submitReview = async (request, status, reason = "") => {
-        setProcessingId(request.id);
-        setActionError("");
-        setActionNotice("");
-        try {
-            const response = await fetch("/api/admin/student-registrations", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ requestId: request.id, status, rejectionReason: reason }),
-            });
-            const result = await response.json();
-            if (!response.ok) {
-                throw new Error(result.error ?? "Unable to update this registration.");
-            }
-            if (status === "rejected") {
-                setRejectModal(null);
-                setRejectReason("");
-            }
-            await loadData();
-        } catch (error) {
-            setActionError(error.message ?? "Unable to update this registration.");
-        } finally {
-            setProcessingId(null);
-        }
-    };
     const sendLoginLink = async (student) => {
         setProcessingId(student.id);
         setActionError("");
@@ -132,14 +98,6 @@ export default function StudentsPage() {
             setProcessingId(null);
         }
     };
-    const handleApprove = (req) => submitReview(req, "approved");
-    const handleReject = async (e) => {
-        e.preventDefault();
-        if (!rejectModal)
-            return;
-        await submitReview(rejectModal, "rejected", rejectReason);
-    };
-    const pendingOnly = pendingRequests.filter((r) => r.status === "pending");
     const filteredStudents = students.filter((s) => {
         const q = search.toLowerCase();
         const matchesSearch = (s.users?.full_name ?? "").toLowerCase().includes(q) ||
@@ -151,49 +109,10 @@ export default function StudentsPage() {
         return matchesSearch && matchesBranch && matchesBatch && matchesStatus;
     });
     return (<div className="student-management-page space-y-5">
-      <PageHeader title="Student Management" subtitle="View students across all branches and approve or reject registration requests" dashboardStyle actions={<div className="flex rounded-2xl border border-[#dce8e4] bg-white p-1 shadow-[0_3px_12px_rgba(15,61,51,0.06)]">
-            <button onClick={() => setTab("all")} className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${tab === "all" ? "bg-[#0B3D33] text-white shadow-sm" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}>
-              All Students ({students.length})
-            </button>
-            <button onClick={() => setTab("pending")} className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${tab === "pending" ? "bg-[#0B3D33] text-white shadow-sm" : "text-[#0B3D33] hover:bg-[#eff7f4]"}`}>
-              <Clock className="h-3.5 w-3.5"/>
-              Pending Approvals ({pendingOnly.length})
-            </button>
-          </div>}/>
+      <PageHeader title="Student Management" subtitle="View active and registered students across all branches" dashboardStyle/>
       {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
       {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 
-      {tab === "pending" ? (loading ? (<LoadingState />) : pendingOnly.length === 0 ? (<EmptyState title="No pending registration requests" description="New student and librarian-submitted registrations appear here."/>) : (<div className="space-y-3">
-            {pendingOnly.map((req) => (<div key={req.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.045)] sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3">
-                  {req.students?.users?.avatar_url ? <img src={req.students.users.avatar_url} alt="" className="h-11 w-11 rounded-full object-cover"/> : <div className="rounded-lg bg-amber-50 p-2.5 text-amber-700">
-                    <GraduationCap className="h-5 w-5"/>
-                  </div>}
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900">{req.students?.users?.full_name}</h3>
-                      <StatusBadge status={req.status}/>
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      ID: {req.students?.enrollment_no} · Age: {req.students?.age ?? "—"} · Phone: {req.students?.users?.phone} · Branch: {req.branches?.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Requested Plan: <strong>{req.membership_plans?.name ?? "Standard"}</strong> · Exam: {req.students?.target_exam}
-                    </p>
-                    {req.rejection_reason && (<p className="mt-1 text-xs text-rose-600">Rejection reason: {req.rejection_reason}</p>)}
-                  </div>
-                </div>
-
-                {req.status === "pending" && (<div className="flex items-center gap-2">
-                    <button onClick={() => handleApprove(req)} disabled={processingId === req.id} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3D33] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#082f28] disabled:opacity-50">
-                      <CheckCircle2 className="h-4 w-4"/> Approve
-                    </button>
-                    <button onClick={() => setRejectModal(req)} disabled={processingId === req.id} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">
-                      <XCircle className="h-4 w-4"/> Reject
-                    </button>
-                  </div>)}
-              </div>))}
-          </div>)) : (<>
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#dce8e4] bg-white p-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
             <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-[#fbfdfc] px-3">
               <Search className="h-4 w-4 shrink-0 text-[#0B3D33]"/>
@@ -282,21 +201,6 @@ export default function StudentsPage() {
                 </tbody>
               </table>
             </div>)}
-        </>)}
-
-      {/* Reject Reason Modal */}
-      <Modal open={!!rejectModal} onClose={() => setRejectModal(null)} title="Reject Registration Request" maxWidth="max-w-md">
-        <form onSubmit={handleReject} className="space-y-3">
-          <p className="text-xs text-slate-600">
-            Provide a reason for rejecting <strong>{rejectModal?.students?.users?.full_name}</strong>:
-          </p>
-          <textarea required rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="e.g. Incomplete ID proof document..." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setRejectModal(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
-            <button type="submit" className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Confirm Reject</button>
-          </div>
-        </form>
-      </Modal>
 
       {/* Student Full Profile Modal */}
       <Modal open={!!selectedStudent} onClose={closeProfile} title={selectedStudent?.users?.full_name ?? "Student Profile"} maxWidth="max-w-3xl">

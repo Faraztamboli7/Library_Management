@@ -54,6 +54,22 @@ function groupByFloor(halls) {
   });
 }
 
+export function SeatAvailabilityLegend() {
+  return (
+    <div className="flex w-fit max-w-full flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-[#dce8e4] bg-white px-4 py-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
+      <p className="text-xs font-semibold text-[#405e55]">Seat availability</p>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        {LEGEND.map((item) => (
+          <span key={item.label} className="inline-flex items-center gap-2 text-[11px] font-medium text-slate-500">
+            <span className={`h-2.5 w-2.5 rounded-sm ${item.color}`} />
+            {item.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function SeatFloorMap({
   halls,
   seats,
@@ -61,22 +77,13 @@ export default function SeatFloorMap({
   onSeatSelect,
   selectedSeatId,
   unavailableDisabled = false,
+  showLegend = true,
 }) {
   const floors = groupByFloor(halls);
 
   return (
     <div className="space-y-4">
-      <div className="flex w-fit max-w-full flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-[#dce8e4] bg-white px-4 py-3 shadow-[0_3px_14px_rgba(27,65,58,0.035)]">
-        <p className="text-xs font-semibold text-[#405e55]">Seat availability</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {LEGEND.map((item) => (
-            <span key={item.label} className="inline-flex items-center gap-2 text-[11px] font-medium text-slate-500">
-              <span className={`h-2.5 w-2.5 rounded-sm ${item.color}`} />
-              {item.label}
-            </span>
-          ))}
-        </div>
-      </div>
+      {showLegend && <SeatAvailabilityLegend />}
 
       {floors.map((floor) => {
         const floorSeatCount = floor.halls.reduce(

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { triggerNotificationEvent } from "@/lib/notifications/client";
 import { PageHeader, StatusBadge, LoadingState, PillSelect } from "@/components/ui";
-import SeatFloorMap from "@/components/SeatFloorMap";
+import SeatFloorMap, { SeatAvailabilityLegend } from "@/components/SeatFloorMap";
 import SeatMapFilters from "@/components/SeatMapFilters";
 
 export default function StudentSeatBookingPage() {
@@ -208,17 +208,20 @@ export default function StudentSeatBookingPage() {
           </div>
         )}
         {loading ? <LoadingState /> : (
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.9fr)]">
-            <div className="min-w-0">
-              <SeatFloorMap
-                halls={filteredHalls}
-                seats={seats}
-                getVisualState={getVisualState}
-                unavailableDisabled
-                selectedSeatId={selectedSeat?.id}
-                onSeatSelect={(seat, visualState) => { setErr(""); setSelectedSeat({ ...seat, visualState }); }}
-              />
-            </div>
+          <div className="space-y-4">
+            <SeatAvailabilityLegend />
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.9fr)]">
+              <div className="min-w-0">
+                <SeatFloorMap
+                  halls={filteredHalls}
+                  seats={seats}
+                  getVisualState={getVisualState}
+                  unavailableDisabled
+                  showLegend={false}
+                  selectedSeatId={selectedSeat?.id}
+                  onSeatSelect={(seat, visualState) => { setErr(""); setSelectedSeat({ ...seat, visualState }); }}
+                />
+              </div>
 
             <aside className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_14px_rgba(27,65,58,0.06)] xl:sticky xl:top-4">
               <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
@@ -274,6 +277,7 @@ export default function StudentSeatBookingPage() {
                 <p className="p-5 text-center text-xs text-slate-500">Select an available seat in the matrix to view details and continue.</p>
               )}
             </aside>
+            </div>
           </div>
         )}
       </>}

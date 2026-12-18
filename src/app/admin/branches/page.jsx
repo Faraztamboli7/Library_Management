@@ -40,6 +40,108 @@ const isMissingUpdateRpc = (error) =>
     error?.code === "PGRST202"
     || /could not find the function public\.update_branch_with_facilities/i.test(error?.message ?? "");
 
+const isMissingCreateRpc = (error) =>
+    error?.code === "PGRST202"
+    || /could not find the function public\.create_branch_with_facilities/i.test(error?.message ?? "");
+
+const createBranchWithoutRpc = async (supabase, branchPayload, openTime, closeTime, floors) => {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) throw new Error("Sign in as the Owner to create a branch.");
+    const { data: ownerRow, error: ownerError } = await supabase
+        .from("users")
+        .select("id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle();
+    if (ownerError || !ownerRow?.id) throw ownerError || new Error("Owner account record not found.");
+
+    const { data: createdBranch, error: branchError } = await supabase
+        .from("branches")
+        .insert({
+            owner_id: ownerRow.id,
+            code: branchPayload.code,
+            name: branchPayload.name,
+            address: branchPayload.address,
+            city: branchPayload.city,
+            state: branchPayload.state || "Maharashtra",
+            pincode: branchPayload.pincode || null,
+            phone: branchPayload.phone || null,
+            email: branchPayload.email || null,
+            manager_staff_id: branchPayload.manager_staff_id || null,
+            is_active: branchPayload.is_active,
+        })
+        .select("id")
+        .single();
+    if (branchError || !createdBranch?.id) throw branchError || new Error("Branch could not be created.");
+
+    const newBranchId = createdBranch.id;
+    try {
+        const { error: settingsError } = await supabase
+            .from("branch_settings")
+            .upsert({ branch_id: newBranchId }, { onConflict: "branch_id" });
+        if (settingsError) throw settingsError;
+
+        const timings = Array.from({ length: 7 }, (_, dayOfWeek) => ({
+            branch_id: newBranchId,
+            day_of_week: dayOfWeek,
+            open_time: openTime,
+            close_time: closeTime,
+            is_closed: false,
+        }));
+        const { error: timingError } = await supabase
+            .from("branch_timings")
+            .upsert(timings, { onConflict: "branch_id,day_of_week" });
+        if (timingError) throw timingError;
+
+        for (const floor of floors) {
+            const { data: createdFloor, error: floorError } = await supabase
+                .from("floors")
+                .insert({
+                    branch_id: newBranchId,
+                    floor_number: Number(floor.floor_number),
+                    name: floor.name.trim(),
+                })
+                .select("id")
+                .single();
+            if (floorError || !createdFloor?.id) throw floorError || new Error("Floor could not be created.");
+
+            for (const hall of floor.halls) {
+                const seatCount = Number(hall.seat_count);
+                const startNum = Number(hall.start_num);
+                const prefix = hall.prefix.trim();
+                const { data: createdHall, error: hallError } = await supabase
+                    .from("study_halls")
+                    .insert({
+                        branch_id: newBranchId,
+                        floor_id: createdFloor.id,
+                        name: hall.name.trim(),
+                        total_capacity: seatCount,
+                        has_ac: hall.has_ac,
+                        has_wifi: hall.has_wifi,
+                    })
+                    .select("id")
+                    .single();
+                if (hallError || !createdHall?.id) throw hallError || new Error("Study hall could not be created.");
+
+                if (seatCount > 0) {
+                    const seatsToInsert = Array.from({ length: seatCount }, (_, index) => ({
+                        branch_id: newBranchId,
+                        study_hall_id: createdHall.id,
+                        seat_number: `${prefix}${startNum + index}`,
+                        seat_type: hall.seat_type,
+                        current_status: "available",
+                    }));
+                    const { error: seatsError } = await supabase.from("seats").insert(seatsToInsert);
+                    if (seatsError) throw seatsError;
+                }
+            }
+        }
+        return newBranchId;
+    } catch (err) {
+        await supabase.from("branches").delete().eq("id", newBranchId);
+        throw err;
+    }
+};
+
 const updateBranchWithoutRpc = async (supabase, branchId, branchPayload, openTime, closeTime, floors) => {
     const { error: branchError } = await supabase.from("branches").update({
         code: branchPayload.code,
@@ -632,7 +734,7 @@ export default function BranchesPage() {
             }
         }
         else {
-            const { data: createdBranchId, error } = await supabase.rpc("create_branch_with_facilities", {
+            const createPayload = {
                 p_branch_data: { ...branchPayload, open_time, close_time },
                 p_floors: facilityFloors.map((floor) => ({
                     floor_number: Number(floor.floor_number),
@@ -647,8 +749,18 @@ export default function BranchesPage() {
                         has_wifi: hall.has_wifi,
                     })),
                 })),
-            });
-            if (error || !createdBranchId) {
+            };
+            const { data: createdBranchId, error } = await supabase.rpc("create_branch_with_facilities", createPayload);
+            if (isMissingCreateRpc(error)) {
+                try {
+                    const fallbackBranchId = await createBranchWithoutRpc(supabase, branchPayload, open_time, close_time, createPayload.p_floors);
+                    branchId = fallbackBranchId;
+                    await logAudit({ branchId: fallbackBranchId, action: "INSERT", tableName: "branches", recordId: fallbackBranchId, newValues: form });
+                } catch (fallbackError) {
+                    setSaveError(fallbackError.message ?? "Branch and facility setup could not be saved.");
+                    saveFailed = true;
+                }
+            } else if (error || !createdBranchId) {
                 setSaveError(error?.message ?? "Branch and facility setup could not be saved.");
                 saveFailed = true;
             } else {

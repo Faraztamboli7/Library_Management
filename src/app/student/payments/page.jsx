@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { exportToPDF } from "@/lib/export";
 import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
-import { startRazorpayCheckout } from "@/lib/razorpay-client";
+import { createPaymentOrder } from "@/lib/razorpay-client";
+import RazorpayScannerModal from "@/components/RazorpayScannerModal";
 import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 
 export default function StudentPaymentsPage() {
@@ -15,6 +16,7 @@ export default function StudentPaymentsPage() {
   const [fines, setFines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [payingFineId, setPayingFineId] = useState(null);
+  const [pendingOrder, setPendingOrder] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [msg, setMsg] = useState("");
 
@@ -43,16 +45,17 @@ export default function StudentPaymentsPage() {
   const payFine = async (fine) => {
     setMsg("");
     setPayingFineId(fine.id);
-    await startRazorpayCheckout({
-      paymentFor: "book_fine",
-      referenceId: fine.id,
-      onSuccess: async (confirmedReceipt) => {
-        setReceipt(confirmedReceipt);
-        await loadData();
-      },
-      onError: (errMsg) => setMsg(errMsg),
-    });
-    setPayingFineId(null);
+    try {
+      const orderData = await createPaymentOrder({
+        paymentFor: "book_fine",
+        referenceId: fine.id,
+      });
+      setPendingOrder(orderData);
+    } catch (err) {
+      setMsg(err?.message || "Could not start payment.");
+    } finally {
+      setPayingFineId(null);
+    }
   };
 
   const downloadReceipt = (p) => {
@@ -125,6 +128,16 @@ export default function StudentPaymentsPage() {
           </table>
         </div>
       )}
+
+      <RazorpayScannerModal
+        orderData={pendingOrder}
+        onClose={() => setPendingOrder(null)}
+        onPaid={async (confirmedReceipt) => {
+          setPendingOrder(null);
+          setReceipt(confirmedReceipt);
+          await loadData();
+        }}
+      />
 
       <PaymentSuccessModal
         receipt={receipt}

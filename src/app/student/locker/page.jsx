@@ -5,7 +5,8 @@ import { Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStudentContext } from "@/components/StudentShell";
 import { PageHeader, StatusBadge, LoadingState } from "@/components/ui";
-import { startRazorpayCheckout } from "@/lib/razorpay-client";
+import { createPaymentOrder } from "@/lib/razorpay-client";
+import RazorpayScannerModal from "@/components/RazorpayScannerModal";
 import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 
 export default function StudentLockerPage() {
@@ -14,6 +15,7 @@ export default function StudentLockerPage() {
   const [myAllocations, setMyAllocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [payingLockerId, setPayingLockerId] = useState(null);
+  const [pendingOrder, setPendingOrder] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [msg, setMsg] = useState("");
 
@@ -37,17 +39,17 @@ export default function StudentLockerPage() {
   const requestLocker = async (locker) => {
     setMsg("");
     setPayingLockerId(locker.id);
-    await startRazorpayCheckout({
-      paymentFor: "locker",
-      referenceId: locker.id,
-      onSuccess: async (confirmedReceipt) => {
-        setReceipt(confirmedReceipt);
-        setMsg(`Locker ${locker.locker_number} booked! Contact your Librarian for key handover.`);
-        await loadData();
-      },
-      onError: (errMsg) => setMsg(errMsg),
-    });
-    setPayingLockerId(null);
+    try {
+      const orderData = await createPaymentOrder({
+        paymentFor: "locker",
+        referenceId: locker.id,
+      });
+      setPendingOrder({ ...orderData, lockerNumber: locker.locker_number });
+    } catch (err) {
+      setMsg(err?.message || "Could not start payment.");
+    } finally {
+      setPayingLockerId(null);
+    }
   };
 
   return (
@@ -91,6 +93,20 @@ export default function StudentLockerPage() {
           </div>
         </div>
       )}
+
+      <RazorpayScannerModal
+        orderData={pendingOrder}
+        onClose={() => setPendingOrder(null)}
+        onPaid={async (confirmedReceipt) => {
+          const lockerNum = pendingOrder?.lockerNumber;
+          setPendingOrder(null);
+          setReceipt(confirmedReceipt);
+          if (lockerNum) {
+            setMsg(`Locker ${lockerNum} booked! Contact your Librarian for key handover.`);
+          }
+          await loadData();
+        }}
+      />
 
       <PaymentSuccessModal
         receipt={receipt}

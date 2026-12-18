@@ -5,25 +5,23 @@ import { createClient } from "@supabase/supabase-js";
 import { dispatchNotificationEvent } from "@/lib/notifications/service";
 
 export function getRazorpayConfig() {
-  const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
+  const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!keyId || !keySecret) {
-    return { error: "Razorpay keys are not configured. Add RAZORPAY_KEY_ID, NEXT_PUBLIC_RAZORPAY_KEY_ID, and RAZORPAY_KEY_SECRET to .env.local." };
-  }
-  if (!supabaseUrl || !serviceRoleKey) {
-    return { error: "Server Supabase configuration missing. Add SUPABASE_SERVICE_ROLE_KEY to .env.local." };
-  }
+  const hasRazorpayKeys = Boolean(keyId && keySecret);
 
   return {
+    hasRazorpayKeys,
     keyId,
     keySecret,
-    razorpay: new Razorpay({ key_id: keyId, key_secret: keySecret }),
-    admin: createClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    }),
+    razorpay: hasRazorpayKeys ? new Razorpay({ key_id: keyId, key_secret: keySecret }) : null,
+    admin: supabaseUrl && serviceRoleKey
+      ? createClient(supabaseUrl, serviceRoleKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        })
+      : null,
   };
 }
 
@@ -53,19 +51,24 @@ export function verifyWebhookSignature(rawBody, signature, webhookSecret) {
   return crypto.timingSafeEqual(expectedBuf, actualBuf);
 }
 
-export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpayPaymentId }) {
-  const { data: order, error: orderError } = await admin
+export async function finalizeRazorpayPayment(db, { razorpayOrderId, razorpayPaymentId, fallbackOrder = null }) {
+  let order = null;
+  const { data: existingOrder, error: orderError } = await db
     .from("payment_orders")
     .select("*")
     .eq("razorpay_order_id", razorpayOrderId)
     .maybeSingle();
 
-  if (orderError || !order) {
+  if (!orderError && existingOrder) {
+    order = existingOrder;
+  } else if (fallbackOrder) {
+    order = { ...fallbackOrder, id: null, status: "created" };
+  } else {
     return { error: "Payment order record not found.", status: 404 };
   }
 
   if (order.status === "paid") {
-    const { data: existingPayment } = await admin
+    const { data: existingPayment } = await db
       .from("payments")
       .select("*, payment_methods(name)")
       .eq("gateway_transaction_id", order.razorpay_payment_id || razorpayPaymentId)
@@ -74,7 +77,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
     return { alreadyPaid: true, order, payment: existingPayment };
   }
 
-  const { data: methodRow, error: methodError } = await admin
+  const { data: methodRow, error: methodError } = await db
     .from("payment_methods")
     .select("id, name")
     .eq("code", "razorpay")
@@ -85,33 +88,37 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
   }
 
   const paidAt = new Date().toISOString();
+  let updatedOrder = order;
 
-  const { data: updatedOrder, error: updateOrderError } = await admin
-    .from("payment_orders")
-    .update({
-      status: "paid",
-      razorpay_payment_id: razorpayPaymentId,
-      paid_at: paidAt,
-    })
-    .eq("id", order.id)
-    .eq("status", "created")
-    .select("*")
-    .maybeSingle();
-
-  if (updateOrderError) {
-    return { error: updateOrderError.message, status: 500 };
-  }
-
-  if (!updatedOrder) {
-    const { data: existingPayment } = await admin
-      .from("payments")
-      .select("*, payment_methods(name)")
-      .eq("gateway_transaction_id", razorpayPaymentId)
+  if (order.id) {
+    const { data: savedOrder, error: updateOrderError } = await db
+      .from("payment_orders")
+      .update({
+        status: "paid",
+        razorpay_payment_id: razorpayPaymentId,
+        paid_at: paidAt,
+      })
+      .eq("id", order.id)
+      .eq("status", "created")
+      .select("*")
       .maybeSingle();
-    return { alreadyPaid: true, order, payment: existingPayment };
+
+    if (updateOrderError) {
+      return { error: updateOrderError.message, status: 500 };
+    }
+
+    if (!savedOrder) {
+      const { data: existingPayment } = await db
+        .from("payments")
+        .select("*, payment_methods(name)")
+        .eq("gateway_transaction_id", razorpayPaymentId)
+        .maybeSingle();
+      return { alreadyPaid: true, order, payment: existingPayment };
+    }
+    updatedOrder = savedOrder;
   }
 
-  const { data: paymentRow, error: paymentError } = await admin
+  const { data: paymentRow, error: paymentError } = await db
     .from("payments")
     .insert({
       branch_id: order.branch_id,
@@ -136,7 +143,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
   let outcomeSummary = "Payment completed.";
 
   if (order.payment_for === "book_fine") {
-    const { error: fineError } = await admin
+    const { error: fineError } = await db
       .from("book_fines")
       .update({ status: "paid", payment_id: paymentRow.id })
       .eq("id", order.reference_id)
@@ -147,7 +154,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
     }
     outcomeSummary = "Book fine marked as paid.";
   } else if (order.payment_for === "membership") {
-    const { data: plan, error: planError } = await admin
+    const { data: plan, error: planError } = await db
       .from("membership_plans")
       .select("id, name, duration_days")
       .eq("id", order.reference_id)
@@ -157,7 +164,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
       return { error: "Membership plan could not be found.", status: 404 };
     }
 
-    const { data: activeMem } = await admin
+    const { data: activeMem } = await db
       .from("memberships")
       .select("id, end_date")
       .eq("student_id", order.student_id)
@@ -175,12 +182,12 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
       .slice(0, 10);
 
     if (activeMem && order.metadata?.action === "renew") {
-      await admin
+      await db
         .from("memberships")
         .update({ end_date: endDate, plan_id: plan.id })
         .eq("id", activeMem.id);
 
-      await admin.from("membership_history").insert({
+      await db.from("membership_history").insert({
         membership_id: activeMem.id,
         branch_id: order.branch_id,
         action: "renewed",
@@ -189,7 +196,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
       });
       outcomeSummary = `${plan.name} renewed until ${endDate}.`;
     } else {
-      const { data: newMem, error: memInsertError } = await admin
+      const { data: newMem, error: memInsertError } = await db
         .from("memberships")
         .insert({
           student_id: order.student_id,
@@ -206,7 +213,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
         return { error: memInsertError.message, status: 500 };
       }
 
-      await admin.from("membership_history").insert({
+      await db.from("membership_history").insert({
         membership_id: newMem.id,
         branch_id: order.branch_id,
         action: "created",
@@ -219,7 +226,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
     const startDate = new Date().toISOString().slice(0, 10);
     const endDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
-    const { error: allocError } = await admin
+    const { error: allocError } = await db
       .from("locker_allocations")
       .insert({
         branch_id: order.branch_id,
@@ -234,7 +241,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
       return { error: allocError.message, status: 500 };
     }
 
-    await admin
+    await db
       .from("lockers")
       .update({ status: "occupied" })
       .eq("id", order.reference_id);
@@ -242,7 +249,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
     outcomeSummary = `Locker allocated until ${endDate}.`;
   }
 
-  const { data: studentInfo } = await admin
+  const { data: studentInfo } = await db
     .from("students")
     .select("user_id, users(full_name)")
     .eq("id", order.student_id)
@@ -256,7 +263,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
       branchId: order.branch_id,
       targetRoleCode: "staff",
       dedupeKey: `rzp-staff:${razorpayPaymentId}`,
-      clientOverride: admin,
+      clientOverride: db,
     }),
     studentInfo?.user_id
       ? dispatchNotificationEvent({
@@ -267,7 +274,7 @@ export async function finalizeRazorpayPayment(admin, { razorpayOrderId, razorpay
           targetRoleCode: "student",
           targetUserIds: [studentInfo.user_id],
           dedupeKey: `rzp-student:${razorpayPaymentId}`,
-          clientOverride: admin,
+          clientOverride: db,
         })
       : Promise.resolve(),
   ]);

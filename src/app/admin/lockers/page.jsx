@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Lock, KeyRound } from "lucide-react";
+import { Plus, Lock, KeyRound, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logAudit } from "@/lib/audit";
 import { PageHeader, StatusBadge, Modal, LoadingState, EmptyState, StyledDropdown } from "@/components/ui";
@@ -10,6 +10,7 @@ export default function LockersPage() {
     const [branches, setBranches] = useState([]);
     const [students, setStudents] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [branchFilter, setBranchFilter] = useState("all");
     const [showAddModal, setShowAddModal] = useState(false);
     const [showAllocModal, setShowAllocModal] = useState(false);
     const [lockerForm, setLockerForm] = useState({ branch_id: "", locker_number: "", size: "medium", monthly_fee: "300" });
@@ -18,9 +19,9 @@ export default function LockersPage() {
         setLoading(true);
         const supabase = createClient();
         const [lkRes, alRes, brRes, stRes] = await Promise.all([
-            supabase.from("lockers").select("*, branches(code, name)").is("deleted_at", null).order("locker_number"),
-            supabase.from("locker_allocations").select("*, lockers(locker_number, monthly_fee), branches(code), students(enrollment_no, users(full_name))").order("created_at", { ascending: false }),
-            supabase.from("branches").select("id, code, name").is("deleted_at", null),
+            supabase.from("lockers").select("*, branches(id, code, name)").is("deleted_at", null).order("locker_number"),
+            supabase.from("locker_allocations").select("*, lockers(locker_number, monthly_fee), branches(id, code, name), students(enrollment_no, users(full_name, phone))").order("created_at", { ascending: false }),
+            supabase.from("branches").select("id, code, name").is("deleted_at", null).eq("is_active", true).order("code"),
             supabase.from("students").select("id, enrollment_no, branch_id, users(full_name)").is("deleted_at", null).eq("status", "approved"),
         ]);
         setLockers(lkRes.data ?? []);
@@ -79,6 +80,19 @@ export default function LockersPage() {
         await supabase.from("lockers").update({ status: "available" }).eq("id", alloc.locker_id);
         loadData();
     };
+    const filteredLockers = lockers.filter((l) => branchFilter === "all" || l.branch_id === branchFilter);
+    const filteredAllocations = allocations.filter((a) => branchFilter === "all" || a.branch_id === branchFilter);
+    const activeAllocationByLockerId = new Map();
+    for (const alloc of allocations) {
+        if (alloc.status === "active" && !activeAllocationByLockerId.has(alloc.locker_id)) {
+            activeAllocationByLockerId.set(alloc.locker_id, alloc);
+        }
+    }
+    const pillClass = (selected) => `shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6b57] ${
+        selected
+            ? "border-[#0b3d33] bg-[#0b3d33] text-white shadow-sm"
+            : "border-[#dce8e4] bg-white text-[#526b65] hover:border-[#a9c9bc] hover:bg-[#f3f8f6] hover:text-[#0b3d33]"
+    }`;
     return (<div className="locker-management-page space-y-5">
       <PageHeader title="Locker Management" dashboardStyle actions={<div className="flex flex-wrap gap-2">
             <button onClick={() => setShowAllocModal(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
@@ -89,27 +103,91 @@ export default function LockersPage() {
             </button>
           </div>}/>
 
-      {loading ? (<LoadingState />) : (<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section aria-label="Branch selection" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">
+        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Branches</h2>
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pt-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <button type="button" aria-pressed={branchFilter === "all"} onClick={() => setBranchFilter("all")} className={pillClass(branchFilter === "all")}>
+            All Branches <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${branchFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{branches.length}</span>
+          </button>
+          {branches.map((branch) => (
+            <button key={branch.id} type="button" aria-pressed={branchFilter === branch.id} onClick={() => setBranchFilter(branch.id)} className={pillClass(branchFilter === branch.id)} title={branch.code ? `${branch.name} · ${branch.code}` : branch.name}>
+              {branch.name}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {loading ? (<LoadingState />) : (<div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="locker-panel rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
-            <h2 className="mb-4 text-sm font-semibold text-[#0b3d33]">All Lockers ({lockers.length})</h2>
-            {lockers.length === 0 ? (<EmptyState title="No lockers configured"/>) : (<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {lockers.map((l) => (<div key={l.id} className="locker-item-card rounded-xl border border-[#e1ebe7] bg-[#fbfdfc] p-3 transition hover:border-[#b7cec4] hover:bg-white hover:shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 text-sm font-bold text-[#183f36]">
-                        <Lock className="h-3.5 w-3.5 text-[#0b6b57]"/> {l.locker_number}
-                      </span>
-                      <StatusBadge status={l.status}/>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">{l.branches?.code} · {l.size}</p>
-                    <p className="mt-1 text-xs font-semibold text-slate-700">₹{l.monthly_fee}/mo</p>
-                  </div>))}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-[#0b3d33]">Locker Inventory ({filteredLockers.length})</h2>
+                <p className="text-xs text-slate-500">
+                  {filteredLockers.filter((l) => l.status === "available").length} unassigned · {filteredLockers.filter((l) => l.status !== "available").length} assigned
+                </p>
+              </div>
+            </div>
+            {filteredLockers.length === 0 ? (<EmptyState title="No lockers configured for this selection"/>) : (<div className="overflow-x-auto rounded-xl border border-[#e1ebe7]">
+                <table className="min-w-full divide-y divide-[#e1ebe7] text-left text-xs">
+                  <thead className="bg-[#f7fbf9] text-[11px] font-semibold uppercase text-[#526b65]">
+                    <tr>
+                      <th className="px-3.5 py-2.5">Locker</th>
+                      <th className="px-3.5 py-2.5">Branch</th>
+                      <th className="px-3.5 py-2.5">Fee / Size</th>
+                      <th className="px-3.5 py-2.5">Assigned Student</th>
+                      <th className="px-3.5 py-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#eef4f1]">
+                    {filteredLockers.map((l) => {
+                      const activeAlloc = activeAllocationByLockerId.get(l.id);
+                      const studentName = activeAlloc?.students?.users?.full_name;
+                      const enrollmentNo = activeAlloc?.students?.enrollment_no;
+                      return (
+                        <tr key={l.id} className="hover:bg-[#fbfdfc]">
+                          <td className="px-3.5 py-3">
+                            <span className="inline-flex items-center gap-1.5 font-bold text-[#183f36]">
+                              <Lock className="h-3.5 w-3.5 text-[#0b6b57]"/> {l.locker_number}
+                            </span>
+                          </td>
+                          <td className="px-3.5 py-3">
+                            <p className="font-medium text-slate-800">{l.branches?.name ?? "—"}</p>
+                            <p className="text-[11px] text-slate-500">{l.branches?.code}</p>
+                          </td>
+                          <td className="px-3.5 py-3 text-slate-600">
+                            <span className="font-semibold text-slate-800">₹{l.monthly_fee}/mo</span>
+                            <span className="block capitalize text-[11px] text-slate-500">{l.size}</span>
+                          </td>
+                          <td className="px-3.5 py-3">
+                            {activeAlloc && studentName ? (
+                              <div className="flex items-start gap-1.5">
+                                <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0b6b57]"/>
+                                <div>
+                                  <p className="font-semibold text-slate-800">{studentName}</p>
+                                  <p className="text-[11px] text-slate-500">{enrollmentNo} · Till {activeAlloc.end_date}</p>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
+                                Unassigned
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3.5 py-3">
+                            <StatusBadge status={l.status}/>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>)}
           </div>
 
           <div className="locker-panel rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
-            <h2 className="mb-4 text-sm font-semibold text-[#0b3d33]">Allocation & Return History</h2>
-            {allocations.length === 0 ? (<EmptyState title="No locker allocations yet"/>) : (<div className="space-y-2 text-xs">
-                {allocations.map((a) => (<div key={a.id} className="locker-allocation-row flex items-center justify-between rounded-xl border border-[#e1ebe7] bg-[#fbfdfc] p-3 transition hover:bg-white">
+            <h2 className="mb-4 text-sm font-semibold text-[#0b3d33]">Allocation & Return History ({filteredAllocations.length})</h2>
+            {filteredAllocations.length === 0 ? (<EmptyState title="No locker allocations yet"/>) : (<div className="space-y-2 text-xs">
+                {filteredAllocations.map((a) => (<div key={a.id} className="locker-allocation-row flex items-center justify-between rounded-xl border border-[#e1ebe7] bg-[#fbfdfc] p-3 transition hover:bg-white">
                     <div>
                       <p className="font-semibold text-[#183f36]">
                         Locker {a.lockers?.locker_number} ({a.branches?.code}) — {a.students?.users?.full_name}

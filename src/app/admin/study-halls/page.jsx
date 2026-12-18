@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Wrench, Armchair, Users } from "lucide-react";
+import { RefreshCw, Wrench, Armchair, Users, Layers } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { PageHeader, StatusBadge, LoadingState, EmptyState } from "@/components/ui";
 import SeatFloorMap from "@/components/SeatFloorMap";
@@ -95,6 +95,7 @@ export default function StudyHallsPage() {
     const filteredHalls = relevantHalls.filter((hall) => hallFilter === "all" || hall.id === hallFilter);
     const filteredHallIds = new Set(filteredHalls.map((hall) => hall.id));
     const filteredSeats = seats.filter((seat) => filteredHallIds.has(seat.study_hall_id));
+    const totalSeatCount = filteredSeats.length;
     const availableSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "available").length;
     const occupiedSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "occupied").length;
     const maintenanceSeatCount = filteredSeats.filter((seat) => getSeatVisualState(seat) === "maintenance").length;
@@ -116,12 +117,6 @@ export default function StudyHallsPage() {
     return (<div className="study-halls-page space-y-5">
       <PageHeader title="Study Hall & Visual Seat Matrix" description="Real-time multi-branch seat occupancy monitoring with automatic check-in/check-out status updates" dashboardStyle />
 
-      <section aria-label="Seat availability summary" className="grid max-w-[1040px] grid-cols-1 gap-3 sm:grid-cols-3">
-        <DashboardKpiCard title="Available Seats" value={loading ? "—" : availableSeatCount} subtitle="Open for use" icon={Armchair} tone="teal" />
-        <DashboardKpiCard title="Occupied Seats" value={loading ? "—" : occupiedSeatCount} subtitle="Currently assigned" icon={Users} tone="mint" />
-        <DashboardKpiCard title="Maintenance Seats" value={loading ? "—" : maintenanceSeatCount} subtitle="Unavailable" icon={Wrench} tone="amber" />
-      </section>
-
       <section aria-label="Branch selection" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Branches</h2>
@@ -140,6 +135,13 @@ export default function StudyHallsPage() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section aria-label="Seat availability summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <DashboardKpiCard title="Total Seats" value={loading ? "—" : totalSeatCount} subtitle={branchFilter === "all" ? "Across all branches" : "In selected branch"} icon={Layers} tone="blue" />
+        <DashboardKpiCard title="Available Seats" value={loading ? "—" : availableSeatCount} subtitle="Open for use" icon={Armchair} tone="teal" />
+        <DashboardKpiCard title="Occupied Seats" value={loading ? "—" : occupiedSeatCount} subtitle="Currently assigned" icon={Users} tone="mint" />
+        <DashboardKpiCard title="Maintenance Seats" value={loading ? "—" : maintenanceSeatCount} subtitle="Unavailable" icon={Wrench} tone="amber" />
       </section>
 
       <section aria-label="Study hall selection" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { FileSpreadsheet, FileText, Download } from "lucide-react";
+import { FileSpreadsheet, FileText, Download, Building2, GraduationCap, UserCheck, BookMarked } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -19,18 +19,23 @@ import {
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { exportToCSV, exportToExcel, exportToPDF } from "@/lib/export";
-import { PageHeader, LoadingState, StyledDropdown } from "@/components/ui";
+import { PageHeader, LoadingState, StyledDropdown, StatusBadge } from "@/components/ui";
+import DashboardKpiCard from "@/components/DashboardKpiCard";
 
 const REPORT_OPTIONS = [
-  { id: "students", label: "Students & Batches" },
+  { id: "branch_summary", label: "Branch-Wise Summary" },
+  { id: "students", label: "Enrolled Students" },
+  { id: "attendance", label: "Attendance Logs" },
+  { id: "borrowed_books", label: "Borrowed Book Records" },
   { id: "memberships", label: "Memberships" },
-  { id: "books_seats", label: "Books & Seat Occupancy" },
-  { id: "attendance", label: "Student Attendance" },
   { id: "finance", label: "Income, Expenses & P&L" },
 ];
 
 export default function ReportsPage() {
-  const [reportType, setReportType] = useState("students");
+  const [reportType, setReportType] = useState("branch_summary");
+  const [branchFilter, setBranchFilter] = useState("all");
+  const [branches, setBranches] = useState([]);
+  const [branchAnalytics, setBranchAnalytics] = useState([]);
   const [headers, setHeaders] = useState([]);
   const [rows, setRows] = useState([]);
   const [branchFinance, setBranchFinance] = useState([]);
@@ -40,25 +45,67 @@ export default function ReportsPage() {
 
   const loadAnalytics = useCallback(async () => {
     const supabase = createClient();
-    const [brRes, payRes, expRes, seatRes, copyRes] = await Promise.all([
-      supabase.from("branches").select("id, code").is("deleted_at", null),
+    const today = new Date().toISOString().slice(0, 10);
+    const [brRes, stuRes, attRes, circRes, payRes, expRes, seatRes, copyRes] = await Promise.all([
+      supabase.from("branches").select("id, code, name, city, is_active").is("deleted_at", null).order("code"),
+      supabase.from("students").select("id, branch_id, status").is("deleted_at", null),
+      supabase.from("student_attendance").select("id, branch_id, attendance_date, status"),
+      supabase.from("book_circulations").select("id, branch_id, status"),
       supabase.from("payments").select("branch_id, amount, paid_at, status").eq("status", "completed"),
       supabase.from("expenses").select("branch_id, amount"),
-      supabase.from("seats").select("current_status").is("deleted_at", null),
-      supabase.from("book_copies").select("availability_status").is("deleted_at", null),
+      supabase.from("seats").select("branch_id, current_status").is("deleted_at", null),
+      supabase.from("book_copies").select("branch_id, availability_status").is("deleted_at", null),
     ]);
 
-    const branches = brRes.data ?? [];
+    const branchList = brRes.data ?? [];
+    const students = stuRes.data ?? [];
+    const attendance = attRes.data ?? [];
+    const circulations = circRes.data ?? [];
     const payments = payRes.data ?? [];
     const expenses = expRes.data ?? [];
     const seats = seatRes.data ?? [];
     const copies = copyRes.data ?? [];
 
+    setBranches(branchList);
+
+    const perBranch = branchList.map((b) => {
+      const bStudents = students.filter((s) => s.branch_id === b.id);
+      const enrolledStudents = bStudents.filter((s) => s.status === "approved").length;
+      const bAtt = attendance.filter((a) => a.branch_id === b.id);
+      const todayAtt = bAtt.filter((a) => a.attendance_date === today).length;
+      const bCirc = circulations.filter((c) => c.branch_id === b.id);
+      const activeBorrowed = bCirc.filter((c) => c.status === "issued" || c.status === "overdue").length;
+      const bSeats = seats.filter((s) => s.branch_id === b.id);
+      const bCopies = copies.filter((c) => c.branch_id === b.id);
+      const income = payments.filter((p) => p.branch_id === b.id).reduce((sum, p) => sum + Number(p.amount), 0);
+      const expenseTotal = expenses.filter((e) => e.branch_id === b.id).reduce((sum, e) => sum + Number(e.amount), 0);
+
+      return {
+        id: b.id,
+        code: b.code,
+        name: b.name,
+        city: b.city ?? "—",
+        isActive: b.is_active,
+        enrolledStudents,
+        totalStudents: bStudents.length,
+        attendanceLogs: bAtt.length,
+        todayAttendance: todayAtt,
+        borrowedTotal: bCirc.length,
+        activeBorrowed,
+        totalSeats: bSeats.length,
+        totalBooks: bCopies.length,
+        income,
+        expenses: expenseTotal,
+      };
+    });
+
+    setBranchAnalytics(perBranch);
+
     setBranchFinance(
-      branches.map((b) => ({
+      perBranch.map((b) => ({
         name: b.code,
-        income: payments.filter((p) => p.branch_id === b.id).reduce((s, p) => s + Number(p.amount), 0),
-        expenses: expenses.filter((e) => e.branch_id === b.id).reduce((s, e) => s + Number(e.amount), 0),
+        income: b.income,
+        expenses: b.expenses,
       }))
     );
 
@@ -84,11 +131,42 @@ export default function ReportsPage() {
     setLoading(true);
     const supabase = createClient();
 
+    if (reportType === "branch_summary") {
+      const filtered = branchAnalytics.filter((b) => branchFilter === "all" || b.id === branchFilter);
+      setHeaders([
+        "Branch Code",
+        "Branch Name",
+        "City",
+        "Enrolled Students",
+        "Attendance Logs",
+        "Borrowed Books (Active / Total)",
+        "Seats",
+        "Revenue (INR)",
+      ]);
+      setRows(
+        filtered.map((b) => [
+          b.code,
+          b.name,
+          b.city,
+          b.enrolledStudents,
+          `${b.attendanceLogs} (${b.todayAttendance} today)`,
+          `${b.activeBorrowed} / ${b.borrowedTotal}`,
+          b.totalSeats,
+          b.income,
+        ])
+      );
+      setLoading(false);
+      return;
+    }
+
     if (reportType === "students") {
-      const { data } = await supabase
+      let query = supabase
         .from("students")
-        .select("enrollment_no, target_exam, status, branches(code), batches(name), users(full_name, phone)")
-        .is("deleted_at", null);
+        .select("branch_id, enrollment_no, target_exam, status, branches(code, name), batches(name), users(full_name, phone)")
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false });
+      if (branchFilter !== "all") query = query.eq("branch_id", branchFilter);
+      const { data } = await query;
       setHeaders(["Branch", "Enrollment No", "Student Name", "Phone", "Batch", "Exam", "Status"]);
       setRows(
         (data ?? []).map((s) => [
@@ -101,10 +179,52 @@ export default function ReportsPage() {
           s.status,
         ])
       );
+    } else if (reportType === "attendance") {
+      let query = supabase
+        .from("student_attendance")
+        .select("branch_id, attendance_date, status, check_in_method, branches(code), students(enrollment_no, users(full_name)), seats(seat_number)")
+        .order("attendance_date", { ascending: false })
+        .limit(150);
+      if (branchFilter !== "all") query = query.eq("branch_id", branchFilter);
+      const { data } = await query;
+      setHeaders(["Date", "Branch", "Student", "Enrollment ID", "Seat", "Method", "Status"]);
+      setRows(
+        (data ?? []).map((a) => [
+          a.attendance_date,
+          a.branches?.code ?? "",
+          a.students?.users?.full_name ?? "",
+          a.students?.enrollment_no ?? "—",
+          a.seats?.seat_number ?? "—",
+          a.check_in_method,
+          a.status,
+        ])
+      );
+    } else if (reportType === "borrowed_books") {
+      let query = supabase
+        .from("book_circulations")
+        .select("branch_id, issued_at, due_date, returned_at, status, circulation_type, branches(code), students(enrollment_no, users(full_name)), book_copies(barcode, books(title))")
+        .order("issued_at", { ascending: false })
+        .limit(150);
+      if (branchFilter !== "all") query = query.eq("branch_id", branchFilter);
+      const { data } = await query;
+      setHeaders(["Branch", "Book Title", "Barcode", "Student", "Issued Date", "Due Date", "Status"]);
+      setRows(
+        (data ?? []).map((c) => [
+          c.branches?.code ?? "",
+          c.book_copies?.books?.title ?? "—",
+          c.book_copies?.barcode ?? "—",
+          c.students?.users?.full_name ?? "—",
+          (c.issued_at || "").slice(0, 10),
+          c.due_date,
+          c.status,
+        ])
+      );
     } else if (reportType === "memberships") {
-      const { data } = await supabase
+      let query = supabase
         .from("memberships")
-        .select("start_date, end_date, status, branches(code), students(users(full_name)), membership_plans(name, price)");
+        .select("branch_id, start_date, end_date, status, branches(code), students(users(full_name)), membership_plans(name, price)");
+      if (branchFilter !== "all") query = query.eq("branch_id", branchFilter);
+      const { data } = await query;
       setHeaders(["Branch", "Student", "Plan", "Fee (INR)", "Start", "End", "Status"]);
       setRows(
         (data ?? []).map((m) => [
@@ -117,55 +237,15 @@ export default function ReportsPage() {
           m.status,
         ])
       );
-    } else if (reportType === "books_seats") {
-      const { data } = await supabase
-        .from("book_copies")
-        .select("barcode, condition, availability_status, branches(code), books(title)")
-        .is("deleted_at", null);
-      setHeaders(["Branch", "Barcode", "Book Title", "Condition", "Availability"]);
-      setRows(
-        (data ?? []).map((c) => [
-          c.branches?.code ?? "",
-          c.barcode,
-          c.books?.title ?? "",
-          c.condition,
-          c.availability_status,
-        ])
-      );
-    } else if (reportType === "attendance") {
-      const { data } = await supabase
-        .from("student_attendance")
-        .select("attendance_date, status, check_in_method, branches(code), students(users(full_name)), seats(seat_number)")
-        .order("attendance_date", { ascending: false })
-        .limit(100);
-      setHeaders(["Date", "Branch", "Student", "Seat", "Method", "Status"]);
-      setRows(
-        (data ?? []).map((a) => [
-          a.attendance_date,
-          a.branches?.code ?? "",
-          a.students?.users?.full_name ?? "",
-          a.seats?.seat_number ?? "—",
-          a.check_in_method,
-          a.status,
-        ])
-      );
     } else {
-      const [brRes, payRes, expRes] = await Promise.all([
-        supabase.from("branches").select("id, code, name").is("deleted_at", null),
-        supabase.from("payments").select("branch_id, amount").eq("status", "completed"),
-        supabase.from("expenses").select("branch_id, amount"),
-      ]);
+      const filtered = branchAnalytics.filter((b) => branchFilter === "all" || b.id === branchFilter);
       setHeaders(["Branch Code", "Branch Name", "Total Income (INR)", "Total Expenses (INR)", "Net Profit (INR)"]);
       setRows(
-        (brRes.data ?? []).map((b) => {
-          const inc = (payRes.data ?? []).filter((p) => p.branch_id === b.id).reduce((s, p) => s + Number(p.amount), 0);
-          const exp = (expRes.data ?? []).filter((e) => e.branch_id === b.id).reduce((s, e) => s + Number(e.amount), 0);
-          return [b.code, b.name, inc, exp, inc - exp];
-        })
+        filtered.map((b) => [b.code, b.name, b.income, b.expenses, b.income - b.expenses])
       );
     }
     setLoading(false);
-  }, [reportType]);
+  }, [branchAnalytics, branchFilter, reportType]);
 
   useEffect(() => {
     loadAnalytics();
@@ -176,11 +256,30 @@ export default function ReportsPage() {
   }, [loadReport]);
 
   const activeTitle = REPORT_OPTIONS.find((r) => r.id === reportType)?.label ?? "Report";
+  const visibleBranches = branchAnalytics.filter((b) => branchFilter === "all" || b.id === branchFilter);
+  const totals = visibleBranches.reduce(
+    (acc, b) => ({
+      students: acc.students + b.enrolledStudents,
+      attendance: acc.attendance + b.attendanceLogs,
+      todayAttendance: acc.todayAttendance + b.todayAttendance,
+      borrowedActive: acc.borrowedActive + b.activeBorrowed,
+      borrowedTotal: acc.borrowedTotal + b.borrowedTotal,
+    }),
+    { students: 0, attendance: 0, todayAttendance: 0, borrowedActive: 0, borrowedTotal: 0 }
+  );
+
+  const pillClass = (selected) =>
+    `shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6b57] ${
+      selected
+        ? "border-[#0b3d33] bg-[#0b3d33] text-white shadow-sm"
+        : "border-[#dce8e4] bg-white text-[#526b65] hover:border-[#a9c9bc] hover:bg-[#f3f8f6] hover:text-[#0b3d33]"
+    }`;
 
   return (
     <div className="reports-management-page space-y-5">
       <PageHeader
-        title="Reports & Analytics"
+        title="Branch-Wise Reports & Analytics"
+        subtitle="Comprehensive branch details, enrolled students, attendance logs, and borrowed book records"
         dashboardStyle
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -203,6 +302,58 @@ export default function ReportsPage() {
           </div>
         }
       />
+
+      <section aria-label="Branch filter" className="rounded-2xl border border-[#dce8e4] bg-white p-4 shadow-[0_3px_14px_rgba(27,65,58,0.035)] sm:p-5">
+        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#526b65]">Branches</h2>
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pt-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <button type="button" aria-pressed={branchFilter === "all"} onClick={() => setBranchFilter("all")} className={pillClass(branchFilter === "all")}>
+            All Branches <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${branchFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{branches.length}</span>
+          </button>
+          {branches.map((branch) => (
+            <button key={branch.id} type="button" aria-pressed={branchFilter === branch.id} onClick={() => setBranchFilter(branch.id)} className={pillClass(branchFilter === branch.id)}>
+              {branch.name}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label="Library analytics summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <DashboardKpiCard title="Branches" value={visibleBranches.length} subtitle="Active scope" icon={Building2} tone="blue" />
+        <DashboardKpiCard title="Enrolled Students" value={totals.students} subtitle="Approved students" icon={GraduationCap} tone="teal" />
+        <DashboardKpiCard title="Attendance Logs" value={totals.attendance} subtitle={`${totals.todayAttendance} logged today`} icon={UserCheck} tone="mint" />
+        <DashboardKpiCard title="Borrowed Books" value={totals.borrowedActive} subtitle={`${totals.borrowedTotal} total circulations`} icon={BookMarked} tone="amber" />
+      </section>
+
+      {/* Branch-Wise Overview Cards */}
+      {visibleBranches.length > 0 && (
+        <section aria-label="Branch-wise breakdown" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visibleBranches.map((b) => (
+            <div key={b.id} className="rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b6b57]">{b.code} · {b.city}</p>
+                  <h3 className="mt-0.5 text-sm font-bold text-[#0b3d33]">{b.name}</h3>
+                </div>
+                <StatusBadge status={b.isActive ? "active" : "inactive"} />
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-[#f7fbf9] p-3 text-center text-xs">
+                <div>
+                  <p className="text-[11px] text-slate-500">Enrolled</p>
+                  <p className="mt-0.5 font-bold text-[#0b3d33]">{b.enrolledStudents}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-500">Attendance</p>
+                  <p className="mt-0.5 font-bold text-[#0b3d33]">{b.attendanceLogs}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-500">Borrowed</p>
+                  <p className="mt-0.5 font-bold text-[#0b3d33]">{b.activeBorrowed} / {b.borrowedTotal}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {/* 3 Clean Analytics Charts */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

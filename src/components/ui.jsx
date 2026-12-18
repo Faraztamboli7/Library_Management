@@ -210,14 +210,12 @@ export function StatusBadge({ status }) {
       {s.replace(/_/g, " ")}
     </span>);
 }
-export function PageHeader({ title, subtitle, description, actions, dashboardStyle = false, }) {
-    const supportingText = subtitle ?? description;
+export function PageHeader({ title, actions, dashboardStyle = false, }) {
     return (<div className={`mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${dashboardStyle ? "dashboard-page-header" : ""}`}>
       <div>
         <h1 className={`text-xl font-bold tracking-tight sm:text-2xl ${
           dashboardStyle ? "border-l-4 border-[#0D9488] pl-4 text-[#102A43]" : "text-slate-900"
         }`}>{title}</h1>
-        {supportingText && <p className={`mt-1 text-sm ${dashboardStyle ? "pl-4 text-[#526B78]" : "text-slate-600"}`}>{supportingText}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>);

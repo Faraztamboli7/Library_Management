@@ -280,6 +280,7 @@ export default function BranchesPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [activeTab, setActiveTab] = useState("branches");
+    const [staffCreateSignal, setStaffCreateSignal] = useState(0);
     const [showForm, setShowForm] = useState(false);
     const [editing, setEditing] = useState(null);
     const [selectedBranch, setSelectedBranch] = useState(null);
@@ -872,9 +873,15 @@ export default function BranchesPage() {
         title="Branch & Staff Management"
         subtitle="Manage library branches and staff members efficiently."
         dashboardStyle
-        actions={activeTab === "branches" && <button onClick={openCreate} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B3D33] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#082f28]">
-          <Plus className="h-4 w-4"/> Add New Branch
-        </button>}
+        actions={activeTab === "branches" ? (
+          <button onClick={openCreate} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B3D33] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#082f28]">
+            <Plus className="h-4 w-4"/> Add New Branch
+          </button>
+        ) : (
+          <button onClick={() => setStaffCreateSignal((count) => count + 1)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B3D33] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#082f28]">
+            <Plus className="h-4 w-4"/> Add Staff
+          </button>
+        )}
       />
 
       <div role="tablist" aria-label="Branch and staff management sections" className="grid w-full max-w-[320px] grid-cols-2 gap-1 rounded-2xl border border-[#dcefed] bg-white p-1 shadow-[0_3px_12px_rgba(15,118,110,0.06)]">
@@ -885,7 +892,7 @@ export default function BranchesPage() {
       {saveError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{saveError}</p>}
       {saveNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{saveNotice}</p>}
 
-      {activeTab === "staff" ? <AdminStaffManagement /> : <>
+      {activeTab === "staff" ? <AdminStaffManagement createSignal={staffCreateSignal} /> : <>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col items-start gap-2">
           <div aria-label="Filter branches" className="flex min-w-0 flex-wrap items-center gap-1.5">

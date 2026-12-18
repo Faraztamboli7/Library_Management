@@ -7,7 +7,7 @@ import { PageHeader, StatCard, StatusBadge, Modal, LoadingState, EmptyState, Sty
 const DESIGNATIONS = [
     { value: "Librarian", label: "Librarian" },
 ];
-export default function AdminStaffManagement() {
+export default function AdminStaffManagement({ createSignal = 0 }) {
     const [staffList, setStaffList] = useState([]);
     const [branches, setBranches] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -59,7 +59,7 @@ export default function AdminStaffManagement() {
     useEffect(() => {
         loadData();
     }, [loadData]);
-    const openCreate = () => {
+    const openCreate = useCallback(() => {
         setEditing(null);
         const defaultBranch = branches.find((branch) => branch.is_active)?.id ?? "";
         setForm({
@@ -77,7 +77,12 @@ export default function AdminStaffManagement() {
             assigned_branch_ids: defaultBranch ? [defaultBranch] : [],
         });
         setShowForm(true);
-    };
+    }, [branches]);
+    useEffect(() => {
+        if (createSignal > 0) {
+            openCreate();
+        }
+    }, [createSignal, openCreate]);
     const openEdit = (s) => {
         setEditing(s);
         const activeAssigns = (s.staff_branch_assignments ?? [])
@@ -371,9 +376,6 @@ export default function AdminStaffManagement() {
     const inactiveStaffCount = staffList.length - activeStaffCount;
     const designations = Array.from(new Set(staffList.map((staff) => staff.designation).filter(Boolean))).sort((a, b) => a.localeCompare(b));
     return (<div className="space-y-6">
-      <PageHeader title="Staff" actions={<button onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-[#0B3D33] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#082f28]">
-            <Plus className="h-4 w-4"/> Add Staff
-          </button>}/>
       {actionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{actionError}</p>}
       {actionNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{actionNotice}</p>}
 

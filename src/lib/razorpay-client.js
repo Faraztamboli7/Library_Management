@@ -53,12 +53,17 @@ export async function startRazorpayCheckout({
         config: {
           display: {
             blocks: {
-              upi: {
-                name: "Scan QR / Pay via UPI",
-                instruments: [{ method: "upi" }],
+              upi_qr: {
+                name: "Scan QR & Pay (UPI)",
+                instruments: [
+                  {
+                    method: "upi",
+                    flows: ["qr", "collect", "intent"],
+                  },
+                ],
               },
             },
-            sequence: ["block.upi"],
+            sequence: ["block.upi_qr"],
             preferences: { show_default_blocks: true },
           },
         },
@@ -81,6 +86,7 @@ export async function startRazorpayCheckout({
               throw new Error(verifyData.error || "Payment verification failed.");
             }
             const receipt = {
+              verified: true,
               paymentId: response.razorpay_payment_id,
               orderId: response.razorpay_order_id,
               amount: orderData.amountInr,

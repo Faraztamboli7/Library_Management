@@ -111,9 +111,13 @@ export default function StudentPaymentsPage() {
                   <td className="px-4 py-3 font-bold text-emerald-700">₹{p.amount}</td>
                   <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => downloadReceipt(p)} className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 hover:bg-slate-50">
-                      <Printer className="h-3 w-3" /> PDF
-                    </button>
+                    {p.status === "completed" ? (
+                      <button onClick={() => downloadReceipt(p)} className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 hover:bg-slate-50">
+                        <Printer className="h-3 w-3" /> Print Receipt
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">Pending</span>
+                    )}
                   </td>
                 </tr>
               ))}

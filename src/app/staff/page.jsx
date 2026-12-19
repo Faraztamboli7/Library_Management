@@ -1,7 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { UserPlus, GraduationCap, BookOpen, BookMarked, Armchair, UserCheck, IndianRupee, } from "lucide-react";
+import { UserPlus, GraduationCap, BookOpen, BookMarked, Armchair, UserCheck, IndianRupee, Lock, CreditCard, AlertTriangle } from "lucide-react";
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
@@ -24,8 +24,13 @@ export default function StaffDashboardPage() {
         totalSeats: 0,
         availableSeats: 0,
         occupiedSeats: 0,
+        totalLockers: 0,
+        availableLockers: 0,
+        expiringMemberships: 0,
         todayAttendance: 0,
         todayCollection: 0,
+        pendingFinesAmount: 0,
+        pendingFinesCount: 0,
         pendingPayments: 0,
     });
     const [recentRegs, setRecentRegs] = useState([]);
@@ -40,12 +45,13 @@ export default function StaffDashboardPage() {
         const supabase = createClient();
         const today = new Date().toISOString().slice(0, 10);
         const next7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-        const [stuRes, reqRes, cpRes, circRes, seatRes, attRes, payRes, fineRes, memRes] = await Promise.all([
+        const [stuRes, reqRes, cpRes, circRes, seatRes, lockerRes, attRes, payRes, fineRes, memRes] = await Promise.all([
             supabase.from("students").select("id, status, created_at").eq("branch_id", branchId).is("deleted_at", null),
             supabase.from("student_registration_requests").select("id, status, created_at, students(enrollment_no, users(full_name))").eq("branch_id", branchId).order("created_at", { ascending: false }),
             supabase.from("book_copies").select("id, availability_status").eq("branch_id", branchId).is("deleted_at", null),
             supabase.from("book_circulations").select("id, issued_at, due_date, status, students(users(full_name)), book_copies(barcode, books(title))").eq("branch_id", branchId).order("issued_at", { ascending: false }),
             supabase.from("seats").select("id, current_status").eq("branch_id", branchId).is("deleted_at", null),
+            supabase.from("lockers").select("id, status").eq("branch_id", branchId).is("deleted_at", null),
             supabase.from("student_attendance").select("id, check_in_at, check_out_at, status, students(enrollment_no, users(full_name)), seats(seat_number)").eq("branch_id", branchId).eq("attendance_date", today).order("check_in_at", { ascending: false }),
             supabase.from("payments").select("id, amount, payment_for, status, paid_at, students(users(full_name))").eq("branch_id", branchId).order("paid_at", { ascending: false }),
             supabase.from("book_fines").select("id, amount").eq("branch_id", branchId).eq("status", "unpaid"),
@@ -56,10 +62,13 @@ export default function StaffDashboardPage() {
         const copies = cpRes.data ?? [];
         const circs = circRes.data ?? [];
         const seats = seatRes.data ?? [];
+        const lockers = lockerRes.data ?? [];
         const atts = attRes.data ?? [];
         const pays = payRes.data ?? [];
         const fines = fineRes.data ?? [];
+        const expiring = memRes.data ?? [];
         const activeCircs = circs.filter((c) => c.status === "issued" || c.status === "overdue");
+        const pendingFinesAmount = fines.reduce((s, f) => s + Number(f.amount), 0);
         setStats({
             todayRegistered: students.filter((s) => s.created_at?.slice(0, 10) === today).length,
             activeStudents: students.filter((s) => s.status === "approved").length,
@@ -72,14 +81,19 @@ export default function StaffDashboardPage() {
             totalSeats: seats.length,
             availableSeats: seats.filter((s) => s.current_status === "available").length,
             occupiedSeats: seats.filter((s) => s.current_status === "occupied").length,
+            totalLockers: lockers.length,
+            availableLockers: lockers.filter((l) => l.status === "available").length,
+            expiringMemberships: expiring.length,
             todayAttendance: atts.length,
             todayCollection: pays.filter((p) => p.status === "completed" && p.paid_at?.slice(0, 10) === today).reduce((s, p) => s + Number(p.amount), 0),
-            pendingPayments: fines.reduce((s, f) => s + Number(f.amount), 0) + pays.filter((p) => p.status === "pending").reduce((s, p) => s + Number(p.amount), 0),
+            pendingFinesAmount,
+            pendingFinesCount: fines.length,
+            pendingPayments: pendingFinesAmount + pays.filter((p) => p.status === "pending").reduce((s, p) => s + Number(p.amount), 0),
         });
         setRecentRegs(reqs.slice(0, 5));
         setRecentCirc(circs.slice(0, 5));
         setTodayCheckIns(atts.slice(0, 5));
-        setExpiringMems((memRes.data ?? []).slice(0, 5));
+        setExpiringMems(expiring.slice(0, 5));
         setRecentPays(pays.slice(0, 5));
         setLoading(false);
     }, [branchId]);
@@ -120,9 +134,13 @@ export default function StaffDashboardPage() {
       {loading ? (<LoadingState label="Loading branch metrics..."/>) : (<>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <DashboardKpiCard title="Active Students" value={stats.activeStudents} subtitle={`${stats.todayRegistered} new registrations today`} icon={GraduationCap} tone="teal" />
-            <DashboardKpiCard title="Books Issued Today" value={stats.todayIssues} subtitle={`${stats.overdueBooks} overdue copies`} icon={BookMarked} tone="mint" />
-            <DashboardKpiCard title="Available Books" value={stats.availableBooks} subtitle={`${stats.booksIssued} copies currently issued`} icon={BookOpen} tone="blue" />
-            <DashboardKpiCard title="Seats Available" value={stats.availableSeats} subtitle={`${availableSeatPercentage}% of ${stats.totalSeats} seats free`} icon={Armchair} tone="amber" />
+            <DashboardKpiCard title="Seats Available" value={stats.availableSeats} subtitle={`${availableSeatPercentage}% of ${stats.totalSeats} seats free`} icon={Armchair} tone="mint" />
+            <DashboardKpiCard title="Lockers Available" value={stats.availableLockers} subtitle={`Out of ${stats.totalLockers} branch lockers`} icon={Lock} tone="blue" />
+            <DashboardKpiCard title="Expiring Memberships" value={stats.expiringMemberships} subtitle="Expiring within 7 days" icon={CreditCard} tone="amber" />
+            <DashboardKpiCard title="Available Books" value={stats.availableBooks} subtitle={`${stats.booksIssued} copies currently issued`} icon={BookOpen} tone="teal" />
+            <DashboardKpiCard title="Books Issued Today" value={stats.todayIssues} subtitle={`${stats.booksDueToday} due today`} icon={BookMarked} tone="mint" />
+            <DashboardKpiCard title="Overdue Books" value={stats.overdueBooks} subtitle="Past due date" icon={AlertTriangle} tone="rose" />
+            <DashboardKpiCard title="Pending Fines / Today's" value={`₹${stats.pendingFinesAmount.toLocaleString("en-IN")}`} subtitle={`${stats.pendingFinesCount} unpaid · Today's: ₹${stats.todayCollection.toLocaleString("en-IN")}`} icon={IndianRupee} tone="amber" />
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">

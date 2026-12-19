@@ -164,7 +164,7 @@ export default function SeatFloorMap({
                                       key={seat.id}
                                       type="button"
                                       disabled={disabled}
-                                      onClick={() => onSeatSelect(seat, state)}
+                                      onClick={() => onSeatSelect(seat, state, hall)}
                                       aria-label={`Seat ${seat.seat_number}, ${state}${seat.seat_type ? `, ${seat.seat_type.replaceAll("_", " ")}` : ""}`}
                                       title={`${seat.seat_number} · ${state}`}
                                       aria-pressed={selectedSeatId === seat.id}

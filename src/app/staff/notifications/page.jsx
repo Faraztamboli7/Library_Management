@@ -22,27 +22,30 @@ export default function StaffNotificationsPage() {
         const supabase = createClient();
         const today = new Date().toISOString().slice(0, 10);
         const next7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-        const [apiRes, expM, ovBk, fineRes, reqRes] = await Promise.all([
-            fetch("/api/notifications?limit=60", { cache: "no-store" })
-                .then((response) => response.ok ? response.json() : { notifications: [] })
-                .catch(() => ({ notifications: [] })),
-            supabase.from("memberships").select("id").eq("branch_id", branchId).eq("status", "active").lte("end_date", next7),
-            supabase.from("book_circulations").select("id").eq("branch_id", branchId).eq("status", "issued").lt("due_date", today),
-            supabase.from("book_fines").select("id").eq("branch_id", branchId).eq("status", "unpaid"),
-            supabase.from("seat_change_requests").select("id").eq("branch_id", branchId).eq("status", "pending"),
-        ]);
-        const list = [];
-        if ((expM.data ?? []).length)
-            list.push(`${expM.data.length} membership(s) expiring within 7 days.`);
-        if ((ovBk.data ?? []).length)
-            list.push(`${ovBk.data.length} overdue book(s) need return follow-up.`);
-        if ((fineRes.data ?? []).length)
-            list.push(`${fineRes.data.length} unpaid book fine(s) pending.`);
-        if ((reqRes.data ?? []).length)
-            list.push(`${reqRes.data.length} pending seat change request(s).`);
-        setAlerts(list);
-        setNotifs(apiRes.notifications ?? []);
-        setLoading(false);
+        try {
+            const [apiRes, expM, ovBk, fineRes, reqRes] = await Promise.all([
+                fetch("/api/notifications?limit=60", { cache: "no-store" })
+                    .then((response) => response.ok ? response.json() : { notifications: [] })
+                    .catch(() => ({ notifications: [] })),
+                supabase.from("memberships").select("id").eq("branch_id", branchId).eq("status", "active").lte("end_date", next7),
+                supabase.from("book_circulations").select("id").eq("branch_id", branchId).eq("status", "issued").lt("due_date", today),
+                supabase.from("book_fines").select("id").eq("branch_id", branchId).eq("status", "unpaid"),
+                supabase.from("seat_change_requests").select("id").eq("branch_id", branchId).eq("status", "pending"),
+            ]);
+            const list = [];
+            if ((expM.data ?? []).length)
+                list.push(`${expM.data.length} membership(s) expiring within 7 days.`);
+            if ((ovBk.data ?? []).length)
+                list.push(`${ovBk.data.length} overdue book(s) need return follow-up.`);
+            if ((fineRes.data ?? []).length)
+                list.push(`${fineRes.data.length} unpaid book fine(s) pending.`);
+            if ((reqRes.data ?? []).length)
+                list.push(`${reqRes.data.length} pending seat change request(s).`);
+            setAlerts(list);
+            setNotifs(Array.isArray(apiRes.notifications) ? apiRes.notifications : []);
+        } finally {
+            setLoading(false);
+        }
     }, [branchId]);
     useEffect(() => {
         loadData();
@@ -86,7 +89,7 @@ export default function StaffNotificationsPage() {
     };
     const unreadCount = notifs.filter((notification) => !notification.is_read).length;
     return (<div className="space-y-6">
-      <PageHeader title="Branch Notifications" description="Automated branch alerts and announcements to branch students" actions={<div className="flex flex-wrap items-center gap-2">
+      <PageHeader title="Notifications" description="Automated alerts and announcements to students" actions={<div className="flex flex-wrap items-center gap-2">
             {unreadCount > 0 && <button type="button" onClick={markAllRead} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5EEEE] bg-white px-3.5 py-2 text-xs font-semibold text-[#005F5B] hover:bg-[#E6F4F2]"><CheckCheck className="h-4 w-4"/> Mark All Read</button>}
             <button onClick={() => setShowModal(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
               <Plus className="h-4 w-4"/> Send Branch Announcement
@@ -110,6 +113,13 @@ export default function StaffNotificationsPage() {
         <LoadingState />
       ) : (
         <div className="space-y-3">
+          {notifs.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+              <Megaphone className="mx-auto h-6 w-6 text-slate-300" />
+              <p className="mt-2 text-sm font-semibold text-slate-600">No notifications</p>
+              <p className="mt-1 text-xs text-slate-400">New alerts and announcements will appear here.</p>
+            </div>
+          )}
           {notifs.map((n) => (
             <div
               key={n.id}
@@ -133,7 +143,7 @@ export default function StaffNotificationsPage() {
                   </div>
                   <p className="mt-1 text-xs text-slate-600">{n.message}</p>
                   <p className="mt-1 text-[11px] text-slate-400">
-                    {new Date(n.published_at).toLocaleString()}
+                    {n.published_at ? new Date(n.published_at).toLocaleString() : "Recently"}
                   </p>
                 </div>
               </div>

@@ -371,7 +371,7 @@ export default function StaffStudentsPage() {
         return matchQ && matchB && matchS;
     });
     return (<div className="space-y-6">
-      <PageHeader title="Branch Student Management" description="Register active students immediately, review branch signup requests, and manage profiles" actions={<div className="flex flex-wrap items-center gap-2">
+      <PageHeader title="Student Management" description="Register active students immediately, review branch signup requests, and manage profiles" actions={<div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border border-slate-200 bg-white p-1">
               <button onClick={() => setTab("all")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${tab === "all" ? "bg-[#005F5B] text-white" : "text-slate-600"}`}>
                 All Students ({students.length})

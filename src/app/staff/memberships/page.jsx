@@ -157,8 +157,8 @@ export default function StaffMembershipsPage() {
     };
     const todayStr = new Date().toISOString().slice(0, 10);
     return (<div className="space-y-6">
-      <PageHeader title="Branch Membership Operations" description="Assign and renew Admin-configured membership plans for approved students" actions={<button onClick={() => openAssignForPlan()} className="inline-flex items-center gap-2 rounded-lg bg-[#0B3D33] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#125548]">
-            <Plus className="h-4 w-4"/> Activate Membership
+      <PageHeader title="Membership Operations" description="Assign and renew Admin-configured membership plans for approved students" actions={<button onClick={() => openAssignForPlan()} className="inline-flex items-center gap-2 rounded-lg bg-[#0B3D33] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#125548]">
+            <Plus className="h-4 w-4"/> Reactivate Membership
           </button>}/>
 
       {/* Available Membership Plans */}

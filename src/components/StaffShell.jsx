@@ -1,6 +1,5 @@
 "use client";
 
-import { StyledDropdown } from "@/components/ui";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,7 +17,6 @@ import {
   Bell,
   X,
   LogOut,
-  Building2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getStaffBranchContext } from "@/lib/staff-context";
@@ -33,7 +31,7 @@ const NAV_GROUPS = [
     label: "Workspace",
     items: [
       { label: "Dashboard", href: "/staff", icon: LayoutDashboard },
-      { label: "Members", href: "/staff/students", icon: GraduationCap },
+      { label: "Student Management", href: "/staff/students", icon: GraduationCap },
       { label: "Book inventory", href: "/staff/books", icon: BookOpen },
     ],
   },
@@ -149,22 +147,6 @@ export default function StaffShell({ children }) {
               window.matchMedia("(min-width: 1024px)").matches
                 ? setCollapsed((value) => !value)
                 : setMobileOpen(true)
-            }
-            leading={
-              <div className="hidden min-w-0 items-center gap-2 rounded-full border border-[#E5EEEE] bg-white px-2.5 py-1 dark:border-[#223B3A] dark:bg-[#182E2D] lg:flex">
-                <Building2 className="h-4 w-4 shrink-0 text-[#005F5B] dark:text-[#A8DCD5]" />
-                <StyledDropdown
-                  value={branchId}
-                  onChange={setBranchId}
-                  className="w-[230px] xl:w-[250px]"
-                  triggerClassName="!min-h-9 !rounded-full !border-transparent !bg-transparent !px-2 !py-1"
-                  label="Select active branch"
-                  options={(ctx?.branches ?? []).map((branch) => ({
-                    value: branch.id,
-                    label: `${branch.code} — ${branch.name}`,
-                  }))}
-                />
-              </div>
             }
           />
           <main className="flex-1 bg-[#F0F8F8] p-4 transition-colors dark:bg-[#0B1616] sm:p-6">

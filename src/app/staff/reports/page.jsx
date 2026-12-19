@@ -116,7 +116,7 @@ export default function StaffReportsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Daily Reports & Analysis"
-        description="Simple branch visual analytics and quick exports"
+        description="Simple visual analytics and quick exports"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <PillSelect

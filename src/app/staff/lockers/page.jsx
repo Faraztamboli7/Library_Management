@@ -68,7 +68,7 @@ export default function StaffLockersPage() {
     const availableLockers = lockers.filter((l) => l.status === "available").length;
 
     return (<div className="space-y-6">
-      <PageHeader title="Branch Locker Management" description="Allocate lockers and record returns (pricing controlled by Owner/Admin)" actions={<button onClick={() => setShowAlloc(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
+      <PageHeader title="Locker Management" description="Allocate lockers and record returns (pricing controlled by Owner/Admin)" actions={<button onClick={() => setShowAlloc(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
             <KeyRound className="h-4 w-4"/> Allocate Locker
           </button>}/>
 

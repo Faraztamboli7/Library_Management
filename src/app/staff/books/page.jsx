@@ -242,7 +242,7 @@ export default function StaffBooksPage() {
         });
     };
     return (<div className="space-y-4">
-      <PageHeader title="Branch Book Operations" description={`Manage inventory, purchases, issues & returns with automatic ₹${dailyFine}/day overdue fine (${loanDays}d borrowing period)`} actions={<div className="flex flex-wrap gap-2">
+      <PageHeader title="Book Operations" description={`Manage inventory, purchases, issues & returns with automatic ₹${dailyFine}/day overdue fine (${loanDays}d loan)`} actions={<div className="flex flex-wrap gap-2">
             <button onClick={() => setShowPurchase(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               <ShoppingCart className="h-3.5 w-3.5"/> Record Purchase
             </button>
@@ -371,11 +371,38 @@ export default function StaffBooksPage() {
                 </tr>))}
             </tbody>
           </table>
-        </div>) : (<div className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
-          {reservations.length === 0 ? <p className="text-slate-400">No active reservations.</p> : reservations.map((r) => (<div key={r.id} className="flex justify-between border-b border-slate-100 py-1.5">
-              <span>{r.books?.title} — {r.students?.users?.full_name}</span>
-              <StatusBadge status={r.status}/>
-            </div>))}
+        </div>) : (<div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          {reservations.length === 0 ? (
+            <div className="px-5 py-10 text-center text-xs text-slate-400">No active reservations.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Book</th>
+                    <th className="px-4 py-3">Student</th>
+                    <th className="px-4 py-3">Reserved At</th>
+                    <th className="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {reservations.map((reservation) => (
+                    <tr key={reservation.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-semibold text-slate-900">{reservation.books?.title ?? "—"}</td>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-slate-800">{reservation.students?.users?.full_name ?? "—"}</div>
+                        <div className="mt-0.5 text-[11px] text-slate-500">{reservation.students?.enrollment_no ?? ""}</div>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {reservation.reserved_at ? new Date(reservation.reserved_at).toLocaleString() : "—"}
+                      </td>
+                      <td className="px-4 py-3"><StatusBadge status={reservation.status}/></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>)}
 
       <Modal open={showIssue} onClose={() => setShowIssue(false)} title="Issue / Rent Book" maxWidth="max-w-md">

@@ -4,6 +4,7 @@ import { Calendar } from "lucide-react";
 export default function DashboardWelcome({
   title,
   detail,
+  detailVariant,
   actions,
 }) {
   const formattedDate = new Intl.DateTimeFormat("en-GB", {
@@ -22,9 +23,15 @@ export default function DashboardWelcome({
             {title}
           </h2>
           {detail && (
-            <p className="mt-1 text-xs font-medium text-[#005F5B] dark:text-[#A8DCD5]">
-              {detail}
-            </p>
+            detailVariant === "pill" ? (
+              <span className="mt-2 inline-flex rounded-full border border-[#CDE8E5] bg-[#EAF7F5] px-3 py-1 text-xs font-semibold text-[#005F5B] dark:border-[#315E5B] dark:bg-[#183B39] dark:text-[#A8DCD5]">
+                {detail}
+              </span>
+            ) : (
+              <p className="mt-1 text-xs font-medium text-[#005F5B] dark:text-[#A8DCD5]">
+                {detail}
+              </p>
+            )
           )}
         </div>
       </div>

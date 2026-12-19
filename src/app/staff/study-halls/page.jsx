@@ -24,6 +24,7 @@ export default function StaffStudyHallsPage() {
     const [showAlloc, setShowAlloc] = useState(false);
     const [activeTab, setActiveTab] = useState("matrix");
     const [hallFilter, setHallFilter] = useState("all");
+    const [branchFilter, setBranchFilter] = useState("");
     const [errorMsg, setErrorMsg] = useState("");
     const [allocForm, setAllocForm] = useState({
         seat_id: "",
@@ -33,17 +34,21 @@ export default function StaffStudyHallsPage() {
         end_date: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
     });
     const loadData = useCallback(async () => {
-        if (!branchId)
+        const allowedBranchIds = (ctx?.branches ?? []).map((branch) => branch.id);
+        const activeBranchIds = branchFilter === "all"
+            ? allowedBranchIds
+            : [branchFilter || branchId].filter(Boolean);
+        if (activeBranchIds.length === 0)
             return;
         setLoading(true);
         const supabase = createClient();
         const today = new Date().toISOString().slice(0, 10);
         const [hl, st, al, rq, stu] = await Promise.all([
-            supabase.from("study_halls").select("*, branches(code, name), floors(floor_number, name)").eq("branch_id", branchId).is("deleted_at", null),
-            supabase.from("seats").select("*, branches(code, name), study_halls(name, floors(floor_number, name))").eq("branch_id", branchId).is("deleted_at", null).order("seat_number"),
-            supabase.from("seat_allocations").select("*, students(enrollment_no, users(full_name), memberships(end_date, status))").eq("branch_id", branchId).in("status", ["booked", "active"]).gte("end_date", today),
-            supabase.from("seat_change_requests").select("*, students(enrollment_no, users(full_name)), seats!seat_change_requests_requested_seat_id_fkey(seat_number)").eq("branch_id", branchId).eq("status", "pending"),
-            supabase.from("students").select("id, enrollment_no, users(full_name), memberships(status, end_date)").eq("branch_id", branchId).eq("status", "approved").is("deleted_at", null),
+            supabase.from("study_halls").select("*, branches(code, name), floors(floor_number, name)").in("branch_id", activeBranchIds).is("deleted_at", null),
+            supabase.from("seats").select("*, branches(code, name), study_halls(name, floors(floor_number, name))").in("branch_id", activeBranchIds).is("deleted_at", null).order("seat_number"),
+            supabase.from("seat_allocations").select("*, students(enrollment_no, users(full_name), memberships(end_date, status))").in("branch_id", activeBranchIds).in("status", ["booked", "active"]).gte("end_date", today),
+            supabase.from("seat_change_requests").select("*, students(enrollment_no, users(full_name)), seats!seat_change_requests_requested_seat_id_fkey(seat_number)").in("branch_id", activeBranchIds).eq("status", "pending"),
+            supabase.from("students").select("id, enrollment_no, users(full_name), memberships(status, end_date)").in("branch_id", activeBranchIds).eq("status", "approved").is("deleted_at", null),
         ]);
         setHalls(hl.data ?? []);
         setSeats(st.data ?? []);
@@ -51,10 +56,14 @@ export default function StaffStudyHallsPage() {
         setRequests(rq.data ?? []);
         setStudents(stu.data ?? []);
         setLoading(false);
-    }, [branchId]);
+    }, [branchId, branchFilter, ctx?.branches]);
     useEffect(() => {
         loadData();
     }, [loadData]);
+    useEffect(() => {
+        if (branchId && !branchFilter)
+            setBranchFilter(branchId);
+    }, [branchId, branchFilter]);
     const getVisualState = (seat) => {
         if (seat.current_status === "maintenance")
             return "maintenance";
@@ -145,6 +154,57 @@ export default function StaffStudyHallsPage() {
     const filteredHalls = halls.filter((hall) => hallFilter === "all" || hall.id === hallFilter);
     const activeBranch = ctx?.branches?.find((branch) => branch.id === branchId);
     const selectedAlloc = selectedSeat ? allocations.find((a) => a.seat_id === selectedSeat.id) : null;
+    const selectedHall = selectedSeat ? halls.find((hall) => hall.id === selectedSeat.study_hall_id) : null;
+    const selectedFloor = selectedHall?.floors ?? null;
+    const hallsSignature = halls.map((hall) => `${hall.id}:${hall.branch_id}:${hall.floor_id}`).join("|");
+    const seatsSignature = seats.map((seat) => `${seat.id}:${seat.study_hall_id}:${seat.seat_number}:${seat.current_status}`).join("|");
+    const allocationsSignature = allocations.map((allocation) => `${allocation.id}:${allocation.seat_id}:${allocation.status}`).join("|");
+    useEffect(() => {
+        if (loading || (branchFilter === "all" && hallFilter === "all")) {
+            return;
+        }
+
+        const floorGroups = new Map();
+        for (const hall of halls.filter((item) => hallFilter === "all" || item.id === hallFilter)) {
+            const floor = hall.floors;
+            const floorName = floor?.name ?? "Floor not assigned";
+            const key = `${hall.branch_id ?? hall.branches?.code ?? ""}:${hall.floor_id ?? floorName}`;
+            if (!floorGroups.has(key)) {
+                floorGroups.set(key, {
+                    key,
+                    branchCode: hall.branches?.code ?? "",
+                    floorNumber: floor?.floor_number,
+                    floorName,
+                    halls: [],
+                });
+            }
+            floorGroups.get(key).halls.push(hall);
+        }
+        const firstFloor = [...floorGroups.values()].sort((a, b) => {
+            const branchOrder = a.branchCode.localeCompare(b.branchCode);
+            if (branchOrder !== 0) return branchOrder;
+            return Number(a.floorNumber ?? 0) - Number(b.floorNumber ?? 0) || a.floorName.localeCompare(b.floorName);
+        })[0];
+        const firstHall = firstFloor?.halls?.[0];
+        const firstSeat = firstHall
+            ? [...seats]
+                .filter((seat) => seat.study_hall_id === firstHall.id)
+                .sort((a, b) => String(a.seat_number).localeCompare(String(b.seat_number), undefined, { numeric: true }))[0]
+            : null;
+
+        if (!firstSeat) {
+            setSelectedSeat(null);
+            return;
+        }
+
+        setSelectedSeat({
+            ...firstSeat,
+            branches: firstHall.branches,
+            study_halls: firstHall,
+            visualState: getVisualState(firstSeat),
+        });
+    }, [loading, branchFilter, hallFilter, hallsSignature, seatsSignature, allocationsSignature]);
+
     return (<div className="space-y-6">
       <PageHeader title="Study Halls & Seats" actions={activeTab === "matrix" && <button onClick={() => { setErrorMsg(""); setShowAlloc(true); }} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
             <Plus className="h-4 w-4"/> Allocate Seat
@@ -168,7 +228,14 @@ export default function StaffStudyHallsPage() {
 
       {activeTab === "matrix" && <>
         <SeatMapFilters
-          branchLabel={activeBranch ? `${activeBranch.code} — ${activeBranch.name}` : "Current Branch"}
+          branches={ctx?.branches ?? []}
+          branchFilter={branchFilter || "all"}
+          onBranchChange={(event) => {
+            const value = event.target.value;
+            setBranchFilter(value);
+            setHallFilter("all");
+            setSelectedSeat(null);
+          }}
           halls={halls}
           hallFilter={hallFilter}
           onHallChange={(event) => {
@@ -179,6 +246,10 @@ export default function StaffStudyHallsPage() {
         />
         {loading ? (
           <LoadingState />
+        ) : branchFilter === "all" && hallFilter === "all" ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+            Select a branch or study hall to view floors and seats.
+          </div>
         ) : (
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.9fr)]">
             <div className="min-w-0">
@@ -187,7 +258,12 @@ export default function StaffStudyHallsPage() {
                 seats={seats}
                 getVisualState={getVisualState}
                 selectedSeatId={selectedSeat?.id}
-                onSeatSelect={(seat, visualState) => setSelectedSeat({ ...seat, visualState })}
+                onSeatSelect={(seat, visualState, hall) => setSelectedSeat({
+                  ...seat,
+                  branches: hall?.branches,
+                  study_halls: hall,
+                  visualState,
+                })}
               />
             </div>
 
@@ -200,9 +276,9 @@ export default function StaffStudyHallsPage() {
               {selectedSeat ? (
                 <div className="space-y-4 p-4 text-xs sm:p-5">
                   <div className="grid grid-cols-2 gap-2.5 rounded-lg bg-slate-50 p-3">
-                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Branch:</span><strong className="truncate text-right">{selectedSeat.branches?.name ?? activeBranch?.name ?? "—"}</strong></div>
-                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Floor:</span><strong className="truncate text-right">{selectedSeat.study_halls?.floors?.name ?? "—"}</strong></div>
-                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Study Hall:</span><strong className="truncate text-right">{selectedSeat.study_halls?.name ?? "—"}</strong></div>
+                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Branch:</span><strong className="truncate text-right">{selectedHall?.branches?.name ?? selectedSeat.branches?.name ?? activeBranch?.name ?? "—"}</strong></div>
+                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Floor:</span><strong className="truncate text-right">{selectedFloor?.name ?? "—"}</strong></div>
+                    <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Study Hall:</span><strong className="truncate text-right">{selectedHall?.name ?? "—"}</strong></div>
                     <div className="flex min-w-0 items-center justify-between gap-2"><span className="shrink-0 text-slate-500">Seat Type:</span><strong className="truncate text-right capitalize">{selectedSeat.seat_type?.replaceAll("_", " ") ?? "—"}</strong></div>
                     <div className="col-span-2 flex items-center justify-between gap-2"><span className="text-slate-500">Status:</span><StatusBadge status={selectedSeat.visualState}/></div>
                   </div>

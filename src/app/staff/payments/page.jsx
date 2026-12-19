@@ -169,7 +169,7 @@ export default function StaffPaymentsPage() {
     const today = new Date().toISOString().slice(0, 10);
     const todayTotal = payments.filter((p) => p.status === "completed" && p.paid_at?.slice(0, 10) === today).reduce((s, p) => s + Number(p.amount), 0);
     return (<div className="space-y-6">
-      <PageHeader title="Branch Payment Collection" description="Collect cash & online fees, settle book fines, and print PDF receipts" actions={<button onClick={() => setShowCollect(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
+      <PageHeader title="Payment Collection" description="Collect cash & online fees, settle book fines, and print PDF receipts" actions={<button onClick={() => setShowCollect(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
             <Plus className="h-4 w-4"/> Collect Payment
           </button>}/>
 

@@ -44,6 +44,9 @@ export default function StudentMembershipPage() {
   const activeSubscription = memberships.find(
     (m) => m.status === "active" && m.end_date >= todayStr
   );
+  const visibleMemberships = memberships.filter(
+    (m) => m.status !== "active" || m.id === activeSubscription?.id
+  );
 
   const startPlanPayment = async (plan, action, busyKey) => {
     setMsg("");
@@ -122,10 +125,10 @@ export default function StudentMembershipPage() {
                 One active subscription is allowed per student. New plan purchases and renewals are locked until <strong>{activeSubscription.end_date}</strong> expires.
               </p>
             )}
-            {memberships.length === 0 ? (
+            {visibleMemberships.length === 0 ? (
               <p className="text-xs text-slate-400">No active memberships. Choose a plan below to get started.</p>
             ) : (
-              memberships.map((m) => {
+              visibleMemberships.map((m) => {
                 const isExpired = todayStr > m.end_date || m.status === "expired";
                 const canRenew = !activeSubscription && isExpired;
                 return (

@@ -190,7 +190,7 @@ export default function StudentMembershipPage() {
                           {tierLabel}
                         </span>
                         {isCurrentActivePlan && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#0B3D33] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
                             <CheckCircle2 className="h-3 w-3" /> Active Plan
                           </span>
                         )}
@@ -212,7 +212,7 @@ export default function StudentMembershipPage() {
                       <button
                         type="button"
                         disabled
-                        className="mt-4 inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-emerald-50 py-2.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200"
+                        className="mt-4 inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-[#0B3D33] py-2.5 text-xs font-semibold text-white"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Active Plan (Till {activeSubscription.end_date})
                       </button>
@@ -221,7 +221,7 @@ export default function StudentMembershipPage() {
                         type="button"
                         disabled
                         title={`Locked until your active plan expires on ${activeSubscription.end_date}`}
-                        className="mt-4 inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-xs font-semibold text-slate-500"
+                        className="mt-4 inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-[#0B3D33] py-2.5 text-xs font-semibold text-white"
                       >
                         <Lock className="h-3.5 w-3.5" /> Locked
                       </button>
@@ -242,17 +242,35 @@ export default function StudentMembershipPage() {
 
           {/* Renewal History */}
           {history.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="mb-3 text-sm font-bold text-slate-900">Membership History</h2>
-              <div className="divide-y divide-slate-100 text-xs">
-                {history.map((h) => (
-                  <div key={h.id} className="flex justify-between py-2">
-                    <span className="capitalize font-medium">{h.action_type} — {h.notes}</span>
-                    <span>{h.new_end_date ?? "—"}</span>
-                  </div>
-                ))}
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <div className="border-b border-slate-100 px-5 py-4">
+                <h2 className="text-sm font-bold text-[#0B3D33]">Membership History</h2>
               </div>
-            </div>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3 font-semibold">Activity</th>
+                      <th className="px-5 py-3 font-semibold">Details</th>
+                      <th className="px-5 py-3 text-right font-semibold">Valid Until</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {history.map((h) => (
+                      <tr key={h.id} className="transition hover:bg-[#f7fbf9]">
+                        <td className="px-5 py-3">
+                          <span className="inline-flex rounded-full bg-[#E6F4F2] px-2.5 py-1 font-semibold capitalize text-[#0B3D33]">
+                            {String(h.action_type ?? "activity").replaceAll("_", " ")}
+                          </span>
+                        </td>
+                        <td className="max-w-md px-5 py-3 font-medium text-slate-700">{h.notes || "—"}</td>
+                        <td className="whitespace-nowrap px-5 py-3 text-right font-semibold text-slate-700">{h.new_end_date ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           )}
         </>
       )}

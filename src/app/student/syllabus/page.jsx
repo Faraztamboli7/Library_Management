@@ -46,7 +46,7 @@ export default function StudentSyllabusPage() {
         actions={
           <div className="flex rounded-lg border border-slate-200 bg-white p-1">
             {["all", "Prelims", "Mains"].map((st) => (
-              <button key={st} onClick={() => setStageFilter(st)} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${stageFilter === st ? "bg-indigo-600 text-white" : "text-slate-600"}`}>
+              <button key={st} onClick={() => setStageFilter(st)} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${stageFilter === st ? "bg-[#0B3D33] text-white" : "text-slate-600"}`}>
                 {st === "all" ? "All Stages" : st}
               </button>
             ))}

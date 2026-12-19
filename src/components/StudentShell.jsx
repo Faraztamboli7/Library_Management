@@ -6,10 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   User,
+  BarChart3,
   CreditCard,
   Armchair,
   BookOpen,
-  BookMarked,
   UserCheck,
   Wallet,
   Lock,
@@ -34,11 +34,16 @@ export const useStudentContext = () => useContext(StudentCtx);
 
 const NAV_GROUPS = [
   {
-    label: "Learning",
+    label: "Workspace",
     items: [
       { label: "Dashboard", href: "/student", icon: LayoutDashboard },
-      { label: "Book Catalog", href: "/student/books", icon: BookOpen },
-      { label: "Issued Books", href: "/student/issued-books", icon: BookMarked },
+      { label: "Attendance", href: "/student/attendance", icon: UserCheck },
+      { label: "Book Management", href: "/student/books", icon: BookOpen },
+      { label: "My Progress", href: "/student/performance", icon: TrendingUp },
+      { label: "Membership", href: "/student/membership", icon: CreditCard },
+      { label: "Seat Booking", href: "/student/seat-booking", icon: Armchair },
+      { label: "Locker", href: "/student/locker", icon: Lock },
+      { label: "Payments", href: "/student/payments", icon: Wallet },
       {
         label: "Study Resource",
         icon: FolderOpen,
@@ -49,18 +54,8 @@ const NAV_GROUPS = [
           { label: "Mock Tests", href: "/student/mock-tests", icon: ClipboardCheck },
         ],
       },
-      { label: "My Progress", href: "/student/performance", icon: TrendingUp },
-    ],
-  },
-  {
-    label: "Library & Account",
-    items: [
-      { label: "Membership", href: "/student/membership", icon: CreditCard },
-      { label: "Seat Booking", href: "/student/seat-booking", icon: Armchair },
-      { label: "Attendance", href: "/student/attendance", icon: UserCheck },
-      { label: "Payments", href: "/student/payments", icon: Wallet },
-      { label: "Locker", href: "/student/locker", icon: Lock },
       { label: "Notifications", href: "/student/notifications", icon: Bell },
+      { label: "Report", href: "/student/reports", icon: BarChart3 },
       { label: "Help & Feedback", href: "/student/feedback", icon: MessageSquare },
       { label: "My Profile", href: "/student/profile", icon: User },
     ],

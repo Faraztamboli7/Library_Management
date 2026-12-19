@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,7 +11,6 @@ import {
   LogOut,
   ChevronLeft,
   Moon,
-  Search,
   Sun,
   UserCircle,
 } from "lucide-react";
@@ -38,8 +37,6 @@ export default function WorkspaceToolbar({
   onSignOut,
 }) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -48,14 +45,6 @@ export default function WorkspaceToolbar({
 
   const profileRef = useRef(null);
   const notifRef = useRef(null);
-
-  const results = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) return [];
-    return modules
-      .filter((module) => module.label.toLowerCase().includes(normalizedQuery))
-      .slice(0, 6);
-  }, [modules, query]);
 
   const initials = userName
     .split(/\s+/)
@@ -183,14 +172,6 @@ export default function WorkspaceToolbar({
     router.push(destination);
   };
 
-  const openFirstResult = (event) => {
-    event.preventDefault();
-    if (!results.length) return;
-    router.push(results[0].href);
-    setQuery("");
-    setSearchOpen(false);
-  };
-
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between gap-3 border-b border-[#E5EEEE] bg-white px-4 transition-colors dark:border-[#1E3534] dark:bg-[#112222] sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
@@ -206,49 +187,6 @@ export default function WorkspaceToolbar({
           {title}
         </h1>
       </div>
-
-      <form
-        onSubmit={openFirstResult}
-        className="relative hidden w-full max-w-[440px] flex-1 md:block"
-        role="search"
-      >
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onFocus={() => setSearchOpen(true)}
-          onBlur={() => window.setTimeout(() => setSearchOpen(false), 120)}
-          placeholder="Search across modules..."
-          aria-label="Search across modules"
-          className="h-10 w-full rounded-full border border-[#E5EEEE] bg-[#F4F8F8] pl-10 pr-4 text-[13px] text-[#101828] outline-none transition placeholder:text-slate-400 focus:border-[#005F5B] focus:bg-white focus:ring-4 focus:ring-[#005F5B]/10 dark:border-[#223B3A] dark:bg-[#182E2D] dark:text-white"
-        />
-        {searchOpen && query.trim() && (
-          <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-[#E5EEEE] bg-white p-1.5 shadow-xl dark:border-[#1E3534] dark:bg-[#112222]">
-            {results.length ? (
-              results.map((result) => {
-                const Icon = result.icon;
-                return (
-                  <Link
-                    key={result.href}
-                    href={result.href}
-                    onMouseDown={() => {
-                      setQuery("");
-                      setSearchOpen(false);
-                    }}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[#101828] transition hover:bg-[#E6F4F2] hover:text-[#005F5B] dark:text-slate-200 dark:hover:bg-[#182E2D]"
-                  >
-                    <Icon className="h-4 w-4 text-[#005F5B] dark:text-[#A8DCD5]" />
-                    {result.label}
-                  </Link>
-                );
-              })
-            ) : (
-              <p className="px-3 py-3 text-xs text-slate-500">No matching modules.</p>
-            )}
-          </div>
-        )}
-      </form>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
         {leading}

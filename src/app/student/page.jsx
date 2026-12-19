@@ -32,6 +32,8 @@ export default function StudentDashboardPage() {
   const [recentPayments, setRecentPayments] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [studyChart, setStudyChart] = useState([]);
+  const [attendanceActionLoading, setAttendanceActionLoading] = useState(false);
+  const [attendanceActionError, setAttendanceActionError] = useState("");
 
   const loadDashboard = useCallback(async () => {
     if (!ctx?.studentId) return;
@@ -87,7 +89,9 @@ export default function StudentDashboardPage() {
     ]);
 
     const atts = attRes.data ?? [];
-    const todayRecord = atts.find((a) => a.attendance_date === today) ?? null;
+    const todayRecord = atts.find((a) => a.attendance_date === today && a.status === "checked_in")
+      ?? atts.find((a) => a.attendance_date === today)
+      ?? null;
     const hrs = atts.reduce((sum, a) => {
       if (!a.check_out_at) return sum;
       return sum + (new Date(a.check_out_at).getTime() - new Date(a.check_in_at).getTime()) / 3600000;
@@ -119,6 +123,86 @@ export default function StudentDashboardPage() {
     loadDashboard();
   }, [loadDashboard]);
 
+  const handleDashboardCheckIn = async () => {
+    if (!ctx?.studentId) return;
+    setAttendanceActionLoading(true);
+    setAttendanceActionError("");
+    const supabase = createClient();
+    const today = new Date().toISOString().slice(0, 10);
+    const [membershipRes, seatRes, activeSessionRes] = await Promise.all([
+      supabase
+        .from("memberships")
+        .select("id")
+        .eq("student_id", ctx.studentId)
+        .eq("status", "active")
+        .gte("end_date", today)
+        .limit(1),
+      supabase
+        .from("seat_allocations")
+        .select("seat_id")
+        .eq("student_id", ctx.studentId)
+        .in("status", ["booked", "active"])
+        .gte("end_date", today)
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("student_attendance")
+        .select("id")
+        .eq("student_id", ctx.studentId)
+        .eq("status", "checked_in")
+        .order("check_in_at", { ascending: false })
+        .limit(1),
+    ]);
+    if ((membershipRes.data ?? []).length === 0) {
+      setAttendanceActionError("An active membership is required to check in.");
+      setAttendanceActionLoading(false);
+      return;
+    }
+    if ((activeSessionRes.data ?? []).length > 0) {
+      setAttendanceActionLoading(false);
+      setTodayAtt((current) => current?.status === "checked_in" ? current : { ...current, status: "checked_in", id: activeSessionRes.data[0].id });
+      await loadDashboard();
+      return;
+    }
+    const { data: checkedInRecord, error } = await supabase
+      .from("student_attendance")
+      .insert({
+        branch_id: ctx.branchId,
+        student_id: ctx.studentId,
+        seat_id: seatRes.data?.seat_id ?? null,
+        attendance_date: today,
+        check_in_method: "manual",
+        status: "checked_in",
+      })
+      .select("id, attendance_date, status")
+      .single();
+    if (error) {
+      setAttendanceActionError(error.message);
+      setAttendanceActionLoading(false);
+      return;
+    }
+    if (checkedInRecord) setTodayAtt(checkedInRecord);
+    setAttendanceActionLoading(false);
+  };
+
+  const handleDashboardCheckOut = async () => {
+    if (!todayAtt?.id) return;
+    setAttendanceActionLoading(true);
+    setAttendanceActionError("");
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("student_attendance")
+      .update({ check_out_at: new Date().toISOString(), status: "checked_out" })
+      .eq("id", todayAtt.id);
+    if (error) {
+      setAttendanceActionError(error.message);
+      setAttendanceActionLoading(false);
+      return;
+    }
+    setTodayAtt((current) => current ? { ...current, status: "checked_out" } : current);
+    setAttendanceActionLoading(false);
+  };
+
   if (loading) return <LoadingState label="Loading your student dashboard..." />;
 
   return (
@@ -128,13 +212,22 @@ export default function StudentDashboardPage() {
         subtitle={`Welcome back, ${ctx?.fullName ?? "student"}! Keep your study routine on track.`}
         detail={`${ctx?.enrollmentNo ?? "Student account"} · ${ctx?.branch?.name ?? "Sahyadri Library"} · ${ctx?.batch?.name ?? "General batch"}`}
         actions={<>
-          <Link href="/student/attendance" className="rounded-xl bg-[#005F5B] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#004A47]">Check in / out</Link>
+          {todayAtt?.status === "checked_in" ? (
+            <button type="button" onClick={handleDashboardCheckOut} disabled={attendanceActionLoading} className="rounded-xl bg-[#005F5B] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#004A47] disabled:opacity-60">
+              {attendanceActionLoading ? "Checking out..." : "Check Out"}
+            </button>
+          ) : (
+            <button type="button" onClick={handleDashboardCheckIn} disabled={attendanceActionLoading} className="rounded-xl bg-[#005F5B] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#004A47] disabled:opacity-60">
+              {attendanceActionLoading ? "Checking in..." : "Check In"}
+            </button>
+          )}
           <Link href="/student/seat-booking" className="rounded-xl border border-[#E5EEEE] bg-white px-3.5 py-2 text-xs font-semibold text-[#005F5B] transition hover:bg-[#E6F4F2]">Book a seat</Link>
           <StatusBadge status={ctx?.status ?? "pending"} />
         </>}
       />
 
       {loading ? <LoadingState label="Loading your student dashboard..." /> : <>
+        {attendanceActionError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">{attendanceActionError}</div>}
         {pendingFines > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"><span><strong>Pending fines:</strong> ₹{pendingFines.toLocaleString("en-IN")} · Contact branch staff to pay.</span><Link href="/student/payments" className="font-semibold underline underline-offset-2">View payments</Link></div>}
 
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

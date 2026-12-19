@@ -190,8 +190,10 @@ export async function finalizeRazorpayPayment(db, { razorpayOrderId, razorpayPay
       await db.from("membership_history").insert({
         membership_id: activeMem.id,
         branch_id: order.branch_id,
-        action: "renewed",
-        new_plan_id: plan.id,
+        action_type: "renewed",
+        previous_end_date: activeMem.end_date,
+        new_end_date: endDate,
+        renewal_amount: order.amount,
         notes: `Renewed online via Razorpay (${razorpayPaymentId})`,
       });
       outcomeSummary = `${plan.name} renewed until ${endDate}.`;
@@ -216,8 +218,9 @@ export async function finalizeRazorpayPayment(db, { razorpayOrderId, razorpayPay
       await db.from("membership_history").insert({
         membership_id: newMem.id,
         branch_id: order.branch_id,
-        action: "created",
-        new_plan_id: plan.id,
+        action_type: "created",
+        new_end_date: endDate,
+        renewal_amount: order.amount,
         notes: `Purchased online via Razorpay (${razorpayPaymentId})`,
       });
       outcomeSummary = `${plan.name} activated until ${endDate}.`;

@@ -17,11 +17,29 @@ export function loadRazorpayScript() {
   });
 }
 
-export async function createPaymentOrder({ paymentFor, referenceId, action = "purchase" }) {
+export async function createPaymentOrder({
+  paymentFor,
+  referenceId,
+  target_type,
+  membership_id,
+  student_id,
+  amount,
+  action = "purchase",
+}) {
+  const resolvedTarget = paymentFor || target_type;
+  const resolvedReference = referenceId || membership_id;
   const orderRes = await fetch("/api/student/razorpay/create-order", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ paymentFor, referenceId, action }),
+    body: JSON.stringify({
+      paymentFor: resolvedTarget,
+      referenceId: resolvedReference,
+      target_type: resolvedTarget,
+      membership_id: resolvedReference,
+      student_id,
+      amount,
+      action,
+    }),
   });
   const orderData = await orderRes.json();
   if (!orderRes.ok) {

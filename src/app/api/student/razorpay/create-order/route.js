@@ -1,7 +1,7 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getRazorpayConfig } from "@/lib/razorpay";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request) {
   let body;
@@ -11,7 +11,9 @@ export async function POST(request) {
     return Response.json({ error: "Invalid request payload." }, { status: 400 });
   }
 
-  const { paymentFor, referenceId, action = "purchase" } = body ?? {};
+  const paymentFor = body?.paymentFor || body?.target_type;
+  const referenceId = body?.referenceId || body?.membership_id || body?.reference_id;
+  const action = body?.action || "purchase";
   if (!["membership", "book_fine", "locker"].includes(paymentFor) || !UUID_REGEX.test(referenceId ?? "")) {
     return Response.json({ error: "Invalid payment target." }, { status: 400 });
   }
@@ -50,6 +52,23 @@ export async function POST(request) {
   let description = "";
 
   if (paymentFor === "membership") {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const { data: existingActive } = await db
+      .from("memberships")
+      .select("id, end_date")
+      .eq("student_id", student.id)
+      .eq("status", "active")
+      .gte("end_date", todayStr)
+      .limit(1)
+      .maybeSingle();
+
+    if (existingActive) {
+      return Response.json(
+        { error: `You already have an active subscription valid until ${existingActive.end_date}. You can subscribe again after it expires.` },
+        { status: 409 }
+      );
+    }
+
     const { data: plan, error: planError } = await db
       .from("membership_plans")
       .select("id, name, price, branch_id, is_active")

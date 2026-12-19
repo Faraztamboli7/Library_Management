@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { CreditCard, RefreshCw, Plus } from "lucide-react";
+import { CreditCard, RefreshCw, Plus, Check, Sparkles, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useStaffContext } from "@/components/StaffShell";
 import { logAudit } from "@/lib/audit";
@@ -28,7 +28,7 @@ export default function StaffMembershipsPage() {
         setLoading(true);
         const supabase = createClient();
         const [plRes, memRes, stuRes, pmRes] = await Promise.all([
-            supabase.from("membership_plans").select("*").eq("is_active", true).is("deleted_at", null).or(`branch_id.is.null,branch_id.eq.${branchId}`),
+            supabase.from("membership_plans").select("*, membership_features(*)").eq("is_active", true).is("deleted_at", null).or(`branch_id.is.null,branch_id.eq.${branchId}`).order("price"),
             supabase.from("memberships").select("*, students(enrollment_no, users(full_name, phone)), membership_plans(name, duration_days, price)").eq("branch_id", branchId).order("end_date"),
             supabase.from("students").select("id, enrollment_no, users(full_name)").eq("branch_id", branchId).eq("status", "approved").is("deleted_at", null),
             supabase.from("payment_methods").select("*").eq("is_active", true),
@@ -147,18 +147,86 @@ export default function StaffMembershipsPage() {
         ]);
         loadData();
     };
+    const openAssignForPlan = (planId = "") => {
+        setFormError("");
+        setForm((current) => ({
+            ...current,
+            plan_id: planId || plans[0]?.id || "",
+        }));
+        setShowAssign(true);
+    };
+    const todayStr = new Date().toISOString().slice(0, 10);
     return (<div className="space-y-6">
-      <PageHeader title="Branch Membership Operations" description="Assign and renew Admin-configured membership plans for approved students" actions={<button onClick={() => setShowAssign(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#005F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004A47]">
+      <PageHeader title="Branch Membership Operations" description="Assign and renew Admin-configured membership plans for approved students" actions={<button onClick={() => openAssignForPlan()} className="inline-flex items-center gap-2 rounded-lg bg-[#0B3D33] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#125548]">
             <Plus className="h-4 w-4"/> Activate Membership
           </button>}/>
 
-      {/* Read-Only Admin Plans */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {plans.map((p) => (<div key={p.id} className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-[11px] font-semibold uppercase text-emerald-700">{p.plan_type.replace(/_/g, " ")}</p>
-            <h3 className="text-sm font-bold text-slate-900">{p.name}</h3>
-            <p className="mt-1 text-lg font-bold">₹{p.price} <span className="text-xs font-normal text-slate-500">/ {p.duration_days}d</span></p>
-          </div>))}
+      {/* Available Membership Plans */}
+      <div>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-[#0B3D33]">Available Membership Plans ({plans.length})</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {plans.map((p) => {
+            const activeCount = memberships.filter(
+              (m) => m.plan_id === p.id && m.status === "active" && m.end_date >= todayStr
+            ).length;
+            const tierLabel = p.plan_type === "mpsc_premium"
+              ? "Premium Tier"
+              : p.plan_type === "study_hall_only"
+                ? "Study Hall"
+                : "Library";
+            return (
+              <div
+                key={p.id}
+                className="group flex flex-col justify-between rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)] transition-all duration-200 hover:-translate-y-1 hover:border-[#0B3D33]/50 hover:shadow-lg"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                      p.plan_type === "mpsc_premium"
+                        ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                        : "bg-[#E6F4F2] text-[#0B3D33]"
+                    }`}>
+                      {p.plan_type === "mpsc_premium" && <Sparkles className="h-3 w-3" />}
+                      {tierLabel}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                      <Users className="h-3 w-3 text-[#0B3D33]" /> {activeCount} active
+                    </span>
+                  </div>
+                  <h3 className="mt-2.5 text-base font-bold text-[#102a43]">{p.name}</h3>
+                  <p className="mt-2 text-2xl font-bold text-[#0B3D33]">
+                    ₹{Number(p.price).toLocaleString("en-IN")}{" "}
+                    <span className="text-xs font-normal text-slate-500">/ {p.duration_days} days</span>
+                  </p>
+                  <ul className="mt-3 space-y-1.5 border-t border-[#e4ede9] pt-3 text-xs text-slate-600">
+                    {(p.membership_features ?? []).length === 0 ? (
+                      <li className="text-slate-400">Standard branch membership access</li>
+                    ) : (
+                      (p.membership_features ?? []).map((f) => (
+                        <li key={f.id} className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5">
+                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            <span>{f.feature_label}</span>
+                          </span>
+                          <strong className="text-[#244b43]">{f.feature_value}</strong>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openAssignForPlan(p.id)}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0B3D33] py-2.5 text-xs font-semibold text-white transition hover:bg-[#125548]"
+                >
+                  <CreditCard className="h-3.5 w-3.5" /> Assign Plan
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {loading ? <LoadingState /> : (<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">

@@ -8,7 +8,7 @@ const TABLE_HEAD = "bg-[#e2f1ec] text-[10px] font-semibold uppercase tracking-[0
 const TABLE_CELL = "px-4 py-3.5";
 
 export default function MembershipsPage() {
-    const [tab, setTab] = useState("subscriptions");
+    const [tab, setTab] = useState("plans");
     const [plans, setPlans] = useState([]);
     const [memberships, setMemberships] = useState([]);
     const [history, setHistory] = useState([]);
@@ -206,7 +206,7 @@ export default function MembershipsPage() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-[#dce8e4] bg-white p-1 shadow-[0_3px_14px_rgba(27,65,58,0.045)]" role="tablist" aria-label="Membership sections">
-          {["subscriptions", "plans", "history"].map((t) => (<button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`shrink-0 rounded-lg px-3.5 py-2.5 text-xs font-semibold capitalize transition-colors ${tab === t ? "bg-[#0b3d33] text-white shadow-sm" : "text-[#526b65] hover:bg-[#f3f8f6] hover:text-[#0b3d33]"}`}>
+          {["plans", "subscriptions", "history"].map((t) => (<button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`shrink-0 rounded-lg px-3.5 py-2.5 text-xs font-semibold capitalize transition-colors ${tab === t ? "bg-[#0b3d33] text-white shadow-sm" : "text-[#526b65] hover:bg-[#f3f8f6] hover:text-[#0b3d33]"}`}>
               {t === "subscriptions" ? "Student Memberships" : t === "plans" ? "Membership Plans" : "Renewal History"}
             </button>))}
         </div>
@@ -225,33 +225,56 @@ export default function MembershipsPage() {
         />)}
       </div>
 
-      {loading ? (<LoadingState />) : tab === "plans" ? (<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {plans.map((p) => (<div key={p.id} className="flex flex-col justify-between rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)] transition-shadow hover:shadow-[0_8px_20px_rgba(27,65,58,0.09)]">
-              <div>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[11px] font-semibold uppercase text-[#0b6b57]">
-                      {p.branches?.code ?? "ALL BRANCHES"} · {p.plan_type.replace(/_/g, " ")}
+      {loading ? (<LoadingState />) : tab === "plans" ? (<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {plans.map((p) => {
+            const tierLabel = p.plan_type === "mpsc_premium"
+              ? "Premium Tier"
+              : p.plan_type === "study_hall_only"
+                ? "Study Hall"
+                : "Library";
+            return (
+              <div key={p.id} className="group flex max-w-[440px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#0B3D33]/50 hover:shadow-lg">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                      p.plan_type === "mpsc_premium"
+                        ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                        : "bg-[#E6F4F2] text-[#0B3D33]"
+                    }`}>
+                      {p.plan_type === "mpsc_premium" && <span aria-hidden="true">✦</span>}
+                      {tierLabel}
                     </span>
-                    <h3 className="mt-0.5 text-base font-bold text-[#102a43]">{p.name}</h3>
+                    {p.is_active ? (
+                      <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">Active</span>
+                    ) : (
+                      <StatusBadge status="inactive"/>
+                    )}
                   </div>
-                  <StatusBadge status={p.is_active ? "active" : "inactive"}/>
+                  <p className="mt-2 text-[11px] font-semibold uppercase text-[#0b6b57]">
+                    {p.branches?.code ?? "All Branches"} · {p.plan_type.replace(/_/g, " ")}
+                  </p>
+                  <h3 className="mt-2.5 text-base font-bold text-slate-900">{p.name}</h3>
+                  <p className="mt-2 text-2xl font-bold text-[#0B3D33]">
+                    ₹{Number(p.price).toLocaleString("en-IN")} <span className="text-xs font-normal text-slate-500">/ {p.duration_days} days</span>
+                  </p>
+                  <ul className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                    {(p.membership_features ?? []).length === 0 ? (
+                      <li className="text-slate-400">Standard membership access</li>
+                    ) : (p.membership_features ?? []).map((f) => (
+                      <li key={f.id} className="flex items-center gap-1.5">
+                        <span className="h-3.5 w-3.5 shrink-0 text-emerald-600">✓</span>
+                        <span>{f.feature_label}: <strong>{f.feature_value}</strong></span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="mt-3 text-2xl font-bold text-[#102a43]">
-                  ₹{Number(p.price).toLocaleString("en-IN")} <span className="text-xs font-normal text-slate-500">/ {p.duration_days} days</span>
-                </p>
-                <div className="mt-3 space-y-1 border-t border-[#e4ede9] pt-3 text-xs text-slate-600">
-                  {(p.membership_features ?? []).map((f) => (<div key={f.id} className="flex justify-between">
-                      <span>{f.feature_label}</span>
-                      <strong className="text-[#244b43]">{f.feature_value}</strong>
-                    </div>))}
+                <div className="mt-4 flex justify-end gap-2">
+                  <button onClick={() => openEditPlan(p)} title="Edit plan" className="rounded-lg border border-[#d5e2dd] p-1.5 text-[#0b3d33] transition hover:bg-[#f3f8f6]"><Edit2 className="h-3.5 w-3.5"/></button>
+                  <button onClick={() => togglePlanActive(p)} title={p.is_active ? "Deactivate plan" : "Activate plan"} className="rounded-lg border border-[#d5e2dd] p-1.5 text-[#0b3d33] transition hover:bg-[#f3f8f6]"><Power className="h-3.5 w-3.5"/></button>
                 </div>
               </div>
-              <div className="mt-4 flex justify-end gap-2 border-t border-[#e4ede9] pt-3">
-                <button onClick={() => openEditPlan(p)} className="rounded-lg border border-[#d5e2dd] p-1.5 text-[#0b3d33] transition hover:bg-[#f3f8f6]"><Edit2 className="h-3.5 w-3.5"/></button>
-                <button onClick={() => togglePlanActive(p)} className="rounded-lg border border-[#d5e2dd] p-1.5 text-[#0b3d33] transition hover:bg-[#f3f8f6]"><Power className="h-3.5 w-3.5"/></button>
-              </div>
-            </div>))}
+            );
+          })}
         </div>) : tab === "history" ? (history.length === 0 ? (<EmptyState title="No membership history yet"/>) : (<div className="overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
             <table className="min-w-full divide-y divide-[#e9f0ed] text-left text-sm">
               <thead className={TABLE_HEAD}>

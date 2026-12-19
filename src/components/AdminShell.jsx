@@ -25,26 +25,21 @@ const NAV_GROUPS = [
     items: [
       { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
       { label: "Branch & Staff Management", href: "/admin/branches", icon: Building2 },
-      { label: "Students", href: "/admin/students", icon: GraduationCap },
-      { label: "Book inventory", href: "/admin/books", icon: BookOpen },
+      { label: "Student Management", href: "/admin/students", icon: GraduationCap },
+      { label: "Membership", href: "/admin/memberships", icon: CreditCard },
+      { label: "Book Inventory", href: "/admin/books", icon: BookOpen },
     ],
   },
   {
     label: "Operations",
     items: [
-      { label: "Memberships", href: "/admin/memberships", icon: CreditCard },
-      { label: "Study halls & seats", href: "/admin/study-halls", icon: Armchair },
-      { label: "Finance", href: "/admin/finance", icon: Wallet },
+      { label: "Study Halls & Seats", href: "/admin/study-halls", icon: Armchair },
       { label: "Lockers", href: "/admin/lockers", icon: Lock },
-    ],
-  },
-  {
-    label: "Insights & tools",
-    items: [
+      { label: "Finance", href: "/admin/finance", icon: Wallet },
       { label: "Reports", href: "/admin/reports", icon: BarChart3 },
-      { label: "Notifications", href: "/admin/notifications", icon: Bell },
-      { label: "Learning resources", href: "/admin/study-material", icon: FileText },
-      { label: "My profile", href: "/admin/profile", icon: UserCircle },
+      { label: "Notification", href: "/admin/notifications", icon: Bell },
+      { label: "Learning Resources", href: "/admin/study-material", icon: FileText },
+      { label: "My Profile", href: "/admin/profile", icon: UserCircle },
     ],
   },
 ];

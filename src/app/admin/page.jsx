@@ -211,7 +211,7 @@ export default function AdminDashboardPage() {
     totalStudents: 0,
     totalBooks: 0,
     studyHallSeats: 0,
-    occupiedSeats: 0,
+    availableSeats: 0,
     netProfit: 0,
     totalExpenses: 0,
   });
@@ -284,7 +284,7 @@ export default function AdminDashboardPage() {
         studentsCountRes,
         booksCountRes,
         seatsCountRes,
-        occupiedCountRes,
+        availableCountRes,
         activityRes,
         notificationsRes,
         studentRows,
@@ -302,7 +302,7 @@ export default function AdminDashboardPage() {
         countCreated("students"),
         countCreated("book_copies"),
         countCreated("seats"),
-        scopeBranch(supabase.from("seats").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("current_status", "occupied")),
+        scopeBranch(supabase.from("seats").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("current_status", "available")),
         applyTimestampRange(
           scopeBranch(supabase
             .from("audit_logs")
@@ -361,7 +361,7 @@ export default function AdminDashboardPage() {
         studentsCountRes,
         booksCountRes,
         seatsCountRes,
-        occupiedCountRes,
+        availableCountRes,
         activityRes,
         notificationsRes,
       ].find((result) => result.error);
@@ -372,7 +372,7 @@ export default function AdminDashboardPage() {
         studentsCountRes,
         booksCountRes,
         seatsCountRes,
-        occupiedCountRes,
+        availableCountRes,
       ];
       if (countResults.some((result) => !Number.isInteger(result.count))) {
         throw new Error("Supabase did not return all dashboard counts.");
@@ -395,7 +395,7 @@ export default function AdminDashboardPage() {
         totalStudents: studentsCountRes.count,
         totalBooks: booksCountRes.count,
         studyHallSeats: seatsCountRes.count,
-        occupiedSeats: occupiedCountRes.count,
+        availableSeats: availableCountRes.count ?? 0,
         netProfit: totalIncome - totalExpenses,
         totalExpenses,
       });
@@ -596,11 +596,11 @@ export default function AdminDashboardPage() {
               href="/admin/study-halls"
             />
             <DashboardKpiCard
-              title="Occupied Seats"
-              value={stats.occupiedSeats.toLocaleString("en-IN")}
-              icon={Users}
-              tone="rose"
-              href="/admin/study-halls?status=occupied"
+              title="Available Study Hall Seats"
+              value={stats.availableSeats.toLocaleString("en-IN")}
+              icon={Armchair}
+              tone="teal"
+              href="/admin/study-halls?status=available"
             />
             <DashboardKpiCard
               title="Net Profit"

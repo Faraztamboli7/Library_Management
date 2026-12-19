@@ -4,13 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { Eye, EyeOff, GraduationCap, KeyRound, Loader2, Mail, ShieldCheck, Users } from "lucide-react";
-
-const ROLES = [
-  { code: "student", label: "Student", icon: GraduationCap },
-  { code: "staff", label: "Staff", icon: Users },
-  { code: "owner", label: "Owner", icon: ShieldCheck },
-];
+import { Eye, EyeOff, KeyRound, Loader2, Mail } from "lucide-react";
 
 const ROLE_HOME = {
   student: "/student",
@@ -18,11 +12,8 @@ const ROLE_HOME = {
   owner: "/admin",
 };
 
-const ROLE_LABEL = Object.fromEntries(ROLES.map(({ code, label }) => [code, label]));
-
 export default function AuthPortal() {
   const router = useRouter();
-  const [selectedRole, setSelectedRole] = useState("student");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -71,18 +62,16 @@ export default function AuthPortal() {
       .map((userRole) => userRole.roles?.code)
       .filter((role) => ROLE_HOME[role]);
 
-    if (userError || !userRow || roles.length === 0 || !roles.includes(selectedRole)) {
+    if (userError || !userRow || roles.length === 0) {
       await supabase.auth.signOut();
       setLoading(false);
       setError(userError || !userRow
         ? "We couldn't verify this account's role. Please try again."
-        : roles.length > 0
-          ? `This account is registered for ${roles.map((role) => ROLE_LABEL[role]).join(" or ")} access. Choose a matching role to sign in.`
-          : "No role is assigned to this account. Please contact the Owner.");
+        : "No role is assigned to this account. Please contact the Owner.");
       return;
     }
 
-    const assignedRole = selectedRole;
+    const assignedRole = ["owner", "staff", "student"].find((role) => roles.includes(role));
 
     if (assignedRole === "student") {
       const { data: student, error: studentError } = await supabase
@@ -136,28 +125,7 @@ export default function AuthPortal() {
             <img src="/images/sahyadri-logo.jpg" alt="Sahyadri Library" className="mx-auto mb-4 h-20 w-auto object-contain md:hidden" />
             <p className="text-sm font-semibold text-[#005F5B]">WELCOME BACK</p>
             <h2 className="mt-1 text-2xl font-semibold text-[#101828]">Sign in to your account</h2>
-            <p className="mt-1 text-sm text-slate-500">Choose your account type to continue.</p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F0F8F8] p-1" role="tablist" aria-label="Account type">
-            {ROLES.map(({ code, label, icon: Icon }) => (
-              <button
-                key={code}
-                type="button"
-                role="tab"
-                aria-selected={selectedRole === code}
-                onClick={() => {
-                  setSelectedRole(code);
-                  setError("");
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition sm:text-sm ${
-                  selectedRole === code ? "bg-white text-[#005F5B] shadow-sm" : "text-slate-500 hover:text-[#101828]"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </button>
-            ))}
+            <p className="mt-1 text-sm text-slate-500">Enter your credentials to continue.</p>
           </div>
 
           {error && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
@@ -232,7 +200,7 @@ export default function AuthPortal() {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#005F5B] py-3 text-sm font-semibold text-white transition hover:bg-[#004A47] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Sign in as {ROLE_LABEL[selectedRole]}
+              Sign in
             </button>
           </form>
 

@@ -32,25 +32,25 @@ const NAV_GROUPS = [
     items: [
       { label: "Dashboard", href: "/staff", icon: LayoutDashboard },
       { label: "Student Management", href: "/staff/students", icon: GraduationCap },
-      { label: "Book inventory", href: "/staff/books", icon: BookOpen },
+      { label: "Book Inventory", href: "/staff/books", icon: BookOpen },
     ],
   },
   {
     label: "Operations",
     items: [
       { label: "Memberships", href: "/staff/memberships", icon: CreditCard },
-      { label: "Study halls & seats", href: "/staff/study-halls", icon: Armchair },
+      { label: "Study Halls & Seats", href: "/staff/study-halls", icon: Armchair },
       { label: "Attendance", href: "/staff/attendance", icon: UserCheck },
       { label: "Payments", href: "/staff/payments", icon: Wallet },
       { label: "Lockers", href: "/staff/lockers", icon: Lock },
     ],
   },
   {
-    label: "Insights & tools",
+    label: "Insights & Tools",
     items: [
       { label: "Notifications", href: "/staff/notifications", icon: Bell },
       { label: "Reports", href: "/staff/reports", icon: FileBarChart },
-      { label: "My profile", href: "/staff/profile", icon: UserCircle },
+      { label: "My Profile", href: "/staff/profile", icon: UserCircle },
     ],
   },
 ];

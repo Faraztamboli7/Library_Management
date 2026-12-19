@@ -34,7 +34,7 @@ const getSeatPreview = (hall) => {
     if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(start) || start < 1) return [];
     return Array.from({ length: Math.min(count, 12) }, (_, index) => `${hall.prefix.trim()}${start + index}`);
 };
-const CREATE_STEPS = ["Branch Details", "Add Floors", "Add Study Halls", "Configure Seats", "Review & Create"];
+const CREATE_STEPS = ["Branch Details", "Add Floors", "Add Study Halls", "Configure Seats", "Configure Lockers", "Review & Create"];
 
 const isMissingUpdateRpc = (error) =>
     error?.code === "PGRST202"
@@ -291,6 +291,14 @@ export default function BranchesPage() {
     const [editFacilityLoadFailed, setEditFacilityLoadFailed] = useState(false);
     const [saveNotice, setSaveNotice] = useState("");
     const [createStep, setCreateStep] = useState(0);
+    const [lockerConfig, setLockerConfig] = useState({
+        quantity: "",
+        prefix: "L-",
+        start_number: "1",
+        size: "medium",
+        monthly_fee: "300",
+        lockers: [],
+    });
     const [expandedFloorKeys, setExpandedFloorKeys] = useState([]);
     const [expandedHallKeys, setExpandedHallKeys] = useState([]);
     const [confirmBranch, setConfirmBranch] = useState(null);
@@ -313,15 +321,16 @@ export default function BranchesPage() {
     const loadBranches = useCallback(async () => {
         setLoading(true);
         const supabase = createClient();
-        const [branchResult, staffResult, floorsResult, hallsResult, seatsResult, timingsResult] = await Promise.all([
+        const [branchResult, staffResult, floorsResult, hallsResult, seatsResult, lockersResult, timingsResult] = await Promise.all([
             supabase.from("branches").select("*").is("deleted_at", null).order("created_at", { ascending: true }),
             supabase.from("staff").select("id, designation, employment_status, users(full_name, is_active)").is("deleted_at", null),
             supabase.from("floors").select("id, branch_id, floor_number, name").order("floor_number"),
             supabase.from("study_halls").select("id, branch_id, floor_id, name, total_capacity, has_ac, has_wifi").is("deleted_at", null),
             supabase.from("seats").select("id, branch_id, study_hall_id, seat_number, seat_type").is("deleted_at", null),
+            supabase.from("lockers").select("id, branch_id, locker_number, size, monthly_fee").is("deleted_at", null),
             supabase.from("branch_timings").select("branch_id, open_time, close_time, is_closed, day_of_week").order("day_of_week"),
         ]);
-        const loadError = branchResult.error ?? staffResult.error ?? floorsResult.error ?? hallsResult.error ?? seatsResult.error ?? timingsResult.error;
+        const loadError = branchResult.error ?? staffResult.error ?? floorsResult.error ?? hallsResult.error ?? seatsResult.error ?? lockersResult.error ?? timingsResult.error;
         if (loadError) {
             console.error("Unable to load branch management data:", loadError.message);
             setSaveError(loadError.message);
@@ -331,17 +340,20 @@ export default function BranchesPage() {
         setBranchStaff((staffResult.data ?? []).filter((staff) => staff.users?.is_active && staff.employment_status === "active"));
         const halls = hallsResult.data ?? [];
         const seats = seatsResult.data ?? [];
+        const lockers = lockersResult.data ?? [];
         const facilitySummary = {};
         for (const branch of branchResult.data ?? []) {
             const branchFloors = (floorsResult.data ?? []).filter((floor) => floor.branch_id === branch.id);
             const branchHalls = halls.filter((hall) => hall.branch_id === branch.id);
             const branchSeats = seats.filter((seat) => seat.branch_id === branch.id);
+            const branchLockers = lockers.filter((locker) => locker.branch_id === branch.id);
             const timing = (timingsResult.data ?? []).find((item) => item.branch_id === branch.id && !item.is_closed)
                 ?? (timingsResult.data ?? []).find((item) => item.branch_id === branch.id);
             facilitySummary[branch.id] = {
                 floors: branchFloors,
                 halls: branchHalls,
                 seats: branchSeats,
+                lockers: branchLockers,
                 timing,
                 hasAc: branchHalls.some((hall) => hall.has_ac),
                 hasWifi: branchHalls.some((hall) => hall.has_wifi),
@@ -364,12 +376,44 @@ export default function BranchesPage() {
         const timeoutId = window.setTimeout(() => setSaveNotice(""), 4000);
         return () => window.clearTimeout(timeoutId);
     }, [saveNotice]);
+    const regenerateLockers = (changes = {}) => {
+        setLockerConfig((current) => {
+            const next = { ...current, ...changes };
+            const quantity = Number(next.quantity);
+            if (!Number.isInteger(quantity) || quantity < 0 || quantity > 500) return { ...next, lockers: [] };
+            const startNumber = Number(next.start_number);
+            return {
+                ...next,
+                lockers: Array.from({ length: quantity }, (_, index) => {
+                    const existing = current.lockers[index];
+                    return existing?.locker_number
+                        ? existing
+                        : {
+                            locker_number: `${next.prefix.trim()}${Number.isFinite(startNumber) ? startNumber + index : index + 1}`,
+                            size: next.size,
+                            monthly_fee: next.monthly_fee,
+                        };
+                }),
+            };
+        });
+    };
+    const updateLocker = (index, changes) => {
+        setLockerConfig((current) => ({
+            ...current,
+            lockers: current.lockers.map((locker, lockerIndex) => lockerIndex === index ? { ...locker, ...changes } : locker),
+        }));
+    };
+    const applyLockerDefaults = () => setLockerConfig((current) => ({
+        ...current,
+        lockers: current.lockers.map((locker) => ({ ...locker, size: current.size, monthly_fee: current.monthly_fee })),
+    }));
     const openCreate = () => {
         setEditing(null);
         setSaveError("");
         setSaveNotice("");
         setFacilityFloors([]);
         setCreateStep(0);
+        setLockerConfig({ quantity: "", prefix: "L-", start_number: "1", size: "medium", monthly_fee: "300", lockers: [] });
         setExpandedFloorKeys([]);
         setExpandedHallKeys([]);
         setForm({ code: "", name: "", address: "", city: "", state: "Maharashtra", pincode: "", phone: "", email: "", manager_staff_id: "", open_time: "06:00", close_time: "23:00", is_active: true });
@@ -636,6 +680,26 @@ export default function BranchesPage() {
                 return false;
             }
         }
+        if (createStep === 4) {
+            const quantity = Number(lockerConfig.quantity);
+            if (!Number.isInteger(quantity) || quantity < 0 || quantity > 500) {
+                setSaveError("Locker quantity must be a whole number from 0 to 500.");
+                return false;
+            }
+            if (quantity > 0) {
+                const numbers = lockerConfig.lockers.map((locker) => locker.locker_number.trim());
+                const invalidLocker = lockerConfig.lockers.find((locker) =>
+                    !locker.locker_number.trim()
+                    || !["small", "medium", "large"].includes(locker.size)
+                    || !Number.isFinite(Number(locker.monthly_fee))
+                    || Number(locker.monthly_fee) < 0
+                );
+                if (invalidLocker || new Set(numbers).size !== numbers.length) {
+                    setSaveError("Every locker needs a unique number, a valid size, and a non-negative monthly fee.");
+                    return false;
+                }
+            }
+        }
         setSaveError("");
         return true;
     };
@@ -762,6 +826,19 @@ export default function BranchesPage() {
                 try {
                     const fallbackBranchId = await createBranchWithoutRpc(supabase, branchPayload, open_time, close_time, createPayload.p_floors);
                     branchId = fallbackBranchId;
+                    if (lockerConfig.lockers.length > 0) {
+                        const { error: lockerError } = await supabase.from("lockers").insert(lockerConfig.lockers.map((locker) => ({
+                            branch_id: fallbackBranchId,
+                            locker_number: locker.locker_number.trim(),
+                            size: locker.size,
+                            monthly_fee: Number(locker.monthly_fee),
+                            status: "available",
+                        })));
+                        if (lockerError) {
+                            await supabase.from("branches").delete().eq("id", fallbackBranchId);
+                            throw lockerError;
+                        }
+                    }
                     await logAudit({ branchId: fallbackBranchId, action: "INSERT", tableName: "branches", recordId: fallbackBranchId, newValues: form });
                 } catch (fallbackError) {
                     setSaveError(fallbackError.message ?? "Branch and facility setup could not be saved.");
@@ -772,6 +849,20 @@ export default function BranchesPage() {
                 saveFailed = true;
             } else {
                 branchId = createdBranchId;
+                if (lockerConfig.lockers.length > 0) {
+                    const { error: lockerError } = await supabase.from("lockers").insert(lockerConfig.lockers.map((locker) => ({
+                        branch_id: createdBranchId,
+                        locker_number: locker.locker_number.trim(),
+                        size: locker.size,
+                        monthly_fee: Number(locker.monthly_fee),
+                        status: "available",
+                    })));
+                    if (lockerError) {
+                        await supabase.from("branches").delete().eq("id", createdBranchId);
+                        setSaveError(lockerError.message);
+                        saveFailed = true;
+                    }
+                }
                 await logAudit({ branchId: createdBranchId, action: "INSERT", tableName: "branches", recordId: createdBranchId, newValues: form });
             }
         }
@@ -958,6 +1049,7 @@ export default function BranchesPage() {
                   <th scope="col" className="px-3 py-3 font-semibold">Floors</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Study Halls</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Seats</th>
+                  <th scope="col" className="px-3 py-3 font-semibold">Lockers</th>
                   <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Opening Time</th>
                   <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Closing Time</th>
                   <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">AC / Wi-Fi</th>
@@ -986,6 +1078,7 @@ export default function BranchesPage() {
                     <td className="px-3 py-4 text-slate-700">{facilities.floors?.length ?? 0}</td>
                     <td className="px-3 py-4 text-slate-700">{facilities.halls?.length ?? 0}</td>
                     <td className="px-3 py-4 font-semibold text-slate-800">{facilities.seats?.length ?? 0}</td>
+                    <td className="px-3 py-4 font-semibold text-slate-800">{facilities.lockers?.length ?? 0}</td>
                     <td className="whitespace-nowrap px-3 py-4 text-slate-600">{formatTime(facilities.timing?.open_time)}</td>
                     <td className="whitespace-nowrap px-3 py-4 text-slate-600">{formatTime(facilities.timing?.close_time)}</td>
                     <td className="whitespace-nowrap px-3 py-4">
@@ -1028,7 +1121,7 @@ export default function BranchesPage() {
         <form id="branch-create-form" onSubmit={handleSave} className="space-y-3">
           {saveError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{saveError}</p>}
           {saveNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saveNotice}</p>}
-          {!editing && <ol aria-label="Branch creation steps" className="branch-form-steps grid grid-cols-5 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2">
+          {!editing && <ol aria-label="Branch creation steps" className="branch-form-steps grid grid-cols-6 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2">
             {CREATE_STEPS.map((step, index) => <li key={step} aria-current={createStep === index ? "step" : undefined} className={`rounded-lg px-1.5 py-2 text-center text-[10px] font-semibold sm:px-2 sm:text-xs ${createStep === index ? "bg-[#DCEBE8] text-[#05483F]" : index < createStep ? "text-[#08645B]" : "text-slate-400"}`}>
               <span className="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px]">{index + 1}</span>
               <span className="hidden sm:inline">{step}</span>
@@ -1363,7 +1456,39 @@ export default function BranchesPage() {
               </div>)}
           </section>}
 
-          {!editing && createStep === 4 && <section className="space-y-4">
+          {!editing && createStep === 4 && <section className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Configure Lockers</h3>
+                <p className="mt-0.5 text-xs text-slate-500">Configure multiple lockers for this branch. Leave quantity empty or 0 for no lockers.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div><label className="mb-1 block text-xs font-medium">Number of Lockers *</label><input type="number" required min="0" max="500" step="1" value={lockerConfig.quantity} onChange={(event) => regenerateLockers({ quantity: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+                <div><label className="mb-1 block text-xs font-medium">Locker Prefix</label><input value={lockerConfig.prefix} onChange={(event) => regenerateLockers({ prefix: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+                <div><label className="mb-1 block text-xs font-medium">Starting Number</label><input type="number" required min="0" value={lockerConfig.start_number} onChange={(event) => regenerateLockers({ start_number: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Size</label>
+                  <StyledDropdown
+                    label="Locker size"
+                    value={lockerConfig.size}
+                    onChange={(value) => regenerateLockers({ size: value })}
+                    className="w-full"
+                    options={["small","medium","large"].map((size) => ({ value: size, label: size[0].toUpperCase()+size.slice(1) }))}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+                <div><label className="mb-1 block text-xs font-medium">Monthly Fee (₹)</label><input type="number" min="0" step="0.01" value={lockerConfig.monthly_fee} onChange={(event) => regenerateLockers({ monthly_fee: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+                <div className="flex items-end"><button type="button" onClick={applyLockerDefaults} disabled={lockerConfig.lockers.length === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold hover:bg-slate-100 disabled:opacity-50">Apply Defaults</button></div>
+              </div>
+              {lockerConfig.lockers.length > 0 && <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3">
+                {lockerConfig.lockers.map((locker, index) => <div key={index} className="grid grid-cols-1 gap-2 rounded-lg border border-slate-100 p-2 sm:grid-cols-3">
+                  <input required value={locker.locker_number} onChange={(event) => updateLocker(index, { locker_number: event.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Locker number"/>
+                  <StyledDropdown label={`Locker ${index + 1} size`} value={locker.size} onChange={(value) => updateLocker(index, { size: value })} className="w-full" options={["small","medium","large"].map((size) => ({ value: size, label: size[0].toUpperCase()+size.slice(1) }))}/>
+                  <input type="number" required min="0" step="0.01" value={locker.monthly_fee} onChange={(event) => updateLocker(index, { monthly_fee: event.target.value })} className="rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+                </div>)}
+              </div>}
+          </section>}
+          {!editing && createStep === 5 && <section className="space-y-4">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <h3 className="text-sm font-semibold text-slate-900">Branch Details</h3>
               <dl className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
@@ -1390,6 +1515,19 @@ export default function BranchesPage() {
                   </ul>}
                 </div>)}
               </div>}
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900">Locker Summary</h3>
+                <span className="rounded-full bg-[#DCEBE8] px-3 py-1 text-xs font-semibold text-[#05483F]">{lockerConfig.lockers.length} lockers</span>
+              </div>
+              {lockerConfig.lockers.length === 0
+                ? <p className="mt-3 text-xs text-slate-500">No lockers configured.</p>
+                : <div className="mt-3 max-h-48 overflow-y-auto rounded-lg border border-slate-200">
+                    <table className="min-w-full text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr><th className="px-3 py-2">Locker</th><th className="px-3 py-2">Size</th><th className="px-3 py-2">Monthly Fee</th></tr></thead>
+                      <tbody className="divide-y divide-slate-100">{lockerConfig.lockers.map((locker, index) => <tr key={`${locker.locker_number}-${index}`}><td className="px-3 py-2 font-semibold">{locker.locker_number}</td><td className="px-3 py-2 capitalize">{locker.size}</td><td className="px-3 py-2">₹{locker.monthly_fee}</td></tr>)}</tbody>
+                    </table>
+                  </div>}
             </div>
           </section>}
 

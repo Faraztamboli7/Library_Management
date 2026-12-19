@@ -22,7 +22,7 @@ export default function FinancePage() {
     const [showPayModal, setShowPayModal] = useState(false);
     const [showExpModal, setShowExpModal] = useState(false);
     const [payForm, setPayForm] = useState({ branch_id: "", student_id: "", payment_method_id: "", payment_for: "membership", amount: "", payment_mode: "online", notes: "" });
-    const [expForm, setExpForm] = useState({ branch_id: "", category: "rent", title: "", amount: "", expense_date: new Date().toISOString().slice(0, 10) });
+    const [expForm, setExpForm] = useState({ branch_id: "", category: "rent", custom_category: "", title: "", amount: "", expense_date: new Date().toISOString().slice(0, 10) });
     const loadData = useCallback(async () => {
         setLoading(true);
         const supabase = createClient();
@@ -94,12 +94,16 @@ export default function FinancePage() {
     const addExpense = async (e) => {
         e.preventDefault();
         const supabase = createClient();
+        const customCategory = expForm.category === "misc" ? expForm.custom_category.trim() : "";
+        const expenseTitle = expForm.category === "misc" && customCategory
+            ? `${customCategory} — ${expForm.title}`
+            : expForm.title;
         const { data: created } = await supabase
             .from("expenses")
             .insert({
             branch_id: expForm.branch_id,
             category: expForm.category,
-            title: expForm.title,
+            title: expenseTitle,
             amount: Number(expForm.amount),
             expense_date: expForm.expense_date,
         })
@@ -111,7 +115,7 @@ export default function FinancePage() {
                 expense_id: created.id,
                 transaction_type: "debit",
                 amount: Number(expForm.amount),
-                description: `Expense (${expForm.category}): ${expForm.title}`,
+                description: `Expense (${expForm.category === "misc" && customCategory ? customCategory : expForm.category}): ${expForm.title}`,
             });
             await logAudit({ branchId: expForm.branch_id, action: "INSERT", tableName: "expenses", recordId: created.id });
         }
@@ -366,7 +370,7 @@ export default function FinancePage() {
               <StyledDropdown
                 label="Category"
                 value={expForm.category}
-                onChange={(value) => setExpForm({ ...expForm, category: value })}
+                onChange={(value) => setExpForm({ ...expForm, category: value, custom_category: value === "misc" ? expForm.custom_category : "" })}
                 className="w-full"
                 options={[
                   { value: "rent", label: "Rent" },
@@ -384,6 +388,18 @@ export default function FinancePage() {
               <input type="number" required min="1" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
             </div>
           </div>
+          {expForm.category === "misc" && (
+            <div>
+              <label className="mb-1 block text-xs font-medium">Other category name *</label>
+              <input
+                required
+                value={expForm.custom_category}
+                onChange={(e) => setExpForm({ ...expForm, custom_category: e.target.value })}
+                placeholder="e.g. Printer, Cleaning, Software"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              />
+            </div>
+          )}
           <div>
             <label className="mb-1 block text-xs font-medium">Title / Description *</label>
             <input required placeholder="e.g. December Hall Rent" value={expForm.title} onChange={(e) => setExpForm({ ...expForm, title: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>

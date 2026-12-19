@@ -18,11 +18,12 @@ import {
   Legend,
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
-import { exportToCSV, exportToExcel, exportToPDF } from "@/lib/export";
-import { PageHeader, LoadingState, StyledDropdown, StatusBadge } from "@/components/ui";
+import { exportToCSV, exportToExcel, exportAnalyticsPDF, exportCombinedCSV, exportCompleteExcel } from "@/lib/export";
+import { PageHeader, LoadingState, StyledDropdown } from "@/components/ui";
 import DashboardKpiCard from "@/components/DashboardKpiCard";
 
 const REPORT_OPTIONS = [
+  { id: "complete_analytics", label: "Complete Analytics" },
   { id: "branch_summary", label: "Branch-Wise Summary" },
   { id: "students", label: "Enrolled Students" },
   { id: "attendance", label: "Attendance Logs" },
@@ -32,7 +33,7 @@ const REPORT_OPTIONS = [
 ];
 
 export default function ReportsPage() {
-  const [reportType, setReportType] = useState("branch_summary");
+  const [reportType, setReportType] = useState("complete_analytics");
   const [branchFilter, setBranchFilter] = useState("all");
   const [branches, setBranches] = useState([]);
   const [branchAnalytics, setBranchAnalytics] = useState([]);
@@ -42,6 +43,7 @@ export default function ReportsPage() {
   const [resourcePie, setResourcePie] = useState([]);
   const [trendLine, setTrendLine] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [completeSections, setCompleteSections] = useState([]);
 
   const loadAnalytics = useCallback(async () => {
     const supabase = createClient();
@@ -101,35 +103,76 @@ export default function ReportsPage() {
 
     setBranchAnalytics(perBranch);
 
+    const filteredBranches = perBranch.filter((b) => branchFilter === "all" || b.id === branchFilter);
     setBranchFinance(
-      perBranch.map((b) => ({
+      filteredBranches.map((b) => ({
         name: b.code,
         income: b.income,
         expenses: b.expenses,
       }))
     );
 
+    const filteredSeats = branchFilter === "all" ? seats : seats.filter((seat) => seat.branch_id === branchFilter);
+    const filteredCopies = branchFilter === "all" ? copies : copies.filter((copy) => copy.branch_id === branchFilter);
     setResourcePie(
       [
-        { name: "Avail Seats", value: seats.filter((s) => s.current_status === "available").length },
-        { name: "Occupied Seats", value: seats.filter((s) => s.current_status === "occupied").length },
-        { name: "Avail Books", value: copies.filter((c) => c.availability_status === "available").length },
-        { name: "Issued Books", value: copies.filter((c) => c.availability_status === "issued").length },
+        { name: "Avail Seats", value: filteredSeats.filter((s) => s.current_status === "available").length },
+        { name: "Occupied Seats", value: filteredSeats.filter((s) => s.current_status === "occupied").length },
+        { name: "Avail Books", value: filteredCopies.filter((c) => c.availability_status === "available").length },
+        { name: "Issued Books", value: filteredCopies.filter((c) => c.availability_status === "issued").length },
       ].filter((d) => d.value > 0)
     );
 
     const byDate = {};
-    payments.forEach((p) => {
+    payments
+      .filter((payment) => branchFilter === "all" || payment.branch_id === branchFilter)
+      .forEach((p) => {
       const d = (p.paid_at || "").slice(5, 10);
       if (!d) return;
       byDate[d] = (byDate[d] || 0) + Number(p.amount || 0);
-    });
+      });
     setTrendLine(Object.entries(byDate).map(([date, amount]) => ({ date, amount })).slice(-8));
-  }, []);
+  }, [branchFilter]);
 
   const loadReport = useCallback(async () => {
     setLoading(true);
     const supabase = createClient();
+
+    if (reportType === "complete_analytics") {
+      const filteredAnalytics = branchAnalytics.filter((b) => branchFilter === "all" || b.id === branchFilter);
+      const applyBranch = (query) => branchFilter === "all" ? query : query.eq("branch_id", branchFilter);
+      const [studentsRes, attendanceRes, borrowedRes, membershipsRes] = await Promise.all([
+        applyBranch(supabase.from("students").select("branch_id, enrollment_no, target_exam, status, branches(code, name), batches(name), users(full_name, phone)").is("deleted_at", null).order("created_at", { ascending: false })),
+        applyBranch(supabase.from("student_attendance").select("branch_id, attendance_date, status, check_in_method, branches(code), students(enrollment_no, users(full_name)), seats(seat_number)").order("attendance_date", { ascending: false }).limit(150)),
+        applyBranch(supabase.from("book_circulations").select("branch_id, issued_at, due_date, returned_at, status, circulation_type, branches(code), students(enrollment_no, users(full_name)), book_copies(barcode, books(title))").order("issued_at", { ascending: false }).limit(150)),
+        applyBranch(supabase.from("memberships").select("branch_id, start_date, end_date, status, branches(code), students(users(full_name)), membership_plans(name, price)")),
+      ]);
+
+      const branchHeaders = ["Branch Code", "Branch Name", "City", "Enrolled Students", "Attendance Logs", "Borrowed Books (Active / Total)", "Seats", "Revenue (INR)"];
+      const branchRows = filteredAnalytics.map((b) => [b.code, b.name, b.city, b.enrolledStudents, `${b.attendanceLogs} (${b.todayAttendance} today)`, `${b.activeBorrowed} / ${b.borrowedTotal}`, b.totalSeats, b.income]);
+      const studentHeaders = ["Branch", "Enrollment No", "Student Name", "Phone", "Batch", "Exam", "Status"];
+      const studentRows = (studentsRes.data ?? []).map((s) => [s.branches?.code ?? "", s.enrollment_no, s.users?.full_name ?? "", s.users?.phone ?? "", s.batches?.name ?? "—", s.target_exam, s.status]);
+      const attendanceHeaders = ["Date", "Branch", "Student", "Enrollment ID", "Seat", "Method", "Status"];
+      const attendanceRows = (attendanceRes.data ?? []).map((a) => [a.attendance_date, a.branches?.code ?? "", a.students?.users?.full_name ?? "", a.students?.enrollment_no ?? "—", a.seats?.seat_number ?? "—", a.check_in_method, a.status]);
+      const borrowedHeaders = ["Branch", "Book Title", "Barcode", "Student", "Issued Date", "Due Date", "Status"];
+      const borrowedRows = (borrowedRes.data ?? []).map((c) => [c.branches?.code ?? "", c.book_copies?.books?.title ?? "—", c.book_copies?.barcode ?? "—", c.students?.users?.full_name ?? "—", (c.issued_at || "").slice(0, 10), c.due_date, c.status]);
+      const membershipHeaders = ["Branch", "Student", "Plan", "Fee (INR)", "Start", "End", "Status"];
+      const membershipRows = (membershipsRes.data ?? []).map((m) => [m.branches?.code ?? "", m.students?.users?.full_name ?? "", m.membership_plans?.name ?? "", Number(m.membership_plans?.price ?? 0), m.start_date, m.end_date, m.status]);
+      const financeHeaders = ["Branch Code", "Branch Name", "Total Income (INR)", "Total Expenses (INR)", "Net Profit (INR)"];
+      const financeRows = filteredAnalytics.map((b) => [b.code, b.name, b.income, b.expenses, b.income - b.expenses]);
+      setCompleteSections([
+        { title: "Branch-Wise Summary", headers: branchHeaders, rows: branchRows },
+        { title: "Enrolled Students", headers: studentHeaders, rows: studentRows },
+        { title: "Attendance Logs", headers: attendanceHeaders, rows: attendanceRows },
+        { title: "Borrowed Book Records", headers: borrowedHeaders, rows: borrowedRows },
+        { title: "Memberships", headers: membershipHeaders, rows: membershipRows },
+        { title: "Income, Expenses & P&L", headers: financeHeaders, rows: financeRows },
+      ]);
+      setHeaders(branchHeaders);
+      setRows(branchRows);
+      setLoading(false);
+      return;
+    }
 
     if (reportType === "branch_summary") {
       const filtered = branchAnalytics.filter((b) => branchFilter === "all" || b.id === branchFilter);
@@ -290,13 +333,31 @@ export default function ReportsPage() {
               className="w-full sm:w-[230px]"
               options={REPORT_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
             />
-            <button onClick={() => exportToCSV(reportType, headers, rows)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
+            <button onClick={() => reportType === "complete_analytics" ? exportCombinedCSV(reportType, completeSections) : exportToCSV(reportType, headers, rows)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
               <Download className="h-3.5 w-3.5" /> CSV
             </button>
-            <button onClick={() => exportToExcel(reportType, activeTitle.slice(0, 28), headers, rows)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
+            <button onClick={() => reportType === "complete_analytics" ? exportCompleteExcel(reportType, completeSections) : exportToExcel(reportType, activeTitle.slice(0, 28), headers, rows)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbded7] bg-white px-3 py-2.5 text-xs font-semibold text-[#0b3d33] shadow-sm transition hover:bg-[#f3f8f6]">
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#0b6b57]" /> Excel
             </button>
-            <button onClick={() => exportToPDF(activeTitle, reportType, headers, rows)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b3d33] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#125548]">
+            <button onClick={() => exportAnalyticsPDF({
+              title: "Branch-Wise Reports & Analytics",
+              reportTitle: activeTitle,
+              branchName: branchFilter === "all" ? "All Branches" : branches.find((branch) => branch.id === branchFilter)?.name,
+              reportingPeriod: "All available data",
+              headers,
+              rows,
+              summary: {
+                branches: visibleBranches.length,
+                students: totals.students,
+                attendance: totals.attendance,
+                borrowedActive: totals.borrowedActive,
+              },
+              branchFinance,
+              resourcePie,
+              trendLine,
+              filename: `${reportType}_${branchFilter === "all" ? "all_branches" : "branch"}`,
+              sections: reportType === "complete_analytics" ? completeSections : [],
+            })} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b3d33] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#125548]">
               <FileText className="h-3.5 w-3.5" /> PDF
             </button>
           </div>
@@ -323,37 +384,6 @@ export default function ReportsPage() {
         <DashboardKpiCard title="Attendance Logs" value={totals.attendance} subtitle={`${totals.todayAttendance} logged today`} icon={UserCheck} tone="mint" />
         <DashboardKpiCard title="Borrowed Books" value={totals.borrowedActive} subtitle={`${totals.borrowedTotal} total circulations`} icon={BookMarked} tone="amber" />
       </section>
-
-      {/* Branch-Wise Overview Cards */}
-      {visibleBranches.length > 0 && (
-        <section aria-label="Branch-wise breakdown" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visibleBranches.map((b) => (
-            <div key={b.id} className="rounded-2xl border border-[#dce8e4] bg-white p-5 shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b6b57]">{b.code} · {b.city}</p>
-                  <h3 className="mt-0.5 text-sm font-bold text-[#0b3d33]">{b.name}</h3>
-                </div>
-                <StatusBadge status={b.isActive ? "active" : "inactive"} />
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-[#f7fbf9] p-3 text-center text-xs">
-                <div>
-                  <p className="text-[11px] text-slate-500">Enrolled</p>
-                  <p className="mt-0.5 font-bold text-[#0b3d33]">{b.enrolledStudents}</p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-slate-500">Attendance</p>
-                  <p className="mt-0.5 font-bold text-[#0b3d33]">{b.attendanceLogs}</p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-slate-500">Borrowed</p>
-                  <p className="mt-0.5 font-bold text-[#0b3d33]">{b.activeBorrowed} / {b.borrowedTotal}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
 
       {/* 3 Clean Analytics Charts */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -411,9 +441,33 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      {/* Clean Data Table */}
+      {/* Report Data */}
       {loading ? (
         <LoadingState />
+      ) : reportType === "complete_analytics" ? (
+        <div className="space-y-5">
+          {completeSections.map((section) => (
+            <section key={section.title} className="overflow-hidden rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
+              <h2 className="border-b border-[#e8efec] px-5 py-4 text-sm font-semibold text-[#0b3d33]">{section.title}</h2>
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                  <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
+                    <tr>{section.headers.map((header) => <th key={header} className="whitespace-nowrap px-4 py-3">{header}</th>)}</tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {section.rows.length === 0 ? (
+                      <tr><td colSpan={section.headers.length} className="px-4 py-8 text-center text-slate-400">No records found.</td></tr>
+                    ) : section.rows.map((row, rowIndex) => (
+                      <tr key={rowIndex} className="hover:bg-slate-50">
+                        {row.map((cell, cellIndex) => <td key={cellIndex} className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">{String(cell)}</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))}
+        </div>
       ) : (
         <div className="report-table overflow-x-auto rounded-2xl border border-[#dce8e4] bg-white shadow-[0_3px_14px_rgba(27,65,58,0.045)]">
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
